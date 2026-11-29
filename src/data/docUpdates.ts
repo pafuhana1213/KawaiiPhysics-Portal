@@ -44,7 +44,7 @@ export const UPDATED_BADGE_DAYS = 14;
 export const docUpdates: DocUpdateEntry[] = [
   {
     id: 'v122-behavior-notes',
-    date: '2026-11-29',
+    date: '2026-11-30',
     title: 'Shared Publisher を実験的機能に、v1.22 の挙動の変更を追記',
     summary:
       'Shared Publisher は v1.22 では実験的な機能（Experimental）として出すため、関連ページに注意書きを入れました。Publisher と消費側のタグの役割と、タグが完全一致で照合されることも書き足しています。あわせて、衝突専用の Bone Subdivision の不具合修正で揺れ方が変わること、Use Legacy Gravity が互換設定であること、Simple External Force と Physics Asset for Collision の働き、Simple World Collision の地面が SkeletalMesh の上にできなくなったことを追記しました。',
@@ -59,10 +59,10 @@ export const docUpdates: DocUpdateEntry[] = [
   },
   {
     id: 'sample-chapters-v122',
-    date: '2026-11-29',
-    title: '公式サンプルの章の整理に合わせて展示番号を更新',
+    date: '2026-11-30',
+    title: '公式サンプルの章の整理に合わせて展示番号と録画を更新',
     summary:
-      '開発版サンプルの章が9から7になり、Simple World Collision は 03 Collision の 3.9〜3.12 に、風は 04 Forces の 4.9〜4.14 に移りました。各ページの展示番号とアセット名を新しいものに直し、見せ方が変わった展示の録画には、現在の展示の内容を書き添えています。',
+      '開発版サンプルの章が9から7になり、Simple World Collision は 03 Collision の 3.9〜3.12 に、風は 04 Forces の 4.9〜4.14 に移りました。各ページの展示番号とアセット名を新しいものに直し、見せ方が変わった展示の録画と画面を撮り直しました。',
     items: [
       {doc: 'getting-started/feature-samples', kind: 'updated', note: '7テーマの一覧と、03・04の展示番号', hash: 'details-numbers'},
     ],
