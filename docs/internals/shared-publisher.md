@@ -179,7 +179,7 @@ Publisher の `SharedWind.RuntimeState` が持つ `Time` と `UnscaledTime` が�
 
 ### 消費側の時計
 
-消費側は新しい serial を見つけると `ApplySharedWindState` で `Time`、`GameTimeSeconds`、`PublisherTimeScale`、`ActiveGust` などを採用します。Publisher と消費側は別のタイミングで評価されるので、serial が変わらないフレームも含めて、基準時刻からの外挿で `Time` を求めます。
+消費側は新しい serial を見つけると `ApplySharedWindState` で `Time`、`GameTimeSeconds`、`PublisherTimeScale`、`Gusts` などを採用します。Publisher と消費側は別のタイミングで評価されるので、serial が変わらないフレームも含めて、基準時刻からの外挿で `Time` を求めます。
 
 ```cpp
 const float Elapsed = RuntimeState->bPublisherWindDisabled ? 0.0f : static_cast<float>(FMath::Max(
@@ -203,7 +203,7 @@ Publisher も同じ2条件で時計をリセットします。消費側の世代
 | `Shared` | 配列を空にして再試行する。押し出しは無い | ローカルの値で積算を続ける。解決の失敗が60回に達すると非 Shipping のビルドで警告する |
 | `Auto` | Local へ切り替える | ローカルの値で積算を続ける |
 
-風の消費側は Shared を離れるときに `RestoreLocalSharedParams` で共有13項目を採用前の値へ戻します。`Auto` と `Shared` のどちらも、最後に受け取った共有パラメータでは動きません。戻すのは13項目だけで、`Time`、`UnscaledTime`、`ActiveGust` は維持したままローカルの積算を続けます。
+風の消費側は Shared を離れるときに `RestoreLocalSharedParams` で共有13項目を採用前の値へ戻します。`Auto` と `Shared` のどちらも、最後に受け取った共有パラメータでは動きません。戻すのは13項目だけで、`Time`、`UnscaledTime`、`Gusts` は維持したままローカルの積算を続けます。
 
 Publisher が存在して `bEnabled` が偽の状態は不在とは別です。Publish と heartbeat は続くので `Auto` は Local へ戻りません。当たり判定は `PublishSimpleWorldEmptyLimits` と `IsProviderDisabled` で空になり、風は `bPublisherWindDisabled` でサンプルが 0 になり、外挿も止まります。
 
@@ -239,7 +239,7 @@ Publisher の Update が止まった後、当たり判定の Reader が provider
 | `FKawaiiPhysicsSharedWindState` | `ReadWindState` が `State.Wind` だけをコピーする | 消費側は serial が変わったときだけ読む |
 | 風の13項目 | `BuildSharedWindParams` が抽出し、`ApplyDynamicParams` が消費側の構造体へ上書きする | 初回の採用時に `LocalSharedParamsBackup` へ退避する |
 | 形状 | Tick が Slot へ Publish し、各 Reader が `SimpleWorldMergedScratch` へコピーする | シミュレーション空間への変換はノードごと |
-| 突風の要求 | 消費側から `PendingGusts` へ積み、Publisher が消費する | 開始した `ActiveGust` は State で全消費側へ配られる |
+| 突風の要求 | 消費側と Blueprint API から Entry の `PendingGusts` へ到着順に積み、Publisher が消費する | 実行中の突風の配列 `Gusts`（最大8件）は State で全消費側へ配られる |
 
 共有する13項目は、風向き、`ConstantForce`、`SwayForce`、`SwayPeriod`、`RippleForce`、`RipplePeriod`、`RippleTipPhaseDelay`、`StrengthCycleRange`、`StrengthCyclePeriod`、`RandomForce`、`RandomForcePeriod`、`WindDirectionNoiseAngle`、`WindDirectionNoisePeriod` です。`bIsEnabled`、`SwayPhaseOffset`、`RipplePhaseOffset`、`StrengthCyclePhaseOffset`、`TimeScale` の5項目はノード個別です。`Seed`、ボーンフィルタ、`ForceRateByBoneLengthRate` も配りません。
 
@@ -261,15 +261,17 @@ Publisher ノード自体をコピーしたときの扱いは次のとおりで�
 | Helper の実効値、`LastPublishedState`、`SharedWind` の時計 | `PreUpdate`、`Update_AnyThread` | ロック無し。コメントでは Helper が Worker 上の `SharedWind` の唯一の書き手とされている |
 | `State`、`ProviderID`、`bExpired` | 任意 | `StateLock` |
 | `PublishSerial`、`LastPublishFrame` | 任意 | atomic |
-| `PendingGusts`、Pending の Enabled / Settings / WindParams | 任意 | `GustMutex` |
-| 風の `PendingParams`、`PendingGust` | 任意 | `RuntimeState->Mutex` |
+| Entry の `PendingGusts`、Pending の Enabled / Settings / WindParams | 任意 | `GustMutex` |
+| 風の `PendingParams`、`PendingGusts` | 任意 | `RuntimeState->Mutex` |
 | 消費側の `SharedPublisherEntry`、`LocalSharedParamsBackup` など | `PreApply` のみ | コメントのとおり `Mutex` の対象外 |
 
 `UKawaiiPhysicsLibrary` の `SetSharedPublisherEnabled`、`SetSimpleWorldCollisionSettingsOnSharedPublisher`、`SetProceduralWindParametersOnSharedPublisher`、`StartProceduralWindGustOnSharedPublisher`、`StopProceduralWindGustOnSharedPublisher` は Game Thread で `ResolveLiveSharedPublisherEntry` を通し、Entry の Pending へ積むだけです。適用は provider の次の Update で行います。`RequestWindParams` は項目単位でマージするので、同じフレームの複数の要求が失われません。
 
 serial と状態の組は `ReadWindState` が同じロック区間で読みます。別々に読むと、間に Publish が入って状態と serial がずれます。
 
-消費側からの突風要求は呼び出しスレッドでは Entry を触らず、`RuntimeState` の `PendingGust` へ積みます。Worker の `PreApply` が `SendPendingGustRequestsToSharedEntry` で転送するので、コメントのとおり全消費側へ届くのは1〜2フレーム後です。これは Publisher の Update と各消費側の `PreApply` が毎フレーム動く場合の値で、間引かれるとその分遅れます。`PendingGusts` を消費するのは Publisher だけなので、消費される前に Entry が失効すると、その要求は適用されません。
+消費側からの突風要求は呼び出しスレッドでは Entry を触らず、`RuntimeState` の `PendingGusts` へ積みます。Worker の `PreApply` が `SendPendingGustRequestsToSharedEntry` で到着順のまま転送するので、コメントのとおり全消費側へ届くのは1〜2フレーム後です。これは Publisher の Update と各消費側の `PreApply` が毎フレーム動く場合の値で、間引かれるとその分遅れます。Entry の `PendingGusts` を消費するのは Publisher だけなので、消費される前に Entry が失効すると、その要求は適用されません。
+
+Publisher は `ConsumePendingGustRequests` で取り出した要求を、到着順に `SharedWind` の `RequestGust` と `RequestGustStop` へ渡します。Entry の `PendingGusts` に件数の上限はなく、上限は `SharedWind` 側の列（16件）と実行中の突風（8件）で掛かります。破棄と停止の規則は [Procedural Wind](/docs/internals/procedural-wind#gust) と同じで、停止は動いている共有の突風すべてに効きます。`RemoveExpiredGusts` は `ConsumePendingRequests` の前後で呼びます。時計は Update の冒頭で当フレーム分まで進んでいるので、取り込みの前に終わった突風を外さないと、8件の判定でまだ吹いている最も古い突風を捨ててしまうためです。
 
 ロックの順序は [Subsystem と Shared Collision](/docs/internals/shared-collision#ロックの粒度と順序) を参照してください。
 
@@ -331,6 +333,7 @@ serial と状態の組は `ReadWindState` が同じロック区間で読みま�
 | `KawaiiPhysics.SharedPublisher.DetachedSimpleWorldEntryRebound` | SimpleWorld Entry だけの再取得 |
 | `KawaiiPhysics.SharedPublisher.InputChangeBeatsSameFramePending`、`KawaiiPhysics.SharedPublisher.WindParamsRequestsMerge` | 要求の優先順位とマージ |
 | `KawaiiPhysics.SharedPublisher.ClaimFramePublishesCaughtUpClock`、`KawaiiPhysics.SharedPublisher.StalledPublisherResumesWithoutTimeRewind` | 時計が巻き戻らないこと |
+| `KawaiiPhysics.ProceduralWind.GustStacking.SharedPublisher`、`KawaiiPhysics.ProceduralWind.GustStacking.SharedCapacityAfterExpiry` | 共有の突風の重ね合わせ、終わった突風を外してからの上限の判定 |
 | `KawaiiPhysics.SharedPublisher.Regression.GameTimeClock` | ゲーム時刻の時計、WarmUp、評価順、World の変更 |
 | `KawaiiPhysics.SharedPublisher.Regression.OwnerFamilyChanges` | ファミリーの変更と競合 |
 | `KawaiiPhysics.SimpleWorld.Regression.DirectSourceAndTagChanges`、`KawaiiPhysics.SimpleWorld.ThrottledReaderDetectsPinChange` | ピンによる Source と Tag の変更 |

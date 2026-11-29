@@ -103,7 +103,7 @@ TObjectPtr<UKawaiiPhysicsBoneConstraintsDataAsset> BoneConstraintsDataAsset;
 
 ## Sync Bone
 
-Applies the movement/rotation of source bones to physics-controlled bones. Useful for preventing skirts from penetrating through legs. v1.21.0 added per-axis apply direction, distance attenuation, and scale curves.
+Applies the movement of source bones (the position offset from the reference pose) to physics-controlled bones. The source bone's rotation is not applied. Useful for preventing skirts from penetrating through legs. v1.21.0 added per-axis apply direction, distance attenuation, and scale curves.
 
 ### SyncBones
 

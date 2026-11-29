@@ -11,7 +11,7 @@ import DocVideo from '@site/src/components/DocVideo';
 Added in v1.20.0. Significantly enhanced in v1.21.0 with apply direction, distance attenuation, scale curves, and more.
 :::
 
-The Sync Bone feature applies the movement and rotation of a specified bone (the sync source) to physics-controlled bones. It is effective for preventing skirts from penetrating through legs.
+The Sync Bone feature applies the movement of a specified bone (the sync source) to physics-controlled bones. It is effective for preventing skirts from penetrating through legs.
 
 ## Overview
 
@@ -21,13 +21,13 @@ Previously, collisions were used to prevent penetration of skirts and similar me
 
 ```
 Leg Bone (Sync Source = Bone)
-    ↓ Get position/rotation
+    ↓ Get the position offset from the reference pose
 [Sync Bone Processing]
     ↓ Apply to physics bones (considering apply direction, scale, and distance attenuation)
 Skirt Bone (Sync Target = TargetRoots)
 ```
 
-When the source bone moves or rotates, that movement is reflected onto the physics bones, preventing penetration.
+When the source bone moves away from its reference-pose position, that offset is reflected onto the physics bones, preventing penetration. Only the position offset is used; the source bone's rotation is not applied.
 
 <DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="Without SyncBones the leg pushes into the skirt; with SyncBones the skirt lifts together with the leg" caption="Close-up recorded from development sample exhibit 5.4. The right side adds calf_l/calf_r motion to the skirt, so it lifts with the leg and is less likely to sink into it." />
 

@@ -104,6 +104,7 @@ Set `Shared Tag` to the same tag as the publisher's `Shared Group Tag`. Tags are
 
 - `Shared`: Use the publisher's gathered results. No push-out occurs while the publisher is absent.
 - `Auto`: Use sharing while a publisher exists, otherwise fall back to Local.
+- With `Shared` / `Auto`, an unset `Shared Tag` (None) runs as Local and logs a warning in development builds.
 - During sharing, gather settings come from the publisher.
 
 ## Related UE documentation {#ue-docs}

@@ -201,7 +201,7 @@ if (bOk)
 ```
 
 :::note
-When the node's `bUseWarmUpWhenResetDynamics` (default `true`) is enabled, the reset runs `WarmUpFrames` of warm-up so physics resumes from a settled state.
+When the node's `bUseWarmUpWhenResetDynamics` (default `true`) is enabled and `WarmUpFrames` is 1 or more, the reset runs `WarmUpFrames` of warm-up so physics resumes from a settled state, even if `bNeedWarmUp` is `false`.
 :::
 
 **Use Cases:**

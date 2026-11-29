@@ -111,6 +111,7 @@ Shared Publisherはv1.22では実験的な機能です。次の版で設定や�
 
 - `Shared`: Publisherの収集結果を使用。Publisherがない間は押し出しを行いません。
 - `Auto`: Publisherがあれば共有し、なければLocalへ戻ります。
+- `Shared` / `Auto` でも `Shared Tag` が未設定（None）のときはLocalとして動き、開発ビルドでは警告ログを出します。
 - 共有中の収集設定はPublisher側の値が使われます。
 
 ## 関連するUE公式ドキュメント {#ue-docs}

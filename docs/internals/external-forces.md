@@ -25,7 +25,7 @@ import DocFigure from '@site/src/components/DocFigure';
 - 仮想関数ごとに、呼ばれる単位と回数が異なります。`dt` の意味も変わり、`PreApply` では通常は実フレーム時間、`Apply` ではステップ幅です。
 - 回数はフレームの種類でも変わります。ステップ数が 0 のフレーム、WarmUp、`WorldSpace` の Teleport で何が呼ばれるかを確認してください。
 - `ApplyToVelocity` は速度へ、`Apply` は位置へ足すので、同じ力の値でも効き方が異なります。位置へ足した移動は次のステップの速度にも入ります。
-- 一時外力と実行時に追加した外力には `Initialize` が呼ばれません。同じ構造体でも、追加の経路によって使える機能が変わります。
+- `Initialize` は、ノードの設定にある外力ではノードの初期化のときに、一時外力と実行時に追加した外力では最初の `PreApply` の直前に呼ばれます（後者は v1.22予定）。
 
 <DocFigure src="/img/generated/internals-force-families-ja.svg" alt="CustomExternalForces、ExternalForces、一時外力の追加経路と保持形式、削除条件を並べた比較図" caption="左から3系統の外力を並べ、各列を上から追加経路、保持形式、削除条件の順に読みます。" maxWidth={960} />
 
@@ -55,7 +55,7 @@ Procedural Wind も外力の1つですが、規模が大きいため[専用の�
 | 実装の手段 | Blueprint または C++ | C++ | C++（`ExternalForces` と同じ構造体） |
 | 追加の経路 | ノードの設定 | ノードの設定、`AddExternalForce`、AnimNotify | 要求キューから Worker が取り込む |
 | 削除の経路 | ノードの設定 | `RemoveExternalForcesOnComponent`、one-shot | 寿命、ハンドルでの停止、上限超過 |
-| 呼ばれる関数 | `PreApply`、`Apply` | `Initialize`、`PreApply`、`ApplyToVelocity`、`Apply`、`PostApply` | `PreApply`、`ApplyToVelocity`、`Apply`、`PostApply` |
+| 呼ばれる関数 | `PreApply`、`Apply` | `Initialize`、`PreApply`、`ApplyToVelocity`、`Apply`、`PostApply` | `ExternalForces` と同じ |
 | 空間とボーンフィルタ | 実装側で処理する | 基底クラスの機能を使える | `ExternalForces` と同じ |
 | GC | `UPROPERTY` で追跡される | `UPROPERTY` で追跡される | 追跡されない |
 
@@ -67,7 +67,7 @@ Procedural Wind も外力の1つですが、規模が大きいため[専用の�
 
 ### スレッド
 
-`Initialize` は `Initialize_AnyThread` から、それ以外の仮想関数は `EvaluateSkeletalControl_AnyThread` の中から呼ばれます。どちらもアニメーションの Worker で動く場合があります。`UKawaiiPhysics_CustomExternalForce` のヘッダは、Blueprint の実装でもアクターのスポーンや破棄、レイキャスト、UObject のライフサイクルに触れないよう求めています。必要な値は事前にキャッシュして読むだけにします。
+`Initialize` は `Initialize_AnyThread` から呼ばれ、実行時に追加した外力と一時外力では `EvaluateSkeletalControl_AnyThread` の中から呼ばれます。それ以外の仮想関数は `EvaluateSkeletalControl_AnyThread` の中から呼ばれます。どちらもアニメーションの Worker で動く場合があります。`UKawaiiPhysics_CustomExternalForce` のヘッダは、Blueprint の実装でもアクターのスポーンや破棄、レイキャスト、UObject のライフサイクルに触れないよう求めています。必要な値は事前にキャッシュして読むだけにします。
 
 ## 処理の流れ
 
@@ -79,7 +79,8 @@ Procedural Wind も外力の1つですが、規模が大きいため[専用の�
 
 | 関数 | 呼び出し元 | 回数 | `bIsEnabled` の判定 | 対象 |
 |---|---|---|---|---|
-| `Initialize` | `Initialize_AnyThread` | ノード初期化につき1回 | なし | `ExternalForces` のみ |
+| `Initialize` | `Initialize_AnyThread` | ノード初期化につき1回 | なし | `ExternalForces` |
+| `Initialize`（v1.22予定） | `SimulateModifyBones` | 初期化済みの印がない外力の `PreApply` の直前に1回 | なし | `ExternalForces`、一時外力 |
 | `PreApply` | `SimulateModifyBones` | `SimulateModifyBones` 1回につき1回 | なし | 3系統すべて |
 | `ApplyToVelocity` | `Simulate` | ステップごと、ボーンごと | あり | `ExternalForces`、一時外力 |
 | `Apply` | `Simulate` | ステップごと、ボーンごと | あり | 3系統すべて |
@@ -115,7 +116,7 @@ WarmUp が走るフレームでは、通常処理の前に `SimulateModifyBones`
 
 `NumSteps` が 0 のフレームでは、時刻だけが進み力は掛かりません。Basic の `Interval` は `Time > Interval` を満たしたフレームだけ `Force` を非ゼロにするため、そのフレームの `NumSteps` が 0 だとその回の力は適用されません。one-shot は `PostApply` が走らないので配列に残り、次のフレームに持ち越されます。
 
-`PreApply` は `MaxSubsteps` による時間のクランプより前に走ります。`MaxSubsteps * FixedDt` を超える長いフレームでは、物理はクランプ後の時間しか進みませんが、外力の時刻は実フレーム時間ぶん進みます。一時外力の `RemainingLifetime` も同じく評価時の `DeltaTime` で減ります。
+`PreApply` は `MaxSubsteps` による時間のクランプより前に走ります。`MaxSubsteps * FixedDt` を超える長いフレームでは、物理はクランプ後の時間しか進みませんが、外力の時刻は実フレーム時間ぶん進みます。汎用の一時外力の `RemainingLifetime` も同じく評価時の `DeltaTime` で減ります。一時 Gust の長さは、中の突風の時計で決まります。
 
 ### 速度項と位置項
 
@@ -202,16 +203,17 @@ Wind のキャッシュはソースコメントに理由があります。Scene 
 
 要求側の処理は[ランタイム制御と要求キュー](/docs/internals/runtime-control)が扱います。ここでは `Items` へ入ったあとの扱いを説明します。
 
-`ConsumeAndRemoveExpiredTransientExternalForces` は、ルートボーンの検証を通過した評価につき1回、WarmUp と Teleport の分岐より前に呼ばれます。ソースコメントのとおり、WarmUp の反復や Teleport による `SimulateModifyBones` のスキップに左右されないようにするためです。`RootBone` か `AdditionalRootBones` が `IsValidToEvaluate` を満たさない評価は、この関数より前に return するので、取り込みも寿命の消費も行われません。この関数はまず既存の要素の `RemainingLifetime` から `DeltaTime` を引いて寿命切れを消し、そのあとでキューの要素を取り込みます。取り込んだフレームの寿命は減りません。
+`ConsumeAndRemoveExpiredTransientExternalForces` は、ルートボーンの検証を通過した評価につき1回、WarmUp と Teleport の分岐より前に呼ばれます。ソースコメントのとおり、WarmUp の反復や Teleport による `SimulateModifyBones` のスキップに左右されないようにするためです。`RootBone` か `AdditionalRootBones` が `IsValidToEvaluate` を満たさない評価は、この関数より前に return するので、取り込みも寿命の消費も行われません。この関数はまず既存の要素の `RemainingLifetime` から `DeltaTime` を引いて寿命切れを消し、そのあとでキューの要素を取り込みます。一時 Gust の要素は、評価される前と中の突風が吹いている間は寿命を減らさず、吹き終わってから 0.2 秒で消します。取り込んだフレームの寿命は減りません。
 
 `Items` に入った外力は、`ExternalForces` と同じ関数を同じ順序のループで呼ばれます。Gust も `FKawaiiPhysics_ExternalForce_ProceduralWind` の要素として `Items` に入るので、適用の経路は他の一時外力と同じです。空間の扱いと `CanApply` も変わりません。`ExternalForces` との違いは次の点です。
 
-- **`Initialize` が呼ばれません。** Gravity の `OwnerCharacter` は null のままなので、`bUseCharacterGravityDirection` と `bUseCharacterGravityScale` は効きません。Curve の `MaxCurveTime` は `WITH_EDITOR` でないビルドでは 0 のままで、`Time` は巻き戻りません。ヘッダのコメントもこの制限に触れており、Procedural Wind は `PreApply` で `RuntimeState` を確保するため安全としています。
 - **UObject の強参照を持てません。** `Items` は GC に追跡されないため、Library の API は受け付け時に `CanQueueTransientExternalForce` で外力を検査します。`UPROPERTY` を配列、Set、Map、入れ子の構造体、`FInstancedStruct` まで再帰的に調べ、`ExternalOwner` やカーブアセットのような非 null の Object 参照と Interface 参照を拒否します。Soft、Weak、Lazy 参照は通します。`UPROPERTY` でないメンバは検査しません。`RequestTransientExternalForce` を直接呼ぶ場合は検査がなく、ヘッダのコメントが参照の生存の保証を呼び出し側に求めています。
 - **上限があります。** `Items` が `MaxTransientExternalForces`（8）を超えると、古い順に破棄します。
 - **エディタの矢印に出ません。** `FKawaiiPhysicsEditMode::RenderExternalForces` は `ExternalForces` だけを走査します。
 
-`ExternalForces` への追加でも `Initialize` は呼ばれません。`Initialize` を呼ぶのは `Initialize_AnyThread` のループだけなので、`AddExternalForce` や AnimNotify で実行中に追加した外力にも上の1項目めと同じ制限があります。
+`Initialize` は、一時外力にも、`AddExternalForce` や AnimNotify で実行中に `ExternalForces` へ追加した外力にも呼ばれます（v1.22予定）。`SimulateModifyBones` の `EnsureExternalForceInitialized` が、初期化済みの印（`IsRuntimeInitialized`）のない外力の `PreApply` の直前に1回呼び、印を付けます。`Initialize_AnyThread` も同じ印を付けるので、ノードの設定にある外力は二重に初期化されません。`AddExternalForce` と `RequestTransientExternalForce` は受け取った外力の印を `ResetRuntimeInitialized` で消すため、別のノードで使った外力も初期化し直します。Gravity の `OwnerCharacter` と Curve の `MaxCurveTime` も、この呼び出しで設定されます（`KawaiiPhysics.ExternalForce.RuntimeInit` の各テスト）。
+
+v1.21.0 で `Initialize` を呼ぶのは `Initialize_AnyThread` のループだけです。`AddExternalForce` や AnimNotify で追加した Gravity は Character の重力設定を使えず、Curve は `WITH_EDITOR` でないビルドで `Time` が巻き戻りません。
 
 ## 組み込み風、SimpleExternalForce との関係
 
@@ -235,10 +237,10 @@ Wind のキャッシュはソースコメントに理由があります。Scene 
 
 | イベント | `ExternalForces` | 一時外力 | 外力の内部時刻 |
 |---|---|---|---|
-| `Initialize_AnyThread` | 要素は残り、`Initialize` が呼ばれる | `ResetTransientRuntimeState` が `Items` とキューを破棄する | Procedural Wind は `ResetRuntimeState` で初期化する。Basic と Curve の `Time` は戻さない |
+| `Initialize_AnyThread` | 要素は残り、`Initialize` が呼ばれる | `ResetTransientRuntimeState` が `Items` とキューを破棄する | Procedural Wind は時刻と実行中の突風を初期化し、溜まっている要求は引き継ぐ。Basic と Curve の `Time` は戻さない |
 | `ResetDynamics` | 変更なし | 変更なし | 変更なし。`bUseWarmUpWhenResetDynamics` なら WarmUp が予約される |
 | `ETeleportType::ResetPhysics` | 変更なし | 変更なし | 変更なし。`ModifyBones` だけが作り直される |
-| `WorldSpace` の Teleport | WarmUp の分を除き `PreApply` が走らない | 取り込みと寿命の消費は走る | WarmUp の分を除き進まない |
+| `WorldSpace` の Teleport | WarmUp の分を除き `PreApply` が走らない | 取り込みと寿命の消費は走る（評価前や吹いている途中の一時 Gust の寿命は減らない） | WarmUp の分を除き進まない |
 | 評価されないフレーム、ルート検証で return する評価 | 何も呼ばれない | 取り込みも寿命の消費も止まる。キューは上限まで溜まる | 進まない |
 | LOD でボーンが外れる | `BoneTM` が Identity になる | 同左 | 影響なし |
 
@@ -304,7 +306,7 @@ struct FMyExternalForce : public FKawaiiPhysics_ExternalForce
 - **`dt` は `GetStepDeltaTime()` から取ります。** `DeltaTime` を直接使わないでください。ただし `PreApply` の中では実フレーム時間になります。
 - **`Force` を `PreApply` で決めます。** `Apply` はステップごと、ボーンごとに呼ばれます。乱数や Scene の問い合わせを `Apply` に置くと、結果がステップ数に依存します。
 - **`BoneTM` は `BoneSpace` のときだけ使います。** それ以外では Identity が渡されます。
-- **`Initialize` に頼りません。** 実行時の追加と一時外力では呼ばれません。必要な準備は `PreApply` で遅延して行います。
+- **`Initialize` は Worker で呼ばれる前提で書きます。** 実行時に追加した外力と一時外力では、評価の中で最初の `PreApply` の直前に呼ばれます（v1.22予定）。v1.21.0 では呼ばれないので、その版でも使う外力は、必要な準備を `PreApply` で遅延して行います。
 - **ボーンごとのキャッシュは `Bone.Index` で引きます。** ダミーボーンの `BoneRef` は空です。
 - **一時外力として使うなら UObject の強参照を null にします。** 非 null の `UPROPERTY` は `CanQueueTransientExternalForce` に拒否されます。
 

@@ -54,17 +54,17 @@ Use the handle-based APIs in `UKawaiiPhysicsLibrary` to add a short burst for a 
 
 `Strength` is the gust's peak strength. `Duration` includes rise, hold, and decay; hold is calculated as `max(0, Duration - RiseTime - DecayTime)`. A nonzero `GustDirection` specifies a world-space direction. A zero vector inherits direction, space, bone filters, and related settings from an authored Procedural Wind. On the node API, `ExternalForceIndex = -1` uses the first enabled Procedural Wind as the inheritance source.
 
-When `RiseTime + DecayTime` exceeds `Duration`, both are scaled down proportionally. Specify a positive Duration. At zero or below, gust strength is zero, but the API may still accept the request and return a handle. Request acceptance does not establish a visible effect.
+When `RiseTime + DecayTime` exceeds `Duration`, both are shortened by the same ratio so that their sum fits in `Duration`, and the hold time becomes 0. Specify a positive, finite Duration. At zero or below, or with a non-finite value, no gust is started: the node API returns `NotValid`, the component API returns 0, the shared gust API returns false, and the handle stays unset.
 
-A gust's `Duration` and a generic transient force's `LifetimeSeconds` advance in the node's physics time. With the node's [TimeScale](/docs/parameters/physics#timescale) at 0.5, they last twice as long in real time.
+A gust's `Duration` and a generic transient force's `LifetimeSeconds` advance in the node's physics time. With the node's [TimeScale](/docs/parameters/physics#timescale) at 0.5, they last twice as long in real time. However, while the wind a gust inherits from is using the publisher's wind, the gust also advances with that wind's clock and does not follow the node's `TimeScale`.
 
 `bRealTimeEnvelope` defaults to true and ignores the ProceduralWind `TimeScale` (the wind's own time multiplier); it still follows the node's `TimeScale`. With false, the inherited wind's Time Scale also affects progress. Both depend on animation evaluation: URO / LOD suspension can extend the elapsed real duration.
 
-Stopping with `BlendOutTime` fades Procedural Wind linearly from its current value in wind time. A value of 0 removes it immediately. Generic transient forces do not use this fade; their lifetime is shortened instead.
+Stopping with `BlendOutTime` fades Procedural Wind linearly from its current value, using the same clock as the gust. Zero or a non-finite value removes it immediately. Calling Stop again on a gust that is already stopping does not extend the fade. Generic transient forces do not use this fade; their lifetime is shortened instead.
 
 Transient forces are capped at **8 per node**. Adding more evicts the oldest entry. Node re-initialization and BP recompile also remove them. `IsTransientHandleSet` only checks whether the ID is set; it does not prove the force still exists. Stopping a stale handle does nothing.
 
-Generic transient forces do not receive `Initialize(Context)`. Forces containing live UObject references, such as `ExternalOwner` or curve assets, are rejected. Procedural Wind creates its runtime state in `PreApply`; do not assume every existing force type supports the same transient workflow.
+A force's `Initialize(Context)` runs on the evaluating worker thread just before its first use. Forces containing live UObject references, such as `ExternalOwner` or curve assets, are rejected, so not every force can be used as a transient force.
 
 Component APIs return the number of nodes where a request was queued. Empty `FilterTags` matches all nodes. In an AnimGraph evaluation context, operate on the caller's own component; operations on other objects belong on the GameThread while the target is not evaluating. See [UKawaiiPhysicsLibrary](/docs/api/runtime-properties) for the access contract and [AnimNotify / NotifyState](/docs/features/animnotify#settings-multiplier-notifies) for animation-triggered gusts.
 
@@ -105,7 +105,7 @@ See [UKawaiiPhysicsLibrary](/docs/api/runtime-properties) for related operations
 
 [v1.22 Preview Overview](/docs/preview)
 
-The publisher also shares 13 wind parameters and active gust state. Use `SetProceduralWindParametersOnSharedPublisher` to update shared values, and `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` to start or stop a shared gust. These differ from handle-based APIs that add transient forces to individual nodes. See [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) for targets and persistence.
+The publisher also shares 13 wind parameters and active gust state. Use `SetProceduralWindParametersOnSharedPublisher` to update shared values, and `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` to start or stop a shared gust. These differ from handle-based APIs that add transient forces to individual nodes. Up to 8 shared gusts overlap and add up; beyond that, the oldest gust is dropped. Stopping affects every shared gust running at that point. See [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) for targets and persistence.
 
 ## Related UE documentation {#ue-docs}
 

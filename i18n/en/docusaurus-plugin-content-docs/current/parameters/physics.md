@@ -246,7 +246,7 @@ With fixed substepping in v1.21, the accumulated movement was compared, so an or
 
 ### PlanarConstraint
 
-**Planar Constraint** - Fixes each bone on a plane according to the specified axis.
+**Planar Constraint** - Fixes each bone on the plane that passes through the parent bone and is perpendicular to the parent bone's specified axis. The axis direction comes from the parent bone's rotation in the input pose.
 
 | Property | Value |
 |----------|-------|
@@ -256,9 +256,9 @@ With fixed substepping in v1.21, the accumulated movement was compared, so an or
 | Value | Description |
 |-------|-------------|
 | None | No planar constraint |
-| X | Constrain to X axis |
-| Y | Constrain to Y axis |
-| Z | Constrain to Z axis |
+| X | Fix on the plane perpendicular to the parent bone's X axis |
+| Y | Fix on the plane perpendicular to the parent bone's Y axis |
+| Z | Fix on the plane perpendicular to the parent bone's Z axis |
 
 ### SkelCompMoveScale
 
@@ -409,7 +409,7 @@ v1.22 fixes a bug where collision-only subdivision (`BoneSubdivisionCount` > 0 w
 
 ### bNeedWarmUp
 
-**Enable Warm-up** - Flag to enable warm-up.
+**Enable Warm-up** - Flag to run warm-up on the next evaluation. Warm-up runs when `WarmUpFrames` is 1 or more, and the flag returns to `false` afterwards. Warm-up on `ResetDynamics` is decided by `bUseWarmUpWhenResetDynamics`, not by this flag.
 
 | Property | Value |
 |----------|-------|
@@ -418,7 +418,7 @@ v1.22 fixes a bug where collision-only subdivision (`BoneSubdivisionCount` > 0 w
 
 ### bUseWarmUpWhenResetDynamics
 
-**Warm-up on Reset** - Flag to run physics idle during ResetDynamics.
+**Warm-up on Reset** - Flag to run physics idle during ResetDynamics. It runs when `WarmUpFrames` is 1 or more, even if `bNeedWarmUp` is `false`.
 
 | Property | Value |
 |----------|-------|

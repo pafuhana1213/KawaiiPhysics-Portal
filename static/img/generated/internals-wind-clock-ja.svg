@@ -27,7 +27,7 @@
 <text x="434" y="174" font-size="18" font-weight="650" text-anchor="middle" fill="#f5faf8">2</text>
 <text x="460" y="175" font-size="20" font-family="Consolas, monospace" font-weight="650" fill="#244e46">Publisher</text>
 <text x="426" y="215" font-size="18" fill="#244e46">共有13項目 / Time</text>
-<text x="426" y="247" font-size="18" font-family="Consolas, monospace" fill="#244e46">UnscaledTime / ActiveGust</text>
+<text x="426" y="247" font-size="18" font-family="Consolas, monospace" fill="#244e46">UnscaledTime / Gusts</text>
 <text x="426" y="289" font-size="18" font-family="Consolas, monospace" fill="#244e46">PublisherTimeScale</text>
 <rect x="804" y="142" width="360" height="188" rx="12" fill="#d7e6f3" stroke="#417aa5" stroke-width="1.5"/>
 <circle cx="830" cy="168" r="14" fill="#417aa5"/>
@@ -54,7 +54,7 @@
 <rect x="36" y="684" width="1128" height="92" rx="12" fill="#f5e3db" stroke="#bd6a4d" stroke-width="1.5"/>
 <text x="54" y="719" font-size="20" font-family="Consolas, monospace" font-weight="650" fill="#244e46">RestoreLocalSharedParams</text>
 <text x="54" y="754" font-size="18" fill="#244e46">共有13項目：退避値へ復元</text>
-<text x="540" y="754" font-size="18" fill="#244e46"><tspan font-family="Consolas, monospace">Time </tspan>/ <tspan font-family="Consolas, monospace">UnscaledTime </tspan>/ <tspan font-family="Consolas, monospace">ActiveGust</tspan>：継続</text>
+<text x="540" y="754" font-size="18" fill="#244e46"><tspan font-family="Consolas, monospace">Time </tspan>/ <tspan font-family="Consolas, monospace">UnscaledTime </tspan>/ <tspan font-family="Consolas, monospace">Gusts</tspan>：継続</text>
 <path d="M1164 471H1180V730H1164" fill="none" stroke="#bd6a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-orange)"/>
 <path d="M330 684V572" fill="none" stroke="#bd6a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-orange)"/>
 <text x="54" y="615" font-size="18" fill="#bd6a4d">Local 切替</text>

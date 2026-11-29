@@ -8,7 +8,7 @@ title: "Console Commands / Variables"
 A reference of the console variables (CVars) provided by KawaiiPhysics, plus the stat commands useful for debugging. All CVars share the `a.AnimNode.KawaiiPhysics.` prefix and are used to tune runtime behavior or toggle debug visualization.
 
 :::note
-KawaiiPhysics does not register any function-style "console commands". Everything is a console **variable** (a value you read or write). For profiling, use UE's standard `stat` commands.
+Everything on this page is a console **variable** (a value you read or write). The only function-style "console command" is `p.KawaiiPhysics.DumpNodes`, planned for v1.22, which logs the main settings of running nodes (not available in Shipping builds). For profiling, use UE's standard `stat` commands.
 :::
 
 ## Usage
@@ -46,7 +46,7 @@ The three CVars below are only registered in builds where `ENABLE_ANIM_DEBUG` is
 |------|------|---------|-------------|
 | `a.AnimNode.KawaiiPhysics.Enable` | bool | `true` | Enable / disable KawaiiPhysics. Set to `0` to stop simulation on all KawaiiPhysics nodes |
 | `a.AnimNode.KawaiiPhysics.Debug` | bool | `false` | Enable visual debug drawing for bone chains, external forces, and more |
-| `a.AnimNode.KawaiiPhysics.DebugDrawThickness` | float | `1.0` | Override the debug draw line thickness. Values `<= 0` fall back to the per-call thickness |
+| `a.AnimNode.KawaiiPhysics.DebugDrawThickness` | float | `1.0` | Debug draw line thickness. Values `<= 0` draw the thinnest lines |
 
 ```bash
 # Pause the simulation to compare against the source animation
@@ -76,6 +76,7 @@ These tune the freshness management and cleanup behavior of the [Shared Collisio
 | `a.AnimNode.KawaiiPhysics.SharedCollision.ReadMaxAge` | int32 | `10` | Max frame age for the `ReadMerged` freshness check. Published data older than this is ignored. Set it high enough to account for URO / LOD skips |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupMaxAge` | int32 | `60` | Grace period in frames before expired slots are removed during Tick cleanup |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThreshold` | int32 | `60` | Number of Target init retries before a warning is logged |
+| `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThrottleInterval` | int32 | `60` | Retry interval (frames) after the count above is reached. Avoids retrying every frame with a misconfigured tag |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupInterval` | float | `1.0` | Interval in seconds at which cleanup runs |
 
 :::tip

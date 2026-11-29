@@ -58,8 +58,8 @@
     <text class="number" x="62" y="490">4</text>
     <text class="heading" x="88" y="492">外力ごとの</text>
     <text class="heading code" x="88" y="521">Pending</text>
-    <text class="data-label code" x="268" y="491">PendingParams / PendingGust</text>
-    <text class="data-label code" x="268" y="523">PendingGustStop</text>
+    <text class="data-label code" x="268" y="491">PendingParams</text>
+    <text class="data-label code" x="268" y="523">PendingGusts</text>
     <text class="data-label code" x="656" y="491">RuntimeState-&gt;Mutex</text>
     <text class="data-label" x="936" y="491">次の <tspan class="code">PreApply</tspan></text>
   </g>

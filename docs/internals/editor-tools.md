@@ -58,7 +58,7 @@ KawaiiPhysics のエディタツールは、ノードの設定の確認、比較
 | Wind Scope（Preview） | グラフノードの ProceduralWind の設定 | `ResolveGraphWind` のコピーから `ComputeWindSample` を計算 | 不要 |
 | Wind Scope（Live 波形） | 実行中ノードの `RuntimeState->ScopeBuffer` | `ResolveLiveWind`（`GetDebuggedAnimNode`） | `RuntimeState->Mutex` |
 | Wind Scope（Live 値） | 実行中ノードの ProceduralWind の `UPROPERTY` 値 | `UpdateLiveEditValuesFromRuntime` | なし。表示専用で torn-read を許容 |
-| Wind Scope（書き込み） | 実行中ノードの `PendingParams`、`PendingGust` | `RequestDynamicParams`、`RequestGust` | `RuntimeState->Mutex` |
+| Wind Scope（書き込み） | 実行中ノードの `PendingParams`、`PendingGusts` | `RequestDynamicParams`、`RequestGust` | `RuntimeState->Mutex` |
 | Node Audit | グラフノードの `Node` | `CollectKawaiiPhysicsGraphNodes`。AnimBlueprint をロードする | なし |
 | Preset Diff | グラフノードの `Node` と `Preset.Node` | `FProperty` の反射で比較 | なし |
 | Editor Library | グラフノードの `Node` | `FKawaiiPhysicsGraphNodeHandle` の弱参照 | なし |

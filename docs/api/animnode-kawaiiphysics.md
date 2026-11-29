@@ -50,11 +50,11 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | TimeScale | float | 1.0 | （v1.22予定）このノードの物理の時間の倍率。ClampMin=0.01, ClampMax=10（UI は 0.01〜2）、PinHiddenByDefault、BlueprintReadWrite。詳細は [TimeScale](/docs/parameters/physics#timescale) |
 | TeleportDistanceThreshold | float | 300.0 | 直前のフレームからの Component の移動量がこの距離を超えたらテレポート扱いにする |
 | TeleportRotationThreshold | float | 10.0 | 直前のフレームからの Component の回転量がこの角度を超えたらテレポート扱いにする |
-| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | 各ボーンを平面上に拘束する |
+| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | 各ボーンを、親ボーンの軸に垂直な平面上に固定する |
 | SkelCompMoveScale | FVector | (1, 1, 1) | コンポーネント移動を物理へ反映する際のスケール |
-| WarmUpFrames | int32 | 0 | ウォームアップフレーム数（bNeedWarmUp有効時） |
+| WarmUpFrames | int32 | 0 | ウォームアップフレーム数（bNeedWarmUp有効時、またはbUseWarmUpWhenResetDynamics有効時のResetDynamics） |
 | bNeedWarmUp | bool | false | ウォームアップの有効化 |
-| bUseWarmUpWhenResetDynamics | bool | true | ResetDynamics時にウォームアップを行う |
+| bUseWarmUpWhenResetDynamics | bool | true | ResetDynamics時にウォームアップを行う。bNeedWarmUpがfalseでも、WarmUpFramesが1以上なら行う |
 | bUpdatePhysicsSettingsInGame | bool | true | 毎フレーム各ボーンの物理パラメータを更新（AdvancedDisplay、無効化で軽量化） |
 | ResetBoneTransformWhenBoneNotFound | bool | false | 制御対象ボーンが見つからない場合にTransformをリセット（AdvancedDisplay） |
 
@@ -341,9 +341,9 @@ void    ConvertSimulationSpace(FComponentSpacePoseContext& Output,
 | 値 | 説明 |
 |----|------|
 | None | 制約なし（デフォルト） |
-| X | X軸平面に拘束 |
-| Y | Y軸平面に拘束 |
-| Z | Z軸平面に拘束 |
+| X | 親ボーンのX軸に垂直な平面に固定 |
+| Y | 親ボーンのY軸に垂直な平面に固定 |
+| Z | 親ボーンのZ軸に垂直な平面に固定 |
 
 ### EBoneForwardAxis
 
