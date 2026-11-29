@@ -34,7 +34,7 @@ v1.21以前の外力・Alpha Notifyは上記の3種類です。設定倍率・�
 - **AnimNotify**: 単一フレームでトリガーされる。瞬間的な衝撃などに使用
 - **AnimNotifyState**: 開始〜終了の区間で動作する。継続的な効果に使用
 
-<DocVideo src="/video/sample/animnotify-external-force.mp4" poster="/video/sample/animnotify-external-force.jpg" alt="走るキャラクター2体のツインテールが外力で跳ね上がり、AnimNotifyの方は一瞬だけ、AnimNotifyStateの方は区間中に持ち上がり続ける録画" caption="開発版サンプル展示4.7の実機録画。左はAnimNotify_KawaiiPhysicsAddExternalForceで、置いたフレームで一瞬だけ押します。右はAnimNotifyState_KawaiiPhysicsAddExternalForceで、区間のあいだ押し続けるため、髪が持ち上がっている時間が長くなります。" />
+<DocVideo src="/video/sample/animnotify-external-force.mp4" poster="/video/sample/animnotify-external-force.jpg" alt="待機モーションのキャラクター2体のツインテールが外力で横へ流され、AnimNotifyの方は一瞬はね上がってすぐ戻り、AnimNotifyStateの方は区間のあいだ流れたままになる録画" caption="開発版サンプル展示4.5の実機録画。2体とも待機モーションで、力の向きはどちらも+Y（World）です。左はAnimNotify_KawaiiPhysicsAddExternalForceで、0.5秒の時点で一度だけ×300の力を加えるため、ツインテールが一瞬はね上がってすぐ戻ります。右はAnimNotifyState_KawaiiPhysicsAddExternalForceで、0.5〜1.7秒の区間に×30の力を加え続けるため、そのあいだツインテールが流れたままになります。" />
 
 ![AnimNotifyState External Force](/img/features/animnotify-externalforce.webp)
 
@@ -277,7 +277,11 @@ Montage中断やCurveモードの終了では、現在の重みから `BlendOutT
 
 Notifyトラックへ `KawaiiPhysics: Trigger Gust` を追加し、`Strength` と `RiseTime`、`HoldTime`、`DecayTime` を設定して再生します。`Strength` は既定0のため、そのままでは突風が発生しません。
 
-このメッシュへ送る場合は `Gust Target=Kawaii Physics Nodes` を使います。髪と服へ同時に送りたい場合は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を準備し、送信先を `Shared Publisher` にして `SharedPublisherTag` を合わせます。そのモードではFilter TagsとGust Directionは使われません。
+このメッシュへ送る場合は `Gust Target=Kawaii Physics Nodes` を使います。髪と服へ同時に送りたい場合は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を準備し、`Gust Target` を `Shared Publisher` にして `Shared Publisher Tag` をPublisherの `Shared Group Tag` と同じタグにします（完全一致で照合され、親タグでは一致しません）。そのモードではFilter TagsとGust Directionは使われません。
+
+:::warning 実験的機能
+Shared Publisherはv1.22では実験的な機能です。次の版で設定や挙動が変わる可能性があります。エディタでは、Trigger Gustの `Gust Target` と `Shared Publisher Tag` の表示名に「(Experimental)」が付きます。
+:::
 
 [プロパティ・再生契約リファレンス](/docs/api/animation-notifies)
 

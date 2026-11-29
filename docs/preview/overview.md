@@ -19,7 +19,7 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 - **壁や家具への衝突**：[Simple World Collision](/docs/features/simple-world-collision)
 - **風の強弱や揺らぎ**：[Procedural Wind](/docs/features/procedural-wind)
-- **複数メッシュで共通の風・周辺衝突**：[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)
+- **複数メッシュで共通の風・周辺衝突**：[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)（v1.22では実験的機能）
 - **アニメーションの時刻・区間で制御**：[Notify](/docs/features/animnotify#settings-multiplier-notifies)
 - **Level Sequence内で制御**：[Kawaii Physics Settings Multiplier](/docs/features/sequencer)
 
@@ -27,7 +27,7 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 | # | トピック | やりたいこと |
 |---|---|---|
-| 1 | [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) | 髪・衣服・装備へ同じ風と周囲の衝突を配る |
+| 1 | [Kawaii Physics Shared Publisher](/docs/features/shared-publisher)（実験的機能） | 髪・衣服・装備へ同じ風と周囲の衝突を配る |
 | 2 | [Settings Multiplier](/docs/features/settings-multipliers) | アクション中だけ揺れの硬さなどを変える |
 | 3 | [Settings Multiplier / Trigger Gust](/docs/features/animnotify#settings-multiplier-notifies) | アニメーションの時刻・区間で揺れや突風を変える |
 | 4 | [Kawaii Physics Settings Multiplier](/docs/features/sequencer) | Sequencerで揺れの変更をキーフレーム化する |

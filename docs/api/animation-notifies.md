@@ -56,7 +56,9 @@ StateはC++のPushで外部駆動し、4評価分の更新が来なければノ�
 | GustDirection | ゼロ。Nodes宛てで既存Procedural Windの方向などを継承。非ゼロはワールド空間 |
 | FilterTags／bFilterExactMatch | 空／false。Nodes宛てのフィルタ |
 | GustTarget | Nodes（表示はKawaii Physics Nodes）またはSharedPublisher |
-| SharedPublisherTag | KawaiiPhysics.Shared.Default |
+| SharedPublisherTag | KawaiiPhysics.Shared.Default。Publisherの `Shared Group Tag` と完全一致で照合（親タグでは一致しない） |
+
+Shared Publisher宛ての送信は、v1.22では実験的な機能（Experimental）です。エディタでは `Gust Target` と `Shared Publisher Tag` の表示名に「(Experimental)」が付きます。
 
 Nodesは `StartProceduralWindGustOnComponent`、SharedPublisherはOwner Actorを入口に `StartProceduralWindGustOnSharedPublisher` を呼びます。SharedPublisher宛てではFilter TagsとGust Directionを使いません。どちらも `bRealTimeEnvelope=false`、風の時間で進行します。Notifyは停止ハンドルを保持しません。APIの停止と汎用外力は[突風・一時外力](/docs/features/procedural-wind#transient-forces)を参照してください。
 

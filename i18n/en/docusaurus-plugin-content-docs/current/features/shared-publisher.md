@@ -12,6 +12,12 @@ import SharedPublisherComparison from '@site/src/components/SharedPublisherCompa
 This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
 :::
 
+:::warning Experimental Feature
+Kawaii Physics Shared Publisher ships as an experimental feature in v1.22. Its settings and behavior may change in the next version.
+
+In the editor, the node title and the display names of the consumer properties (Simple World Collision's `Source` and `Shared Tag`, Procedural Wind's `Wind Source` and `Shared Wind Tag`, and the Trigger Gust notify's `Gust Target` and `Shared Publisher Tag`) carry "(Experimental)".
+:::
+
 ## Overview {#when-to-use}
 
 When hair, clothing, and a cape use separate meshes, changing the wind on each node takes repeated work. Shared Publisher lets you set the common direction and strength once and pass them to each part.
@@ -31,10 +37,28 @@ Matching tags alone do not share across families. The [Shared Collision](/docs/f
 
 1. Place one publisher in the body mesh's Post Process AnimBP, or on an always-updated trunk immediately before Output Pose.
 2. Set its `Shared Group Tag`. The default is `KawaiiPhysics.Shared.Default`. Use only one publisher per family and tag.
-3. On collision consumers, enable `Use Simple World Collision`, select `Shared` or `Auto` for `Source`, and match `Shared Tag`.
-4. Add Procedural Wind to wind consumers, select `Shared` or `Auto` for `Wind Source`, and match `Shared Wind Tag`.
+3. On collision consumers, enable `Use Simple World Collision`, select `Shared` or `Auto` for `Source`, and set `Shared Tag` to the publisher's Shared Group Tag.
+4. Add Procedural Wind to wind consumers, select `Shared` or `Auto` for `Wind Source`, and set `Shared Wind Tag` to the publisher's Shared Group Tag.
 
 Publishing happens during **Update**. A zero-weight branch or inactive state stops publishing even when the pose is connected. Publisher `Enabled` defaults to true. When false, it keeps its heartbeat and publishes a disabled state: no collision push-out and zero wind.
+
+The `Simple World Collision readers` count in the publisher's `Preview Status` (Details) covers only Simple World Collision consumers. Consumers that receive wind through Procedural Wind are not included. If you share only wind, the count can stay at 0 while wind is still being published.
+
+### Tag Roles {#tags}
+
+The tag has a different name on the publisher and on each consumer.
+
+| Where | Property | Role |
+|---|---|---|
+| Publisher | `Shared Group Tag` | Decides the shared group it publishes to. This is the only tag that matters on the publisher |
+| Collision consumer (Kawaii Physics node) | Simple World Collision's `Shared Tag` | Selects the publisher to read by its Shared Group Tag |
+| Wind consumer (Procedural Wind) | `Shared Wind Tag` | Selects the publisher to read by its Shared Group Tag |
+
+A consumer's tag is matched **exactly** against the publisher's Shared Group Tag; a parent tag does not match. For example, if the publisher uses `KawaiiPhysics.Shared.Default`, a consumer set to `KawaiiPhysics.Shared` is not shared. `Shared Wind Tag` is a setting of the consumer's Procedural Wind and is not used on the publisher. Even for the wind in the publisher's `Shared Wind`, the consumer's `Shared Wind Tag` must match the publisher's `Shared Group Tag`.
+
+### Sample {#sample}
+
+Development sample exhibit 4.14 (`04_Forces`) is a Shared Publisher example. `ABP_04_14_Publisher` is the publisher, and `ABP_04_14_Consumer` is the consumer that receives the wind. Changing the publisher's wind direction also changes the consumer's wind direction. This exhibit shares only wind; the publisher's Simple World Collision gathering is disabled.
 
 ## Shared and Per-Node Settings {#tuning}
 

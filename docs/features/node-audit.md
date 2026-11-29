@@ -32,7 +32,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 *開発版サンプルの `Presets/KPP_Hair_Soft`。`TargetTags` に一致するノードが監査の対象です。*
 
-![Dry Runの結果画面。1 nodes, 1 differと表示され、ABP_5_6_Preset_HairSoftの行のMatchesが1、DiffPropertiesがPhysicsSettingsで、右端にView Diffボタンがある](/img/editor/node-audit-dry-run-ja.webp)
+![Dry Runの結果画面。1 nodes, 1 differと表示され、ABP_05_06_Preset_HairSoftの行のMatchesが1、DiffPropertiesがPhysicsSettingsで、右端にView Diffボタンがある](/img/editor/node-audit-dry-run-ja.webp)
 
 *展示5.6のノードのDampingだけを変えてDry Runを実行した画面。Matchesは一致なら ✓、不一致なら差分プロパティ数を表示します。`View Diff` から、一致したプリセットとの値付きの比較へ進めます。*
 

@@ -95,7 +95,11 @@ DataAsset未指定または `Presets` が空の場合は、組み込みタグ `K
 
 ## ランタイム制御 {#publisher-runtime-control}
 
-`UKawaiiPhysicsLibrary` には `SetSharedPublisherEnabled`、`SetSimpleWorldCollisionSettingsOnSharedPublisher`、`SetProceduralWindParametersOnSharedPublisher`、共有突風の開始・停止、`GetSharedPublisherDebugInfo` があります。Actorと共有タグで対象を指定し、戻り値を確認します。変更要求は即時に全ノードへ反映されるものではなく、Publisherの次の更新で処理されます。Enabledと衝突設定の実行時上書きは再初期化でノードの設定へ戻ります。一方、風パラメータ更新はShared Windの設定へ反映され、再初期化後も保持されます。
+:::warning 実験的機能
+Kawaii Physics Shared Publisherはv1.22では実験的な機能です。次の版で、ここで説明するAPIを含めて設定や挙動が変わる可能性があります。
+:::
+
+`UKawaiiPhysicsLibrary` には `SetSharedPublisherEnabled`、`SetSimpleWorldCollisionSettingsOnSharedPublisher`、`SetProceduralWindParametersOnSharedPublisher`、共有突風の開始・停止、`GetSharedPublisherDebugInfo` があります。Actorと共有タグで対象を指定し、戻り値を確認します。共有タグはPublisherの `Shared Group Tag` と完全一致で照合され、親タグでは一致しません。変更要求は即時に全ノードへ反映されるものではなく、Publisherの次の更新で処理されます。Enabledと衝突設定の実行時上書きは再初期化でノードの設定へ戻ります。一方、風パラメータ更新はShared Windの設定へ反映され、再初期化後も保持されます。
 
 関連APIは[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)、確認用の情報取得は[GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics)も参照してください。
 

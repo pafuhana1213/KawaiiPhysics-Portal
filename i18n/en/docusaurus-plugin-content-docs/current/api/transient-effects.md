@@ -95,7 +95,11 @@ Use `FKawaiiProceduralWindDynamicParams` with `SetProceduralWindParameters` / `S
 
 ## Runtime Control {#publisher-runtime-control}
 
-`UKawaiiPhysicsLibrary` provides `SetSharedPublisherEnabled`, `SetSimpleWorldCollisionSettingsOnSharedPublisher`, `SetProceduralWindParametersOnSharedPublisher`, shared gust start/stop operations, and `GetSharedPublisherDebugInfo`. Specify an Actor and group tag, and check the return value. Requests are processed on a subsequent publisher update rather than synchronously changing every consumer. Runtime overrides of Enabled and collision settings revert to node settings on reinitialization. Wind parameter updates modify the Shared Wind settings and remain after reinitialization.
+:::warning Experimental Feature
+Kawaii Physics Shared Publisher is an experimental feature in v1.22. Its settings and behavior, including the APIs described here, may change in the next version.
+:::
+
+`UKawaiiPhysicsLibrary` provides `SetSharedPublisherEnabled`, `SetSimpleWorldCollisionSettingsOnSharedPublisher`, `SetProceduralWindParametersOnSharedPublisher`, shared gust start/stop operations, and `GetSharedPublisherDebugInfo`. Specify an Actor and group tag, and check the return value. The tag is matched exactly against the publisher's `Shared Group Tag`; a parent tag does not match. Requests are processed on a subsequent publisher update rather than synchronously changing every consumer. Runtime overrides of Enabled and collision settings revert to node settings on reinitialization. Wind parameter updates modify the Shared Wind settings and remain after reinitialization.
 
 See [UKawaiiPhysicsLibrary](/docs/api/runtime-properties) for related operations and [GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics) for inspection data.
 

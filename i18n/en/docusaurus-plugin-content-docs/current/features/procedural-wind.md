@@ -20,7 +20,7 @@ Hair and clothing drifting in a constant direction can look repetitive on an out
 
 Procedural Wind combines steady force with periodic changes, phase changes toward the tips, and random variation. Start with steady wind, then add the changes the scene needs. This makes it easier to see which setting changed the appearance.
 
-<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="Three chains showing ConstantForce, SwayForce and RippleForce" caption="Recorded from development sample exhibit 8.1. Left to right: ConstantForce (steady wind), SwayForce (whole-chain sway), RippleForce (a wave travelling to the tip)." />
+<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="Three chains showing ConstantForce, SwayForce and RippleForce" caption="Recorded from development sample exhibit 4.11. Left to right: ConstantForce (steady wind), SwayForce (whole-chain sway), RippleForce (a wave travelling to the tip)." />
 
 ## Usage {#basic-setup}
 
@@ -95,7 +95,13 @@ Wind Scope application modifies the ABP and also sets `Enabled=true` and `TimeSc
 
 ## Local, Shared, and Auto {#details-shared-wind}
 
-The `Shared` and `Auto` wind sources use a **Kawaii Physics Shared Publisher** in the same Actor family. Match `Shared Wind Tag` to the publisher's `Shared Group Tag`.
+The `Shared` and `Auto` wind sources use a **Kawaii Physics Shared Publisher** in the same Actor family.
+
+:::warning Experimental Feature
+Shared Publisher is an experimental feature in v1.22. Its settings and behavior may change in the next version. In the editor, the display names of `Wind Source` and `Shared Wind Tag` carry "(Experimental)".
+:::
+
+Set `Shared Wind Tag` to the same tag as the publisher's `Shared Group Tag`. Tags are matched exactly; a parent tag does not match. For example, if the publisher uses `KawaiiPhysics.Shared.Default`, a consumer set to `KawaiiPhysics.Shared` is not shared.
 
 - `Shared` uses wind parameters from the publisher. While the publisher is absent, it keeps advancing locally.
 - `Auto` uses Shared while a publisher exists and Local otherwise.

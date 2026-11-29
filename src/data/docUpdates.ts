@@ -43,6 +43,31 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'v122-behavior-notes',
+    date: '2026-11-29',
+    title: 'Shared Publisher を実験的機能に、v1.22 の挙動の変更を追記',
+    summary:
+      'Shared Publisher は v1.22 では実験的な機能（Experimental）として出すため、関連ページに注意書きを入れました。Publisher と消費側のタグの役割と、タグが完全一致で照合されることも書き足しています。あわせて、衝突専用の Bone Subdivision の不具合修正で揺れ方が変わること、Use Legacy Gravity が互換設定であること、Simple External Force と Physics Asset for Collision の働き、Simple World Collision の地面が SkeletalMesh の上にできなくなったことを追記しました。',
+    items: [
+      {doc: 'features/shared-publisher', kind: 'updated', note: '実験的機能の注意、タグの役割と照合のしかた、プレビュー状態の消費側の数、展示4.14', hash: 'tags'},
+      {doc: 'features/bone-subdivision', kind: 'updated', note: 'v1.22 で衝突専用の Subdivision の揺れ方が変わること'},
+      {doc: 'features/wind-and-forces', kind: 'updated', note: 'Use Legacy Gravity は v1.19 以前に合わせる互換設定であること。Simple External Force の働き', hash: 'legacy-gravity'},
+      {doc: 'features/collision-setup', kind: 'updated', note: 'Physics Asset for Collision が揺れもの自身のボディも取り込むこと'},
+      {doc: 'features/simple-world-collision', kind: 'updated', note: '地面のトレースが SkeletalMesh を地面にしないこと'},
+      {doc: 'features/procedural-wind', kind: 'updated', note: 'Shared Wind Tag の合わせ方と実験的機能の注意'},
+    ],
+  },
+  {
+    id: 'sample-chapters-v122',
+    date: '2026-11-29',
+    title: '公式サンプルの章の整理に合わせて展示番号を更新',
+    summary:
+      '開発版サンプルの章が9から7になり、Simple World Collision は 03 Collision の 3.9〜3.12 に、風は 04 Forces の 4.9〜4.14 に移りました。各ページの展示番号とアセット名を新しいものに直し、見せ方が変わった展示の録画には、現在の展示の内容を書き添えています。',
+    items: [
+      {doc: 'getting-started/feature-samples', kind: 'updated', note: '7テーマの一覧と、03・04の展示番号', hash: 'details-numbers'},
+    ],
+  },
+  {
     id: 'timescale',
     date: '2026-11-12',
     title: '物理の時間の倍率（TimeScale）を追加（v1.22予定）',

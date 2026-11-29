@@ -57,7 +57,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 キャラクター（SkeletalMeshComponent）が移動したとき、その動きをどれだけ揺れに反映するかを決めます。名前に Damping とありますが、**大きいほど揺れにくく**なります。`1` でコンポーネントに完全に追従し、`0` で移動をすべて揺れに反映します。
 
-<DocVideo src="/video/sample/world-damping-location.mp4" poster="/video/sample/world-damping-location.jpg" alt="吊り下げ位置が同じ動きで左右に往復し、WorldDampingLocation 1の鎖は真下に垂れたまま、0.8の鎖は少し遅れて傾き、0の鎖は吊り下げ位置より上まで振り上がる録画" caption="開発版サンプル展示2.3の実機録画。3本とも吊り下げ位置を同じ動きで左右に往復させています。左の1は真下に垂れたまま追従し、中央の既定値0.8は少し遅れて揺れ、右の0は吊り下げ位置より上まで振り上がります。" />
+<DocVideo src="/video/sample/world-damping-location.mp4" poster="/video/sample/world-damping-location.jpg" alt="吊り下げ位置が同じ動きで左右に往復し、WorldDampingLocation 0の鎖は吊り下げ位置より上まで振り上がり、0.8の鎖は少し遅れて傾き、1の鎖は真下に垂れたまま追従する録画" caption="開発版サンプル展示2.3の実機録画。3本とも吊り下げ位置を同じ動きで左右に往復させています。左の0は吊り下げ位置より上まで振り上がり、中央の既定値0.8は少し遅れて揺れ、右の1は真下に垂れたまま追従します。" />
 
 | 項目 | 内容 |
 |------|------|
@@ -82,7 +82,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 `Cone` の `LimitAngle` は、入力ポーズからの曲がりの上限を度で指定します。`0` は制限なしです。
 
-<DocVideo src="/video/sample/limit-angle.mp4" poster="/video/sample/limit-angle.jpg" alt="吊り下げ位置が同じ動きで往復し、LimitAngle 0の鎖は横まで振り上がり、30の鎖は斜めまで、10の鎖はほぼ真下で揺れる録画" caption="開発版サンプル展示2.5の実機録画。揺れを大きくするため、3本ともWorldDampingLocationを0にして吊り下げ位置を往復させています。左の0（制限なし）は横まで振り上がり、中央の30は斜めまで、右の10はほぼ真下で揺れます。" />
+<DocVideo src="/video/sample/limit-angle.mp4" poster="/video/sample/limit-angle.jpg" alt="吊り下げ位置が同じ動きで往復し、LimitAngle 0の鎖は横まで振り上がり、10の鎖はほぼ真下で、30の鎖は斜めまで揺れる録画" caption="開発版サンプル展示2.5の実機録画。揺れを大きくするため、3本ともWorldDampingLocationを0にして吊り下げ位置を往復させています。左の0（制限なし）は横まで振り上がり、中央の10はほぼ真下で揺れ、右の30は斜めまで揺れます。" />
 
 :::warning 未正式リリース
 `Per Axis` はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
@@ -103,14 +103,14 @@ import DocVideo from '@site/src/components/DocVideo';
 
 ワープやリスポーンでキャラクターが瞬間移動すると、その移動量がそのまま揺れに反映され、髪やスカートが大きく暴れます。1フレームの移動量が `TeleportDistanceThreshold` を超えたときは、その移動を揺れに反映しません。
 
-<DocVideo src="/video/sample/teleport-distance.mp4" poster="/video/sample/teleport-distance.jpg" alt="Threshold 300の鎖は瞬間移動で大きく揺れ、50の鎖は揺れない録画" caption="開発版サンプル展示2.7の実機録画。3秒ごとに120cm瞬間移動します。既定値300（左）は移動が反映されて大きく揺れ、50（右）はしきい値を超えた移動が物理に反映されません。" />
+<DocVideo src="/video/sample/teleport-distance.mp4" poster="/video/sample/teleport-distance.jpg" alt="瞬間移動のたびにThreshold 300の鎖は大きく揺れ、50の鎖は真下に垂れたまま揺れない録画" caption="開発版サンプル展示2.7の実機録画。2本とも3秒ごとに120cm瞬間移動します。左の50はしきい値を超えた移動が物理に反映されず、真下に垂れたままです。右の既定値300は移動が反映されて大きく揺れます。" />
 
 | 項目 | 内容 |
 |------|------|
 | デフォルト | 300（cm） |
 | 小さくすると | 小さな瞬間移動も無視する。通常の速い移動まで無視しないよう、1フレームの最大移動量より大きくする |
 
-回転には `TeleportRotationThreshold`（度、既定値 10、`0` で無効）が同じ働きをします。
+回転には `TeleportRotationThreshold`（度、既定値 10、`0` で無効）が同じ働きをします。開発版サンプルでは、展示2.8で見比べられます。
 
 :::note v1.22予定での変更
 判定には、直前のフレームからの移動量を使います。[TimeScale](/docs/parameters/physics#timescale) を小さくしたときや、フレームレートが `TargetFramerate` より高いときに物理のステップが走らないフレームがあっても、その間に溜まった移動量では判定しません。v1.21 の固定サブステップでは溜まった移動量と比べていたため、ふつうの旋回でもテレポートと判定されることがありました。

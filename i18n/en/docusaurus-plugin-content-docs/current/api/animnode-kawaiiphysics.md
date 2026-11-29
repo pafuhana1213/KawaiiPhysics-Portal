@@ -80,7 +80,7 @@ All are multiplied into their parameter by the bone-length ratio (0.0–1.0) fro
 | BoxLimits | TArray\<FBoxLimit\> | Box collision |
 | PlanarLimits | TArray\<FPlanarLimit\> | Plane collision |
 | LimitsDataAsset | UKawaiiPhysicsLimitsDataAsset* | Collision Data Asset (shareable) |
-| PhysicsAssetForLimits | UPhysicsAsset* | Physics Asset used as a collision source |
+| PhysicsAssetForLimits | UPhysicsAsset* | Physics Asset used as a collision source. Bodies on the bones this node simulates are also imported |
 
 :::note
 `SphericalLimitsData` / `CapsuleLimitsData` / `BoxLimitsData` / `PlanarLimitsData` are **read-only (Transient / VisibleAnywhere)** arrays that preview the collisions imported from `LimitsDataAsset` or `PhysicsAssetForLimits`. They cannot be edited directly.
@@ -121,7 +121,7 @@ All are multiplied into their parameter by the bone-length ratio (0.0–1.0) fro
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | Gravity | FVector | ZeroVector | Gravity vector |
-| bUseLegacyGravity | bool | false | Legacy gravity method |
+| bUseLegacyGravity | bool | false | Compatibility setting to match the gravity behavior of v1.19 and earlier (AdvancedDisplay). Leave false for new setups |
 | bUseDefaultGravityZProjectSetting | bool | false | Use project setting gravity |
 | bUseWorldSpaceGravity | bool | true | World space gravity |
 | bEnableWind | bool | false | Enable wind (receive WindDirectionalSource influence) |
@@ -132,7 +132,7 @@ All are multiplied into their parameter by the bone-length ratio (0.0–1.0) fro
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| SimpleExternalForce | FVector | ZeroVector | Simple external force |
+| SimpleExternalForce | FVector | ZeroVector | Simple external force. Adds `SimpleExternalForce * DeltaTime` to the position every step, acting as a steady push |
 | bUseWorldSpaceSimpleExternalForce | bool | true | World space external force |
 | ExternalForces | TArray\<FInstancedStruct\> | - | External force presets (Instanced Struct, extensible in C++) |
 | CustomExternalForces | TArray\<UKawaiiPhysics_CustomExternalForce*\> | - | BP/C++ object-based external force presets (**experimental**) |

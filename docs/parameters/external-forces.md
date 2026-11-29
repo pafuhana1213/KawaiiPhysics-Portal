@@ -36,20 +36,20 @@ Gravity = FVector(0, 0, -1.0f);
 
 ### bUseLegacyGravity
 
-**レガシー重力方式** - Gravityの適用方式を指定します。
+**旧版の重力との互換設定** - 旧版（v1.19以前）の重力の挙動に合わせるための互換設定です。新規のセットアップでは false のまま使います。
 
 | プロパティ | 値 |
 |-----------|-----|
 | 型 | bool |
 | デフォルト | false |
-| カテゴリ | Force |
+| カテゴリ | Force（AdvancedDisplay） |
 
 | 値 | 説明 |
 |-----|------|
 | true | 従来互換（位置に 0.5 * Gravity * dt^2 を加算） |
 | false | AnimDynamics互換（速度に Gravity * dt を加算してから位置更新） |
 
-同じ値での垂れ方の違いは [風と外部力](/docs/features/wind-and-forces#デフォルト重力) の画像を参照してください。
+v1.22でDetailsの詳細項目（AdvancedDisplay）に移りました。サンプルの展示はありません。詳しくは [風と外部力](/docs/features/wind-and-forces#legacy-gravity) を参照してください。
 
 ### bUseDefaultGravityZProjectSetting
 
@@ -119,7 +119,7 @@ WindScaleはbEnableWindがtrueの場合のみ有効です。
 
 ### SimpleExternalForce
 
-**単純な外力ベクトル** - 任意の方向へボーンを押します。速度を経由しない位置オフセットとして加わるため、揺れずに押された形のまま止まります（[画像](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ)）。
+**単純な外力ベクトル** - 任意の方向へボーンを押します。毎ステップ、位置に `SimpleExternalForce * DeltaTime` を加えます。Verlet積分のため、加えた変位は次のステップの速度にも残り、一定の向きに押し続ける力として働きます（[画像](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ)）。
 
 | プロパティ | 値 |
 |-----------|-----|

@@ -151,6 +151,8 @@ GravityForce.bUseCharacterGravityDirection = true;
 GravityForce.bUseCharacterGravityScale = true;
 ```
 
+Development sample exhibit 4.8 compares the Character's Gravity Scale at 0.1, 1 and 5.
+
 ### Overriding Gravity Direction
 
 ```cpp

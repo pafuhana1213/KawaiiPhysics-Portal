@@ -90,8 +90,12 @@ You can auto-generate collision shapes from existing PhysicsAssets. Collision bo
 ### Usage {#usage}
 
 1. Select KawaiiPhysics node
-2. Set existing PhysicsAsset to **Physics Asset** property
+2. Set existing PhysicsAsset to **Physics Asset for Collision** (`PhysicsAssetForLimits`)
 3. Collision shapes are automatically generated
+
+:::warning Bodies on the simulated bones are imported too
+`PhysicsAssetForLimits` also imports, without distinction, the bodies on the bones this node simulates. As a result, the simulated bones themselves can be pushed out (for example, when a PhysicsAsset that also has bodies on the hips, spine or skirt bones is set on the skirt node). In that case, prepare and set a PhysicsAsset without those bodies. Development sample exhibit 3.7 uses a PhysicsAsset that keeps only the leg bodies (`PA_03_07_LegLimits`).
+:::
 
 ### Benefits {#benefits}
 

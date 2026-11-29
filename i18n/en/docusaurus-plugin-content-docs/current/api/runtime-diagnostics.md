@@ -65,7 +65,7 @@ Use `SourceArrayName`/`SourceIndex` to trace a limit to its configuration. `bEna
 
 - `GetSimpleWorldColliderCount` and `GetSimpleWorldColliderCountOnComponent` count spheres, capsules, tapered capsules, and boxes, including ground boxes and Convex shapes. The component form totals matching nodes; shared shapes may be counted by multiple nodes, so this is not a unique world-shape count.
 - `GetSimpleWorldCollisionDebugInfo` reads subsystem diagnostics such as gathered counts and ground source. It is GameThread-only and `DevelopmentOnly`. It returns `false` when no entry exists, including an uninitialized node, disabled feature, or Shipping build.
-- `GetSharedPublisherDebugInfo` is also GameThread-only. It reads publisher diagnostics and returns `false` when no entry exists, including uninitialized or Shipping cases.
+- `GetSharedPublisherDebugInfo` is also GameThread-only. It reads publisher diagnostics and returns `false` when no entry exists, including uninitialized or Shipping cases. `NumReaders` is the number of Simple World Collision readers and does not include consumers that receive wind through Procedural Wind. Shared Publisher is an experimental feature in v1.22.
 
 See [Simple World Collision](/docs/features/simple-world-collision) for collection behavior and [Kawaii Node Audit](/docs/features/node-audit) for asset-level inspection. Audit reads editor configuration; this page describes evaluated runtime results.
 

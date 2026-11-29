@@ -174,7 +174,7 @@ This feature has not been officially released yet. It is planned for KawaiiPhysi
 
 When only the animation is slowed down (a slow-motion version of the animation, or a sequence's `RateScale`), KawaiiPhysics still sways in real time, so only the sway looks fast. Set `TimeScale` to the animation's speed and the sway runs at the same speed.
 
-<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="Both characters play the run animation at 0.25x; the twin tails at TimeScale 1 flutter at real-time speed, and at 0.25 they sway as slowly as the animation" caption="Recorded from development sample exhibit 2.12. Both characters play the run animation at 0.25x (A_KPS_Run_RateScale_0_25, RateScale 0.25). On the left, TimeScale 1 (default), only the twin tails move at real-time speed; on the right, at 0.25, the sway matches the animation." />
+<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="Both characters play the run animation at 0.25x; the twin tails at TimeScale 0.25 sway as slowly as the animation, and at 1 they flutter at real-time speed" caption="Recorded from development sample exhibit 2.12. Both characters play the run animation at 0.25x (A_KPS_Run_RateScale_0_25, RateScale 0.25). On the left, at TimeScale 0.25, the sway matches the animation; on the right, at 1 (default), only the twin tails move at real-time speed." />
 
 You can also match them with the actor's `CustomTimeDilation`, but it slows down the AnimBP playback as well, so an animation you have already slowed down becomes even slower.
 
@@ -356,6 +356,10 @@ Inserts virtual dummies between real bones inside the simulation (without modify
 | Default | true |
 | Edit Condition | `BoneSubdivisionCount > 0` |
 | Category | Bones&#124;Bone Subdivision |
+
+:::warning Behavior change in v1.22
+v1.22 fixes a bug where collision-only subdivision (`BoneSubdivisionCount` > 0 with `bBoneSubdivisionCollisionOnly` enabled) changed how a chain swayed even when it touched nothing. Stiffness now takes effect as set. Assets that used subdivision in v1.21.0 sway differently. `bBoneSubdivisionCollisionOnly` is enabled by default.
+:::
 
 ### bBoneSubdivisionDensifyByRadius
 

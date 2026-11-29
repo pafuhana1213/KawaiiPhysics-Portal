@@ -274,7 +274,11 @@ Add an enabled Procedural Wind to the target node's External Forces. Leaving Gus
 
 Add `KawaiiPhysics: Trigger Gust` to the Notify track, set `Strength`, `RiseTime`, `HoldTime`, and `DecayTime`, then play the animation. `Strength` defaults to 0, which produces no gust.
 
-For this mesh, use `Gust Target=Kawaii Physics Nodes`. To send to hair and clothing together, prepare a [Kawaii Physics Shared Publisher](/docs/features/shared-publisher), select `Shared Publisher`, and match `SharedPublisherTag`. Filter Tags and Gust Direction are not used in that mode.
+For this mesh, use `Gust Target=Kawaii Physics Nodes`. To send to hair and clothing together, prepare a [Kawaii Physics Shared Publisher](/docs/features/shared-publisher), select `Shared Publisher`, and set `Shared Publisher Tag` to the publisher's `Shared Group Tag` (matched exactly; a parent tag does not match). Filter Tags and Gust Direction are not used in that mode.
+
+:::warning Experimental Feature
+Shared Publisher is an experimental feature in v1.22. Its settings and behavior may change in the next version. In the editor, the display names of Trigger Gust's `Gust Target` and `Shared Publisher Tag` carry "(Experimental)".
+:::
 
 [Property and playback contracts](/docs/api/animation-notifies)
 

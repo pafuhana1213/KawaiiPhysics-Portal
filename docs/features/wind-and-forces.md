@@ -40,6 +40,8 @@ v1.17.0で追加（`WindDirectionNoiseAngle` は v1.21.0 で追加）
 
 Wind Directional Source の強度と方向が KawaiiPhysics の物理ボーンに反映されます。Cloth や SpeedTree と同じ風源を共有できるため、見た目を揃えやすくなります。
 
+開発版サンプルの展示4.9では、風上に風向きの矢印を置き、レベルシーケンスで風源の `Speed` を時間とともに変えて、風の強さの揺らぎを見せています。
+
 ![Wind ノイズ OFF](/img/features/wind-noise-off.webp)
 
 *WindDirectionNoiseAngle = 0（ノイズなし）*
@@ -54,11 +56,11 @@ Wind Directional Source の強度と方向が KawaiiPhysics の物理ボーン�
 
 ### SimpleExternalForce（直接プロパティ）
 
-`Force|External Force` カテゴリの `SimpleExternalForce`（FVector）に値を入れると、毎フレームその方向へボーンを押します。速度を経由せずに位置をずらすため、揺れずに押された形のまま止まります。`bUseWorldSpaceSimpleExternalForce`（既定 true）でワールド/コンポーネント座標系を切り替えます。
+`Force|External Force` カテゴリの `SimpleExternalForce`（FVector）に値を入れると、その方向へボーンを押します。毎ステップ、位置に `SimpleExternalForce * DeltaTime` を加えます。Verlet積分のため、加えた変位は次のステップの速度にも残り、一定の向きに押し続ける力として働きます。`bUseWorldSpaceSimpleExternalForce`（既定 true）でワールド/コンポーネント座標系を切り替えます。
 
 ![SimpleExternalForceを(0, 15, 0)にした鎖が、右へ押されて傾いたまま止まっている画面](/img/sample/simple-external-force.webp)
 
-*開発版サンプル展示4.2の実機画面。`SimpleExternalForce = (0, 15, 0)` で押された形のまま止まっています。揺れを伴う力を加えたい場合は、外部力プリセットを使います。*
+*開発版サンプル展示4.2の実機画面。`SimpleExternalForce = (0, 15, 0)` で一定の向きに押され続け、傾いた形で止まっています。間隔をあけて押す、時間で変えるなど、変化のある力を加えたい場合は、外部力プリセットを使います。*
 
 ```cpp
 // AnimNode のプロパティ（C++ からのアクセス例）
@@ -85,7 +87,7 @@ Node->bUseWorldSpaceSimpleExternalForce = true;
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
 | Gravity | FVector | (0, 0, 0) | 重力ベクトル |
-| bUseLegacyGravity | bool | false | 適用方式（false=AnimDynamics互換、true=従来互換） |
+| bUseLegacyGravity | bool | false | 旧版（v1.19以前）の重力の挙動に合わせる互換設定（AdvancedDisplay）。新規のセットアップではfalseのまま使う |
 | bUseDefaultGravityZProjectSetting | bool | false | プロジェクト設定の DefaultGravityZ を乗算 |
 | bUseWorldSpaceGravity | bool | true | 重力をワールド座標系で扱う |
 
@@ -94,13 +96,15 @@ Node->bUseWorldSpaceSimpleExternalForce = true;
 Node->Gravity = FVector(0, 0, -980.0f);
 ```
 
-<DocVideo src="/video/sample/gravity.mp4" poster="/video/sample/gravity.jpg" alt="同じ走りのキャラクター2体のうち、Gravity 0のツインテールは横に広がって揺れ、Gravity (0, 0, -980)のツインテールは下に垂れて揺れる録画" caption="開発版サンプル展示4.1の実機録画。左のGravity 0（既定値）では、髪の形はStiffnessで保たれ、ツインテールが横に広がります。右の(0, 0, -980)では、ツインテールが下に垂れます。" />
+![横向きに伸ばした鎖2本のうち、Gravity 0の鎖は水平のまま、Gravity (0, 0, -2940)の鎖は斜め下に垂れている画面](/img/sample/gravity.webp)
 
-`bUseLegacyGravity` は重力の足し方を切り替えます。既定の `false` は速度に `Gravity * dt` を足すAnimDynamics互換の方式で、`true` は位置に `0.5 * Gravity * dt^2` を足す旧方式です。同じ値でも垂れ方が変わるので、旧バージョンから移行するときは注意してください。
+*開発版サンプル展示4.1の実機画面。2本とも横向きに伸びた鎖です。左のGravity 0（既定値）では、鎖はStiffnessで形を保って水平のままです。右の(0, 0, -2940)では、鎖が斜め下に垂れます。既定のStiffness 0.05では-980だと垂れ方が小さいため、展示では3倍の値にしています。*
 
-![水平の参照ポーズの鎖2本に同じGravityを加え、bUseLegacyGravityがtrueの鎖は少し垂れ、falseの鎖は大きく垂れている画面](/img/sample/legacy-gravity.webp)
+### Use Legacy Gravity {#legacy-gravity}
 
-*開発版サンプル展示4.10の実機画面。水平の鎖に `Gravity (0, 0, -980)`、`Stiffness = 0.01` を設定しています。左の `true`（旧方式）より、右の `false`（既定値）の方が大きく垂れます。*
+`bUseLegacyGravity` は、旧版（v1.19以前）の重力の挙動に合わせるための互換設定です。新規のセットアップでは `false` のまま使います。v1.22でDetailsの詳細項目（AdvancedDisplay）に移りました。
+
+既定の `false` は速度に `Gravity * dt` を足すAnimDynamics互換の方式で、`true` は位置に `0.5 * Gravity * dt^2` を足す旧方式です。同じ値でも垂れ方が変わります。v1.19以前で調整したアセットの垂れ方を保ちたい場合にだけ `true` にします。この設定の展示はサンプルにありません。
 
 ### カスタム重力
 

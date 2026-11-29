@@ -20,7 +20,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 Procedural Windは、一定の風に周期的な強弱・毛先へ伝わる位相の変化・ランダムな揺らぎを組み合わせられます。まず一定の風で効き方を確認し、必要な変化だけ足していけば、何が見た目を変えたか追いやすくなります。
 
-<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="ConstantForce、SwayForce、RippleForceで鎖の揺れ方が変わる3本の録画" caption="開発版サンプル展示8.1の実機録画。左からConstantForce（一定の風）、SwayForce（全体の揺れ）、RippleForce（先端へ伝わる波）です。" />
+<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="ConstantForce、SwayForce、RippleForceで鎖の揺れ方が変わる3本の録画" caption="開発版サンプル展示4.11の実機録画。左からConstantForce（一定の風）、SwayForce（全体の揺れ）、RippleForce（先端へ伝わる波）です。" />
 
 ## 使用方法 {#基本的な設定}
 
@@ -99,7 +99,13 @@ Wind Scopeでの適用はABPを変更し、`Enabled=true`、`TimeScale=1`も設�
 
 ## Local・Shared・Auto {#details-shared-wind}
 
-`Wind Source` の `Shared` / `Auto` は同じActorファミリーの **Kawaii Physics Shared Publisher** を参照します。`Shared Wind Tag` をPublisherの `Shared Group Tag` と合わせます。
+`Wind Source`（風の計算元）の `Shared` / `Auto` は同じActorファミリーの **Kawaii Physics Shared Publisher** を参照します。
+
+:::warning 実験的機能
+Shared Publisherはv1.22では実験的な機能です。次の版で設定や挙動が変わる可能性があります。エディタでは、`Wind Source` と `Shared Wind Tag` の表示名に「(Experimental)」が付きます。
+:::
+
+`Shared Wind Tag`（共有Windタグ）には、Publisherの `Shared Group Tag`（共有グループタグ）と同じタグを設定します。タグは完全一致で照合され、親タグでは一致しません。たとえばPublisherが `KawaiiPhysics.Shared.Default` のとき、消費側を `KawaiiPhysics.Shared` にしても共有されません。
 
 - `Shared` はPublisherの風パラメータを使います。Publisherがない間はローカルの時間積算で動き続けます。
 - `Auto` はPublisherがあればShared、なければLocalとして動きます。
