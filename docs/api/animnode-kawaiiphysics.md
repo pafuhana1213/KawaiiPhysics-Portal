@@ -80,7 +80,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | BoxLimits | TArray\<FBoxLimit\> | ボックスコリジョン |
 | PlanarLimits | TArray\<FPlanarLimit\> | 平面コリジョン |
 | LimitsDataAsset | UKawaiiPhysicsLimitsDataAsset* | コリジョンData Asset（共有可能） |
-| PhysicsAssetForLimits | UPhysicsAsset* | コリジョンソースとして使うPhysics Asset |
+| PhysicsAssetForLimits | UPhysicsAsset* | コリジョンソースとして使うPhysics Asset。このノードが揺らすボーンに付いたボディも取り込む |
 
 :::note
 `SphericalLimitsData` / `CapsuleLimitsData` / `BoxLimitsData` / `PlanarLimitsData` は、`LimitsDataAsset` や `PhysicsAssetForLimits` から取り込んだコリジョンをプレビュー表示する **読み取り専用（Transient / VisibleAnywhere）** の配列です。直接編集はできません。
@@ -121,7 +121,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
 | Gravity | FVector | ZeroVector | 重力ベクトル |
-| bUseLegacyGravity | bool | false | レガシー重力方式 |
+| bUseLegacyGravity | bool | false | 旧版（v1.19以前）の重力の挙動に合わせる互換設定（AdvancedDisplay）。新規のセットアップではfalseのまま |
 | bUseDefaultGravityZProjectSetting | bool | false | プロジェクト設定の重力使用 |
 | bUseWorldSpaceGravity | bool | true | ワールド空間重力 |
 | bEnableWind | bool | false | 風の有効化（WindDirectionalSource の影響を受ける） |
@@ -132,7 +132,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
-| SimpleExternalForce | FVector | ZeroVector | 単純な外力 |
+| SimpleExternalForce | FVector | ZeroVector | 単純な外力。毎ステップ位置に `SimpleExternalForce * DeltaTime` を加え、一定の向きに押し続ける |
 | bUseWorldSpaceSimpleExternalForce | bool | true | ワールド空間外力 |
 | ExternalForces | TArray\<FInstancedStruct\> | - | 外力プリセット（Instanced Struct、C++で拡張可能） |
 | CustomExternalForces | TArray\<UKawaiiPhysics_CustomExternalForce*\> | - | BP/C++オブジェクト型の外力プリセット（**実験的**） |

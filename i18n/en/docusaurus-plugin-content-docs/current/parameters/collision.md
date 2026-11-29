@@ -136,12 +136,16 @@ TObjectPtr<UKawaiiPhysicsLimitsDataAsset> LimitsDataAsset;
 
 ### PhysicsAssetForLimits
 
-Collision settings can also be loaded from a Physics Asset.
+Collision settings can also be loaded from a Physics Asset. The display name in the editor is **Physics Asset for Collision**. See [Collision Setup](/docs/features/collision-setup#physicsasset) for usage.
 
 ```cpp
 UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Limits")
 TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 ```
+
+:::warning
+Bodies on the bones simulated by this node are also imported, which can push the simulated bones themselves. In that case, use a PhysicsAsset without those bodies.
+:::
 
 ## World Collision
 

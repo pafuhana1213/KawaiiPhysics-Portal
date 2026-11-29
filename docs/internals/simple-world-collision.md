@@ -186,6 +186,8 @@ Physics Asset の結果には3通りあります。Physics Asset が無いなど
 
 どちらも失敗した収集フレームでは、中心から真下（ワールド -Z）へ `GroundTraceLength` の長さのライントレースを1回行います。チャンネルとレスポンスは Overlap と同じで、自分とメンバーの Owner は `bGatherFamilyMembers` に関わらず無視します。ヒットしなければ Box を外します。
 
+トレースが SkeletalMeshComponent に当たった場合は、そのコンポーネントを無視して引き直します（最大8回）。`SkeletalMeshCollision` が `None` / `BoundingBox` / `PhysicsAsset` のどれでも、SkeletalMesh は地面にしません。`BoundingBox` と `PhysicsAsset` では、SkeletalMesh は形状として別に集められます。以前は `SkeletalMeshCollision` を見ていなかったため、`None` でも下にいる別キャラクターに当たり、その上に地面 Box ができていました。回帰テストは `KawaiiPhysics.SimpleWorld.GroundTraceSkipsSkeletalMesh` です。
+
 Box は `BuildSimpleWorldGroundBox` が作ります。中心を接地点から法線の逆方向へ `GroundBoxHalfThickness`（10cm）下げて上面を接地点に合わせ、XY の半径は収集半径、向きは法線に合わせます。Trace 由来の Box は床コンポーネントのローカル空間（`GroundBoxLocal`）でも保持し、床が Static でなければ毎 Tick `UpdateSimpleWorldTraceGroundBoxFromFloor` で追従します。この追従の中で床の消失やインスタンスの無効化を検知すると、Box を外して次の Tick で収集し直します。床が Static の場合はこの確認を行わないので、Box は次の収集まで残ります。
 
 `IKawaiiPhysicsGroundProvider` の実装は Game Thread で毎 Tick 呼ばれます。宣言のコメントどおり、キャッシュ済みの値を返す実装にして、内部でトレースしないでください。`Execute_GetKawaiiPhysicsGround` の引数はプライマリの SkelComp です。

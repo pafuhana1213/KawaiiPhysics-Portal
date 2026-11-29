@@ -71,7 +71,7 @@ TArray<FBoneReference> ExcludeBones;
 `ExcludeBones` に指定したボーンは、**そのボーン自身とその子孫ボーンすべて** が制御対象から外れます。チェーンの途中のボーンを指定すると、それ以降の末端まで物理が適用されなくなる点に注意してください。
 :::
 
-<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="ExcludeBonesなしでは背骨と脚まで揺れ、Spine_01とThighを除外するとスカートだけが揺れる録画" caption="開発版サンプル展示1.3の実機録画。左はRoot BoneをPelvisにしただけで背骨と脚まで動きます。右はSpine_01とThigh_L/Rを除外し、スカートだけを揺らしています。Exclude Boneに指定したボーン自身と、その子孫はすべて物理計算から除外されます。" />
+<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Root BoneをHeadにした2体のうち、顔のボーンだけを除外した左は前髪まで揺れて顔にかかり、前髪と横髪も除外した右はツインテールだけが揺れる録画" caption="開発版サンプル展示1.3の実機録画を、頭が見える距離まで寄せたもの。左右ともRoot BoneをHeadにしています。左は顔のボーン（目・眉・歯など）だけを除外しており、前髪や横髪も揺れて顔にかかります。右は前髪と横髪も除外し、ツインテールだけを揺らしています。Exclude Boneに指定したボーン自身と、その子孫はすべて物理計算から除外されます。" />
 
 ### 使用例
 

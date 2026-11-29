@@ -61,7 +61,7 @@ Skeletonの不一致は警告されますが、適用は停止しません。
 
 `Node Value` と `Preset Value` を見比べて、必要な行だけを選びます。差分はプロパティ単位の行で表示されます。`Damping` や `Stiffness` は `Physics Settings` の1行にまとまっているので、この行を適用すると構造体のメンバーがすべてプリセットの値になります。
 
-![Kawaii Preset Diffウィンドウ。KPP_Hair_Softと比べて1 properties differと表示され、Physics Settingsの行のNode ValueがDamping=0.35、Preset ValueがDamping=0.10になっている。下にApply Selected、Apply Preset to Node、Update Preset from Nodeのボタンがある](/img/editor/preset-diff-ja.webp)
+![Kawaii Preset Diffウィンドウ。ABP_05_06_Preset_HairSoftのノードをKPP_Hair_Softと比べて1 properties differと表示され、Physics Settingsの行のNode ValueがDamping=0.35、Preset ValueがDamping=0.10になっている。下にApply Selected、Apply Preset to Node、Update Preset from Nodeのボタンがある](/img/editor/preset-diff-ja.webp)
 
 *開発版サンプル展示5.6のノードで、Dampingだけを0.35に変えて `KPP_Hair_Soft`（Damping 0.10）と比べた画面。差分は `Physics Settings` の1行です。*
 

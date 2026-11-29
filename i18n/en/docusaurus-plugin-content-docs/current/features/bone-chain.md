@@ -71,7 +71,7 @@ TArray<FBoneReference> ExcludeBones;
 A bone listed in `ExcludeBones` removes **that bone and all of its descendants** from physics control. If you specify a bone in the middle of a chain, physics will no longer be applied to anything down to the tip from there.
 :::
 
-<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Without ExcludeBones the spine and legs move too; excluding Spine_01 and the thighs leaves only the skirt swaying" caption="Recorded from development sample exhibit 1.3. Left: Root Bone Pelvis alone also moves the spine and legs. Right: excluding Spine_01 and Thigh_L/R leaves only the skirt swaying. A bone listed in Exclude Bones and all of its descendants are removed from the physics calculation." />
+<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Two characters with Root Bone set to Head: excluding only the face bones lets the fringe sway over the face on the left, and also excluding the fringe and side bangs leaves only the twin tails swaying on the right" caption="Recorded from development sample exhibit 1.3, framed close enough to see the heads. Both sides use Head as the Root Bone. The left excludes only the face bones (eyes, brows, teeth and so on), so the fringe and side bangs also sway and fall over the face. The right also excludes the fringe and side bangs, so only the twin tails sway. A bone listed in Exclude Bones and all of its descendants are removed from the physics calculation." />
 
 ### Use Cases
 

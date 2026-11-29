@@ -38,6 +38,8 @@ Added in v1.17.0 (`WindDirectionNoiseAngle` added in v1.21.0)
 
 The strength and direction of the Wind Directional Source are reflected on the KawaiiPhysics bones. Because the same wind source can be shared with Cloth and SpeedTree, it is easy to keep the look consistent.
 
+Development sample exhibit 4.9 places a wind direction arrow on the upwind side and varies the wind source's `Speed` over time with a level sequence to show changes in wind strength.
+
 ![Wind noise OFF](/img/features/wind-noise-off.webp)
 
 *WindDirectionNoiseAngle = 0 (no noise)*
@@ -52,7 +54,7 @@ To apply force in an arbitrary direction, you have the following options.
 
 ### SimpleExternalForce (Direct Property)
 
-Setting `SimpleExternalForce` (FVector) in the `Force|External Force` category applies that force continuously. `bUseWorldSpaceSimpleExternalForce` (default true) switches between world and component space.
+Setting `SimpleExternalForce` (FVector) in the `Force|External Force` category pushes the bones in that direction. Every step, `SimpleExternalForce * DeltaTime` is added to the position. Because of Verlet integration, the offset carries into the next step's velocity, so it acts as a steady push in one direction. `bUseWorldSpaceSimpleExternalForce` (default true) switches between world and component space.
 
 ```cpp
 // AnimNode property (C++ access example)
@@ -79,7 +81,7 @@ When you need direction, time variation, or per-bone modulation, use [External F
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | Gravity | FVector | (0, 0, 0) | Gravity vector |
-| bUseLegacyGravity | bool | false | Application method (false = AnimDynamics compatible, true = legacy compatible) |
+| bUseLegacyGravity | bool | false | Compatibility setting to match the gravity behavior of v1.19 and earlier (AdvancedDisplay). Leave false for new setups |
 | bUseDefaultGravityZProjectSetting | bool | false | Multiply by the project setting's DefaultGravityZ |
 | bUseWorldSpaceGravity | bool | true | Treat gravity in world space |
 
@@ -87,6 +89,12 @@ When you need direction, time variation, or per-bone modulation, use [External F
 // Downward gravity
 Node->Gravity = FVector(0, 0, -980.0f);
 ```
+
+### Use Legacy Gravity {#legacy-gravity}
+
+`bUseLegacyGravity` is a compatibility setting to match the gravity behavior of v1.19 and earlier. Leave it `false` for new setups. In v1.22 it moved to the advanced (AdvancedDisplay) section of the Details panel.
+
+The default `false` adds `Gravity * dt` to the velocity (AnimDynamics compatible); `true` adds `0.5 * Gravity * dt^2` to the position (the old method). The same value produces a different amount of sag. Set it to `true` only when you need to keep the sag of an asset tuned in v1.19 or earlier. The sample has no exhibit for this setting.
 
 ### Custom Gravity
 

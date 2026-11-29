@@ -296,7 +296,7 @@ Compact Pose から外れたボーンの扱いは処理ごとに異なります�
 
 **物理設定のカーブ:** `UpdatePhysicsSettingsOfModifyBones` は全要素に対して動き、`LengthRateFromRoot` でカーブを評価します。ダミーを追加すると `TotalBoneLength` が変わるので、`DummyBoneLength` の変更は実ボーンのカーブ評価位置も動かします。この更新が走るのは `ShouldUpdatePhysicsSettings` が真のときです。`bUpdatePhysicsSettingsInGame` が無効なら、構築の直後、倍率が有効な間、倍率が終わった直後の更新を除き、各ボーンの値は変わりません。`bEditing` が真の間は毎評価更新します。
 
-**積分と長さ復元で参照する親の違い:** `Simulate` の Stiffness は `ModifyBones[Bone.ParentIndex]` を読むので、コリジョン専用モードでも親は Inter-Bone ダミーです。このときダミーの `Location` は、前のステップの終わりに置き直した値です。長さ復元と角度制限は `GetAngleLimitParentIndex` で実親までたどります。
+**積分と長さ復元で参照する親:** `Simulate` の Stiffness、長さ復元、角度制限は、どれも `GetAngleLimitParentIndex` で実親を参照します。v1.21.0 の `Simulate` は `ModifyBones[Bone.ParentIndex]` を読んでいたため、コリジョン専用モードでは親が Inter-Bone ダミーになり、前のステップの終わりに置き直したダミーの `Location` を Stiffness の基準にしていました。そのため、何にも当たらない鎖でも分割数によって揺れ方が変わっていました。v1.22 で実親を参照するように直しています。
 
 **Sync Bone:** ターゲットは `ChildIndices` をたどって収集しますが、Inter-Bone ダミーと分割された末端ダミーは `IsExcludedFromSyncBoneChildTarget` で除外します。直接の末端ダミーはターゲットに含まれます。詳細は [Sync Bone](/docs/internals/sync-bone) を参照してください。
 

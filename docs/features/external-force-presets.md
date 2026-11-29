@@ -59,7 +59,7 @@ FKawaiiPhysics_ExternalForce (基底)
 | WorldSpace | ワールドの軸で読む。キャラクターの向きに関係なく、同じ方向へ押す（既定値） |
 | BoneSpace | 各ボーン自身の軸で読む。基準にするボーンを別に指定する設定はありません |
 
-<DocVideo src="/video/sample/external-force-space.mp4" poster="/video/sample/external-force-space.jpg" alt="回転台の上で走るキャラクター3体のうち、ComponentSpaceの髪は体と一緒に向きが回り、WorldSpaceの髪は常に画面の右へ流れる録画" caption="開発版サンプル展示4.8の実機録画。3体ともBasicのForceDir (0, 1, 0) x 40で、8秒で1回転させています。ComponentSpace（左）は体の前（+Y）へ押すので、髪の向きが体と一緒に回ります。WorldSpace（中央）は常にステージの右へ押します。BoneSpace（右）は各ボーン自身の軸が基準です。" />
+<DocVideo src="/video/sample/external-force-space.mp4" poster="/video/sample/external-force-space.jpg" alt="回転台の上で走るキャラクター3体のうち、ComponentSpaceの髪は体と一緒に向きが回り、WorldSpaceの髪は常に画面の右へ流れる録画" caption="開発版サンプル展示4.6の実機録画。3体ともBasicのForceDir (0, 1, 0) x 40で、8秒で1回転させています。ComponentSpace（左）は体の前（+Y）へ押すので、髪の向きが体と一緒に回ります。WorldSpace（中央）は常にステージの右へ押します。BoneSpace（右）は各ボーン自身の軸が基準です。" />
 
 Gravity と Wind は常にWorldSpaceで、この設定はありません。
 
@@ -99,15 +99,15 @@ BasicForce.ForceDir = FVector(100, 0, 0);
 BasicForce.Interval = 0.0f; // 毎フレーム適用
 ```
 
-![BasicでForceDir (0, 1, 0) x 30を加えた鎖が、右へ押されて傾いている画面](/img/sample/external-force-basic.webp)
+<DocVideo src="/video/sample/external-force-basic.mp4" poster="/video/sample/external-force-basic.jpg" alt="垂れた鎖が1.5秒ごとにひと押しされて揺れ、押しの強さが毎回違うため揺れ幅も毎回変わる録画" caption="開発版サンプル展示4.3の実機録画。Basicの `Interval` を1.5秒にし、1.5秒ごとに強さ50〜200（RandomForceScaleRange）のランダムなひと押しを加えています。押すたびに強さが違うため、揺れ幅も毎回変わります。" />
 
-*開発版サンプル展示4.3の実機画面。`ForceDir = (0, 1, 0)`、強さ30で、鎖が押された方向へ傾いています。*
+展示4.2の [SimpleExternalForce](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ) は一定の押しなので、見比べると違いが分かります。
 
 `ForceRateByBoneLengthRate` カーブを使うと、根元から先端まで力の強さを変えられます。横軸はRootBoneからの長さの割合（0〜1）、縦軸は力に掛ける倍率です。
 
 ![同じBasicの力を加えた鎖2本のうち、カーブなしの鎖はまっすぐ斜めに傾き、根元0から先端1のカーブを設定した鎖は根元が垂れたまま先端だけが押されている画面](/img/sample/force-rate-by-bone-length.webp)
 
-*開発版サンプル展示4.9の実機画面。2本ともBasicの `(0, 1, 0) x 80` です。左はカーブなし（全ボーン1）、右は根元0から先端1のカーブで、先端側だけが押されます。*
+*開発版サンプル展示4.7の実機画面。2本ともBasicの `(0, 1, 0) x 80` です。左はカーブなし（全ボーン1）、右は根元0から先端1のカーブで、先端側だけが押されます。*
 
 ---
 
@@ -175,6 +175,8 @@ FKawaiiPhysics_ExternalForce_Gravity GravityForce;
 GravityForce.bUseCharacterGravityDirection = true;
 GravityForce.bUseCharacterGravityScale = true;
 ```
+
+開発版サンプルの展示4.8では、CharacterのGravity Scaleを0.1、1、5にして比べています。
 
 ### 重力方向のオーバーライド
 

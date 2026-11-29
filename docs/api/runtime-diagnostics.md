@@ -65,7 +65,7 @@ static int32 GetRuntimeNodeInfosOnComponent(
 
 - `GetSimpleWorldColliderCount`と`GetSimpleWorldColliderCountOnComponent`はSphere／Capsule／TaperedCapsule／Boxに加え、地面BoxとConvexを含む件数です。後者は一致ノードの合計で、同じ共有形状を複数ノードが使う場合の「一意なワールド形状数」ではありません。
 - `GetSimpleWorldCollisionDebugInfo`は収集件数や地面ソースなど、Subsystem側の情報を読むGameThread専用・`DevelopmentOnly` APIです。ノード未初期化、機能OFF、Shipping等でEntryがなければ`false`です。
-- `GetSharedPublisherDebugInfo`もGameThread専用で、Publisherの診断を取得します。未初期化・Shipping等でEntryがなければ`false`です。
+- `GetSharedPublisherDebugInfo`もGameThread専用で、Publisherの診断を取得します。未初期化・Shipping等でEntryがなければ`false`です。`NumReaders`はSimple World Collisionの受け手の数で、Procedural Windで風を受け取る消費側は含みません。Shared Publisherはv1.22では実験的な機能（Experimental）です。
 
 収集の仕組みは[Simple World Collision](/docs/features/simple-world-collision)、アセット設定の一覧化は[Kawaii Node Audit](/docs/features/node-audit)を参照してください。監査はエディタ設定、ここでは実行時評価結果を扱います。
 

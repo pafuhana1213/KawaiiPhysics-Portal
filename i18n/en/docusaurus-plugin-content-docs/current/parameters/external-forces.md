@@ -30,18 +30,20 @@ Gravity = FVector(0, 0, -1.0f);
 
 ### bUseLegacyGravity
 
-**Legacy Gravity Method** - Specifies the Gravity application method.
+**Compatibility with older gravity** - Compatibility setting to match the gravity behavior of older versions (v1.19 and earlier). Leave it false for new setups.
 
 | Property | Value |
 |----------|-------|
 | Type | bool |
 | Default | false |
-| Category | Force |
+| Category | Force (AdvancedDisplay) |
 
 | Value | Description |
 |-------|-------------|
 | true | Legacy compatible (adds 0.5 * Gravity * dt^2 to position) |
 | false | AnimDynamics compatible (adds Gravity * dt to velocity, then updates position) |
+
+In v1.22 it moved to the advanced (AdvancedDisplay) section of the Details panel. The sample has no exhibit for it. See [Wind and External Forces](/docs/features/wind-and-forces#legacy-gravity) for details.
 
 ### bUseDefaultGravityZProjectSetting
 
@@ -107,7 +109,7 @@ WindScale is only effective when bEnableWind is true.
 
 ### SimpleExternalForce
 
-**Simple External Force Vector** - Allows applying force in any direction.
+**Simple External Force Vector** - Pushes the bones in any direction. Every step, `SimpleExternalForce * DeltaTime` is added to the position. Because of Verlet integration, the offset carries into the next step's velocity, so it acts as a steady push in one direction.
 
 | Property | Value |
 |----------|-------|

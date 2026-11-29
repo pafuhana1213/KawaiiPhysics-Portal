@@ -149,6 +149,10 @@ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Limits")
 TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 ```
 
+:::warning
+このノードが揺らすボーンに付いたボディも取り込むため、揺れもの自身が押し出されることがあります。その場合は、そのボディを除いたPhysicsAssetを使ってください。
+:::
+
 ## World Collision
 
 ### bAllowWorldCollision

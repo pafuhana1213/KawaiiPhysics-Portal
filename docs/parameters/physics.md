@@ -262,7 +262,7 @@ SimulationSpaceがBaseBoneSpaceの場合のみ有効です。
 
 アニメーションだけを遅くした演出（スロー版のアニメーションや、シーケンスの `RateScale`）では、KawaiiPhysics は実時間で揺れるため、揺れだけが速く見えます。`TimeScale` をアニメーションの速さに合わせると、揺れも同じ速さになります。
 
-<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="2体とも走りアニメーションを0.25倍速で再生し、TimeScale 1のツインテールは実時間の速さで細かく揺れ、0.25のツインテールはアニメーションと同じゆっくりした速さで揺れる録画" caption="開発版サンプル展示2.12の実機録画。2体とも走りアニメーションを0.25倍速（RateScale 0.25の A_KPS_Run_RateScale_0_25）で再生しています。左のTimeScale 1（既定値）はツインテールだけが実時間の速さで揺れ、右の0.25は揺れもアニメーションと同じ速さになります。" />
+<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="2体とも走りアニメーションを0.25倍速で再生し、TimeScale 0.25のツインテールはアニメーションと同じゆっくりした速さで揺れ、1のツインテールは実時間の速さで細かく揺れる録画" caption="開発版サンプル展示2.12の実機録画。2体とも走りアニメーションを0.25倍速（RateScale 0.25の A_KPS_Run_RateScale_0_25）で再生しています。左のTimeScale 0.25は揺れもアニメーションと同じ速さになり、右の1（既定値）はツインテールだけが実時間の速さで揺れます。" />
 
 Actor の `CustomTimeDilation` で合わせる方法もありますが、AnimBP の再生も一緒に遅くなるため、既に遅くしたアニメーションがさらに遅くなります。
 
@@ -454,6 +454,10 @@ v1.21 の固定サブステップでは、溜まった移動量と比べてい�
 | デフォルト | true |
 | 編集条件 | `BoneSubdivisionCount > 0` |
 | カテゴリ | Bones&#124;Bone Subdivision |
+
+:::warning v1.22での挙動の変更
+v1.22で、衝突専用のSubdivision（`BoneSubdivisionCount` > 0 かつ `bBoneSubdivisionCollisionOnly` が有効）を使うと、何にも当たっていない鎖でも揺れ方が変わる不具合を直しました。Stiffnessが設定どおりに効くようになります。v1.21.0でSubdivisionを使っていたアセットは、揺れ方が変わります。`bBoneSubdivisionCollisionOnly` は既定で有効です。
+:::
 
 ### bBoneSubdivisionDensifyByRadius
 

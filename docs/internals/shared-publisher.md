@@ -12,6 +12,10 @@ import DocFigure from '@site/src/components/DocFigure';
 この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
 :::
 
+:::warning 実験的機能
+Shared Publisherはv1.22では実験的な機能（Experimental）として出します。次の版で設定や挙動が変わる可能性があります。ノードのタイトルと消費側のプロパティの表示名には「(Experimental)」が付きます。
+:::
+
 ここでは配信の仕組みを説明します。Entry、ロック、掃除など Subsystem に共通する内容は [Subsystem と Shared Collision](/docs/internals/shared-collision)、収集の中身は [Simple World Collision](/docs/internals/simple-world-collision)、風の計算は [Procedural Wind](/docs/internals/procedural-wind)、配置方法は[ユーザー向けページ](/docs/features/shared-publisher)を参照してください。
 
 ## このページの要点

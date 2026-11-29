@@ -319,7 +319,7 @@ Bone.Location = (Bone.Location - ParentBone.Location).GetSafeNormal() * BoneLeng
 
 対象は `IsAngleLimitTargetBone` が決めます。`bSkipSimulate`、Bridge ダミー、コリジョン専用モードの Inter-Bone ダミーは対象外です。
 
-`GetAngleLimitParentIndex` は、コリジョン専用モードのとき親が Inter-Bone ダミーの間 `ParentIndex` をたどり、実ボーンまで上がります。分割された末端ダミーも同じです。
+`GetAngleLimitParentIndex` は、コリジョン専用モードで親が Inter-Bone ダミーのとき、そのダミーの `InterBoneRealParentIndex`（実親）を返します。分割された末端ダミーも同じです。v1.22 からは `Simulate` の Stiffness もこの関数で親を決めます。
 
 `bBoneSubdivisionCollisionOnly` が有効な場合、ループの後に全 Inter-Bone ダミーの `Location` を、復元後の実端点の間へ Lerp で置き直します。ソースコメントのとおり、出力の回転と次のステップが参照する位置を実端点に合わせるためです。この再配置で、ダミーがコリジョンと Bone Constraint で受けた変位は消えます。詳細は[ボーンモデル](/docs/internals/bone-model)の比較表を参照してください。
 

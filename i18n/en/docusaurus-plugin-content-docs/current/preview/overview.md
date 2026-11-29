@@ -19,7 +19,7 @@ These experimental pages introduce features planned for v1.22 based on the devel
 
 - **Collision with walls and furniture**: [Simple World Collision](/docs/features/simple-world-collision)
 - **Wind cycles and fluctuations**: [Procedural Wind](/docs/features/procedural-wind)
-- **Common wind and nearby collision across meshes**: [Kawaii Physics Shared Publisher](/docs/features/shared-publisher)
+- **Common wind and nearby collision across meshes**: [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) (experimental in v1.22)
 - **Control at animation times and intervals**: [Notifies](/docs/features/animnotify#settings-multiplier-notifies)
 - **Control within a Level Sequence**: [Kawaii Physics Settings Multiplier](/docs/features/sequencer)
 
@@ -27,7 +27,7 @@ These experimental pages introduce features planned for v1.22 based on the devel
 
 | # | Topic | Goal |
 |---|---|---|
-| 1 | [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) | Share wind and nearby collision across hair, clothing, and equipment |
+| 1 | [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) (experimental) | Share wind and nearby collision across hair, clothing, and equipment |
 | 2 | [Settings Multiplier](/docs/features/settings-multipliers) | Change stiffness or other settings only during an action |
 | 3 | [Settings Multiplier / Trigger Gust](/docs/features/animnotify#settings-multiplier-notifies) | Place changes and gusts at animation times or intervals |
 | 4 | [Kawaii Physics Settings Multiplier](/docs/features/sequencer) | Keyframe motion changes in Sequencer |

@@ -56,7 +56,9 @@ Class: `UAnimNotify_KawaiiPhysicsTriggerGust`. Display name: `KawaiiPhysics: Tri
 | GustDirection | Zero inherits direction/settings from authored Procedural Wind for Nodes; nonzero is world-space |
 | FilterTags / bFilterExactMatch | Empty / false; Nodes target filtering |
 | GustTarget | Nodes (displayed as Kawaii Physics Nodes) or SharedPublisher |
-| SharedPublisherTag | KawaiiPhysics.Shared.Default |
+| SharedPublisherTag | KawaiiPhysics.Shared.Default. Matched exactly against the publisher's `Shared Group Tag` (a parent tag does not match) |
+
+Sending to a Shared Publisher is an experimental feature in v1.22. In the editor, the display names of `Gust Target` and `Shared Publisher Tag` carry "(Experimental)".
 
 Nodes calls `StartProceduralWindGustOnComponent`; SharedPublisher calls `StartProceduralWindGustOnSharedPublisher` with the owner Actor. SharedPublisher ignores Filter Tags and Gust Direction. Both use `bRealTimeEnvelope=false`, advancing in wind time. The Notify discards the stop handle. See [gusts and transient forces](/docs/features/procedural-wind#transient-forces) for stopping APIs and generic forces.
 

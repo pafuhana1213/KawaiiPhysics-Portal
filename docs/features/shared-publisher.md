@@ -12,6 +12,16 @@ import SharedPublisherComparison from '@site/src/components/SharedPublisherCompa
 この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
 :::
 
+:::warning 実験的機能
+Kawaii Physics Shared Publisherは、v1.22では実験的な機能（Experimental）として提供されます。次の版で設定や挙動が変わる可能性があります。
+
+エディタでは、ノードのタイトルと、消費側のプロパティ（Simple World Collisionの `Source`（収集元）と `Shared Tag`（共有タグ）、Procedural Windの `Wind Source`（風の計算元）と `Shared Wind Tag`（共有Windタグ）、Trigger Gust Notifyの `Gust Target` と `Shared Publisher Tag`）の表示名に「(Experimental)」が付きます。
+:::
+
+![AnimGraphのShared Publisherノード。タイトルはKawaii Physics Shared Publisher (Experimental)で、その下に共有グループタグのKawaiiPhysics.Shared.Defaultが表示され、ノードの下端に青いNOTEの帯がある。出力はOutput Poseにつながっている](/img/editor/shared-publisher-node-ja.webp)
+
+*開発版サンプル展示4.14の `ABP_04_14_Publisher`。Output Poseの直前に置いたShared Publisherノードです。青い帯は、実験的な機能であることを知らせるコンパイル時の通知です。*
+
 ## 概要 {#when-to-use}
 
 髪・服・マントが別メッシュの場合、各ノードの風を個別に変更する手間がかかります。Shared Publisherなら共通の風向き・強さを1か所で設定し、各部位へ渡せます。
@@ -30,11 +40,37 @@ import SharedPublisherComparison from '@site/src/components/SharedPublisherCompa
 ## 配置手順 {#details-initial-setup}
 
 1. 本体メッシュのPost Process AnimBP、またはOutput Pose直前の、常に更新される幹へPublisherを1つ配置します。
-2. Publisherの `Shared Group Tag` を決めます。既定値は `KawaiiPhysics.Shared.Default` です。同じファミリー・同じタグのPublisherは1つにします。
-3. 衝突の消費側では `Use Simple World Collision` を有効にし、`Source` を `Shared` または `Auto`、`Shared Tag` をPublisherと同じ値にします。
-4. 風の消費側にProcedural Windを追加し、`Wind Source` を `Shared` または `Auto`、`Shared Wind Tag` を合わせます。
+2. Publisherの `Shared Group Tag`（共有グループタグ）を決めます。既定値は `KawaiiPhysics.Shared.Default` です。同じファミリー・同じタグのPublisherは1つにします。
+3. 衝突の消費側では `Use Simple World Collision`（シンプルワールドコリジョンを使用）を有効にし、`Source`（収集元）を `Shared` または `Auto`、`Shared Tag`（共有タグ）をPublisherの共有グループタグと同じタグにします。
+4. 風の消費側にProcedural Windを追加し、`Wind Source`（風の計算元）を `Shared` または `Auto`、`Shared Wind Tag`（共有Windタグ）をPublisherの共有グループタグと同じタグにします。
 
 Publisherは **Updateで配信** します。Blend weightが0の枝や非アクティブStateに置くと、ポーズ接続があっても配信が止まります。Publisherの `Enabled` は既定trueです。falseでも生存通知は続き、消費側へ「衝突押し出しなし・風0」の状態を配ります。
+
+PublisherのDetailsにあるプレビュー状態（`Preview Status`）の「Simple World Collision の受け手」は、Simple World Collisionの消費側だけを数えます。Procedural Windで風を受け取る消費側は数に含まれません。風だけを共有している場合は0のままでも、風は配信されています。
+
+![Shared PublisherノードのDetails。プレビュー状態はpublish 中: KawaiiPhysics.Shared.Default / シリアル 2,140 / Simple World Collision の受け手 0で、消費側を検索ボタン、有効、共有グループタグ、シンプルワールドコリジョン、Wind Scopeボタン、共有Wind、風プリセットDataAsset、風プリセットタグが並び、警告カテゴリに実験段階のクラスを使用と表示されている](/img/editor/shared-publisher-details-ja.webp)
+
+*開発版サンプル展示4.14の `ABP_04_14_Publisher` のDetails。風だけを共有しているので、Simple World Collisionの受け手は0です。シリアルは配信のたびに増えます。*
+
+### タグの役割 {#tags}
+
+タグを設定する場所は、Publisherと消費側で名前が違います。
+
+| 設定する場所 | プロパティ | 役割 |
+|---|---|---|
+| Publisher | `Shared Group Tag`（共有グループタグ） | 配信する共有グループを決める。Publisher側で効くタグはこれだけ |
+| 衝突の消費側（Kawaii Physicsノード） | Simple World Collisionの `Shared Tag`（共有タグ） | 受け取るPublisherを、共有グループタグで指定する |
+| 風の消費側（Procedural Wind） | `Shared Wind Tag`（共有Windタグ） | 受け取るPublisherを、共有グループタグで指定する |
+
+消費側のタグは、Publisherの共有グループタグと**完全一致**で照合されます。親タグでは一致しません。たとえばPublisherが `KawaiiPhysics.Shared.Default` のとき、消費側を `KawaiiPhysics.Shared` にしても共有されません。`Shared Wind Tag` は消費側のProcedural Windの設定で、Publisher側では使われません。Publisherの `Shared Wind` の風を受け取るときも、消費側の `Shared Wind Tag` を合わせる相手はPublisherの `Shared Group Tag` です。
+
+![Kawaii PhysicsノードのDetailsの検索欄に(Experimental)と入力した状態。コリジョン > シンプルワールドコリジョンに収集元 (Experimental)と共有タグ (Experimental)、External ForcesのProcedural Windに風の計算元 (Experimental)がShared、共有Windタグ (Experimental)がKawaiiPhysics.Shared.Defaultで並んでいる](/img/editor/shared-publisher-consumer-details-ja.webp)
+
+*開発版サンプル展示4.14の `ABP_04_14_Consumer` のDetails。風の計算元を `Shared` にして、Publisherの共有グループタグと同じタグを設定しています。Simple World Collisionは使っていないので、収集元と共有タグはグレー表示です。*
+
+### サンプル {#sample}
+
+開発版サンプルの展示4.14（`04_Forces`）が、Shared Publisherの例です。`ABP_04_14_Publisher` がPublisher、`ABP_04_14_Consumer` が風を受け取る消費側です。Publisherの風向きを変えると、消費側の風向きも変わります。この展示では風だけを共有し、PublisherのSimple World Collisionの収集は無効にしています。
 
 ## 共有設定とノードごとの設定 {#tuning}
 
