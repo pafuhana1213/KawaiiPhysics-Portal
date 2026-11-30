@@ -8,8 +8,8 @@ import SharedPublisherComparison from '@site/src/components/SharedPublisherCompa
 
 # Kawaii Physics Shared Publisher
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 :::warning Experimental Feature
@@ -58,7 +58,7 @@ A consumer's tag is matched **exactly** against the publisher's Shared Group Tag
 
 ### Sample {#sample}
 
-Development sample exhibit 4.14 (`04_Forces`) is a Shared Publisher example. `ABP_04_14_Publisher` is the publisher, and `ABP_04_14_Consumer` is the consumer that receives the wind. Changing the publisher's wind direction also changes the consumer's wind direction. This exhibit shares only wind; the publisher's Simple World Collision gathering is disabled.
+Official sample exhibit 4.14 (`04_Forces`) is a Shared Publisher example. `ABP_04_14_Publisher` is the publisher, and `ABP_04_14_Consumer` is the consumer that receives the wind. Changing the publisher's wind direction also changes the consumer's wind direction. This exhibit shares only wind; the publisher's Simple World Collision gathering is disabled.
 
 ## Shared and Per-Node Settings {#tuning}
 
@@ -91,7 +91,7 @@ The publisher's `Shared Wind` distributes 13 fields from wind direction through 
 
 While shared, the wind clock advances with the `Time Scale` of the publisher's `Shared Wind`. The `Time Scale` of the consumer's Procedural Wind is not used while shared; it only applies while no publisher exists and the wind runs locally. While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, the consumer's wind is 0 and the wind clock also stops.
 
-While shared, the wind phase advances with the world's game time so that it stays aligned with the publisher. Changing the consumer node's [TimeScale](/docs/parameters/physics#timescale) (planned for v1.22) does not change how the phase advances. Applying the wind force to the bones advances in the node's physics time, like other external forces.
+While shared, the wind phase advances with the world's game time so that it stays aligned with the publisher. Changing the consumer node's [TimeScale](/docs/parameters/physics#timescale) does not change how the phase advances. Applying the wind force to the bones advances in the node's physics time, like other external forces.
 
 With `Wind Preset Data Asset` and `Wind Preset Tag` set, initialization and reinitialization apply the selected preset to Shared Wind. Successful publisher application also sets Shared Wind's `Enabled=true` and `TimeScale=1`, alongside the eleven preset fields. This differs from the ordinary runtime wind preset API, which preserves those two values. See [wind presets](/docs/features/procedural-wind#wind-presets) for details. These are properties of the publisher's own Shared Wind; applying the preset does not rewrite the consumer's properties with the same names. While sharing, however, the published enabled state and phase clock use the publisher's values.
 

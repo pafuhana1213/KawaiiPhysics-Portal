@@ -9,8 +9,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Wind Scope
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ## Overview {#use-the-waveform-to-understand-the-numbers}

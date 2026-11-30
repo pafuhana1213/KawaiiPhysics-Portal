@@ -111,7 +111,7 @@ For details, see [KawaiiPhysics Library](/docs/api/kawaiiphysics-library).
 
 ## Sample
 
-The sample project includes a Source / Target demo under `Content/KawaiiPhysicsSample/Samples/4-Advanced/4-9/`.
+Exhibit 5.7 under `Content/KawaiiPhysicsSample/Examples/05_Advanced` in the official sample shows Source / Target. In the v1.21.0 sample, the demo is under `Content/KawaiiPhysicsSample/Samples/4-Advanced/4-9/`.
 
 ## Related Pages
 

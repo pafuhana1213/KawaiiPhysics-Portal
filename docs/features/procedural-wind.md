@@ -10,8 +10,8 @@ import DocVideo from '@site/src/components/DocVideo';
 
 # Procedural Wind
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#when-to-use}
@@ -20,7 +20,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 Procedural Windは、一定の風に周期的な強弱・毛先へ伝わる位相の変化・ランダムな揺らぎを組み合わせられます。まず一定の風で効き方を確認し、必要な変化だけ足していけば、何が見た目を変えたか追いやすくなります。
 
-<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="ConstantForce、SwayForce、RippleForceで鎖の揺れ方が変わる3本の録画" caption="開発版サンプル展示4.11の実機録画。左からConstantForce（一定の風）、SwayForce（全体の揺れ）、RippleForce（先端へ伝わる波）です。" />
+<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="ConstantForce、SwayForce、RippleForceで鎖の揺れ方が変わる3本の録画" caption="公式サンプル展示4.11の実機録画。左からConstantForce（一定の風）、SwayForce（全体の揺れ）、RippleForce（先端へ伝わる波）です。" />
 
 ## 使用方法 {#基本的な設定}
 
@@ -77,7 +77,7 @@ Notifyの全期間は`RiseTime + HoldTime + DecayTime`です。途中解除に�
 
 Blueprintから起こす場合は `StartProceduralWindGustOnComponent` を使います。
 
-<DocVideo src="/video/sample/procedural-wind-gust.mp4" poster="/video/sample/procedural-wind-gust.jpg" alt="真下に垂れた鎖が、3秒ごとの突風で右へ吹かれ、収まると元に戻る録画" caption="開発版サンプル展示6.4の実機録画。BP_KPS_GustPulseが3秒ごとに、StartProceduralWindGustOnComponentで+Y方向の突風を起こしています。ノードのProceduralWindは風力0なので、突風だけが見えます。" />
+<DocVideo src="/video/sample/procedural-wind-gust.mp4" poster="/video/sample/procedural-wind-gust.jpg" alt="真下に垂れた鎖が、3秒ごとの突風で右へ吹かれ、収まると元に戻る録画" caption="公式サンプル展示6.4の実機録画。BP_KPS_GustPulseが3秒ごとに、StartProceduralWindGustOnComponentで+Y方向の突風を起こしています。ノードのProceduralWindは風力0なので、突風だけが見えます。" />
 
 進行はアニメーション評価に依存し、ノードの [TimeScale](/docs/parameters/physics#timescale) にも従います。LODやUROで評価が止まる条件も確認してください。汎用一時外力の寿命・8件の上限・使えない参照型は[一時外力リファレンス](/docs/api/transient-effects#wind-programmer-details)で説明します。
 

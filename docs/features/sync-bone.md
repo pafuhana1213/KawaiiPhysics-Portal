@@ -29,7 +29,7 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 
 同期元のボーンが参照ポーズの位置から動くと、その移動量が物理ボーンに反映され、貫通を防ぎます。使うのは位置の差分だけで、同期元の回転は適用しません。
 
-<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="SyncBonesなしのスカートは脚に押され、SyncBonesありのスカートは脚と一緒に持ち上がる録画" caption="開発版サンプル展示5.4の寄り録画。右はcalf_l/calf_rの動きをスカートへ加えており、脚を上げるとスカートも一緒に上がって、脚に埋まりにくくなります。" />
+<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="SyncBonesなしのスカートは脚に押され、SyncBonesありのスカートは脚と一緒に持ち上がる録画" caption="公式サンプル展示5.4の寄り録画。右はcalf_l/calf_rの動きをスカートへ加えており、脚を上げるとスカートも一緒に上がって、脚に埋まりにくくなります。" />
 
 ## 設定方法
 

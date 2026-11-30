@@ -9,13 +9,13 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Feature Samples
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+このページの展示は、v1.22.0以降の公式サンプルに含まれます。
 :::
 
 髪の揺れが収まらない、服が身体へ入り込む、風の変化が単調に見える。こうした状態を直すとき、完成形のAnimation Blueprintだけでは、どの設定が効いているのか分けて見るのが難しいことがあります。
 
-開発版サンプルでは、展示を7テーマに分け、各展示の専用Animation Blueprintへ移動できます。調整したい動きの展示を選び、設定と結果を確認してから、自分のキャラクターで試す手掛かりにできます。髪や服を調整するアーティストと、設定の組み合わせを確認する技術担当者向けの案内です。
+公式サンプルでは、展示を7テーマに分け、各展示の専用Animation Blueprintへ移動できます。調整したい動きの展示を選び、設定と結果を確認してから、自分のキャラクターで試す手掛かりにできます。髪や服を調整するアーティストと、設定の組み合わせを確認する技術担当者向けの案内です。
 
 ## テーマ一覧 {#artist-start}
 
@@ -28,7 +28,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 完成形を見たい場合は `07_Showcase` の部位ごとのABPを確認し、その後に単機能の展示へ戻ると要因を分けて見られます。7テーマには既存機能も含み、すべてがv1.22で追加された機能という意味ではありません。[Feature Samples リファレンス](/docs/getting-started/feature-samples#details-topics)からも選べます。
 
-<DocFigure src="/img/sample-level.png" alt="DampingとStiffnessの値別展示、コリジョン形状、World CollisionのOFFとONが並ぶ旧サンプルの実画面" caption="Portalの既存サンプル画像・旧展示構成です。Damping／Stiffnessの列は1項目ずつの比較、World CollisionのパネルはOFF／ONの比較に使えます。v1.22の7テーマ画面ではありません。" />
+<DocFigure src="/img/sample-level.png" alt="DampingとStiffnessの値別展示、コリジョン形状、World CollisionのOFFとONが並ぶ旧サンプルの実画面" caption="Portalの既存サンプル画像・旧展示構成です。Damping／Stiffnessの列は1項目ずつの比較、World CollisionのパネルはOFF／ONの比較に使えます。v1.22.0の7テーマの画面ではありません。" />
 
 ### テーマと関連ページ {#details-topics}
 
@@ -73,15 +73,14 @@ import DocFigure from '@site/src/components/DocFigure';
 
 アセット名の番号は2桁です（例: `ABP_02_01_Damping_Default`、`ABP_04_03_BasicExternalForce`、`ABP_07_Kano`）。名前で並べると展示の順になります。
 
-:::note 以前の開発版からの変更
-以前の開発版のサンプルは9テーマでした。v1.22に向けて、旧 `07_SimpleWorldCollision` を `03_Collision` の3.9〜3.12へ、旧 `08_Wind` を `04_Forces` の後半（4.9〜4.14）へまとめ、旧 `09_Showcase` を `07_Showcase` にしました。04の前半の番号も変わり、旧4.10の従来の重力方式（Use Legacy Gravity）の展示はなくなりました。02では2.8 TeleportRotationと2.9 WarmUpの順番を入れ替えています。このサイトの録画やスクリーンショットの一部は、変更前の展示のものです。
+:::note v1.21.0のサンプルからの変更
+v1.22.0で、従来のサンプルレベル `L_KawaiiPhysicsSample` と `Samples/` フォルダをなくし、7テーマの展示に置き換えました。このサイトの録画やスクリーンショットの一部は、v1.22.0より前の展示のものです。
 :::
 
 ## レベル一覧 {#details-levels}
 
 | 用途 | コンテンツの場所 |
 |---|---|
-| 従来のサンプルレベル | `Content/KawaiiPhysicsSample/L_KawaiiPhysicsSample` |
 | テーマ別の展示 | `Content/KawaiiPhysicsSample/Examples/` |
 | 全テーマを一か所で確認 | `Content/KawaiiPhysicsSample/L_KPS_AllExamples` |
 
@@ -98,11 +97,11 @@ import DocFigure from '@site/src/components/DocFigure';
 | H | 現在の展示のドキュメントをPortalで開く |
 | B | 現在の展示のAnimation Blueprintをエディタで開く |
 
-エディタでは看板ActorのDetailsにある **Open Docs** / **Open AnimBP** ボタンからも参照できます。看板は現在の言語が日本語なら日本語、それ以外なら英語で説明を表示します。看板のリンク先はサンプル側の設定なので、すべてがこの試験的なページに接続されるとは限りません。
+エディタでは看板ActorのDetailsにある **Open Docs** / **Open AnimBP** ボタンからも参照できます。看板は現在の言語が日本語なら日本語、それ以外なら英語で説明を表示します。看板のリンク先はサンプル側の設定なので、すべてがこのページに接続されるとは限りません。
 
 ## サンプルの展示例 {#check-result}
 
-<DocFigure src="/img/features/sample-v117.png" alt="AnimNotifyとVolume、AnimNode・DataAsset・PhysicsAssetのコリジョン元、外力の空間、スカートの比較が並ぶ旧サンプル画像" caption="Portalのv1.17更新履歴に使われている実画面です。右上はコリジョンの定義元、左下は外力の空間、右下はスカートの当たり方の比較です。画像のSequencerは旧展示で、v1.22予定の倍率トラックを示すものではありません。" />
+<DocFigure src="/img/features/sample-v117.png" alt="AnimNotifyとVolume、AnimNode・DataAsset・PhysicsAssetのコリジョン元、外力の空間、スカートの比較が並ぶ旧サンプル画像" caption="Portalのv1.17更新履歴に使われている実画面です。右上はコリジョンの定義元、左下は外力の空間、右下はスカートの当たり方の比較です。画像のSequencerは旧展示で、v1.22.0の倍率トラックを示すものではありません。" />
 
 ## キャラクターと画像の利用条件 {#credits}
 

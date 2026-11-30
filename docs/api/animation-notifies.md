@@ -7,8 +7,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # AnimNotify：プロパティ・再生契約リファレンス
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 Notifyのプロパティと再生時の契約を説明します。配置と使い分けは[アニメーションNotify](/docs/features/animnotify#settings-multiplier-notifies)を参照してください。

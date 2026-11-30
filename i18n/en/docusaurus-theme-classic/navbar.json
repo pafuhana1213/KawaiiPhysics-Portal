@@ -19,8 +19,8 @@
     "message": "GitHub",
     "description": "Navbar item with label GitHub"
   },
-  "item.label.v1.22予定": {
-    "message": "v1.22 Preview",
-    "description": "Navbar link to unreleased feature documentation"
+  "item.label.v1.22の新機能": {
+    "message": "What's New in v1.22",
+    "description": "Navbar link to the v1.22 feature index"
   }
 }

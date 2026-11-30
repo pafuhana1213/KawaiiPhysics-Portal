@@ -1,19 +1,15 @@
 ---
 sidebar_position: 1
 slug: /preview
-title: "v1.22予定の機能（開発中）"
-description: "KawaiiPhysics v1.22予定の未正式リリース機能を紹介する試験的なドキュメント。"
+title: "v1.22の新機能"
+description: "KawaiiPhysics v1.22で追加された主な機能の一覧。"
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-# v1.22予定の機能（開発中）
+# v1.22の新機能
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
-:::
-
-ここでは開発中の実装をもとに、v1.22予定の機能を試験的に紹介します。正式版v1.21のインストールで利用できる機能とは区別してください。
+v1.22.0で追加された主な機能を、目的別に探せるようにまとめています。既存の機能の挙動の変更や不具合の修正は、[更新履歴](/docs/changelog)を参照してください。
 
 ## 機能別の使用例 {#artist-start}
 
@@ -45,11 +41,13 @@ import LegacyReference from '@site/src/components/LegacyReference';
 | 16 | [UKawaiiPhysicsEditorLibrary](/docs/api/editor-library) | ツールからノードの編集・比較を行う |
 | 17 | [Kawaii Node Audit](/docs/features/node-audit) | AnimBP全体の設定を点検する |
 
-この一覧は掲載機能の索引です。v1.22の全変更や最終的な収録内容を示すものではありません。サンプルやAPIの説明では、必要に応じて既存機能も扱います。
+この一覧は掲載機能の索引で、v1.22の全変更を示すものではありません。サンプルやAPIの説明では、必要に応じて既存機能も扱います。
 
-<LegacyReference targets={{"implementation-snapshot": "/docs/preview#正式版のドキュメント"}} to="/docs/preview#正式版のドキュメント" label="関連ドキュメントを読む" />
+<LegacyReference targets={{"implementation-snapshot": "/docs/preview#related-docs"}} to="/docs/preview#related-docs" label="関連ドキュメントを読む" />
 
-## 正式版のドキュメント
+<span id="正式版のドキュメント" hidden />
+
+## 関連ドキュメント {#related-docs}
 
 - [はじめに・対応バージョン](/docs/)
 - [インストール](/docs/getting-started/installation)

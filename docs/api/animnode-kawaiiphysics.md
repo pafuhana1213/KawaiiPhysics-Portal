@@ -47,7 +47,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | SimulationSpace | [EKawaiiPhysicsSimulationSpace](#ekawaiiphysicssimulationspace) | ComponentSpace | シミュレーション空間 |
 | SimulationBaseBone | FBoneReference | - | `BaseBoneSpace` 選択時の基準ボーン |
 | TargetFramerate | int32 | 60 | 物理ステップのターゲットフレームレート（ClampMin=1） |
-| TimeScale | float | 1.0 | （v1.22予定）このノードの物理の時間の倍率。ClampMin=0.01, ClampMax=10（UI は 0.01〜2）、PinHiddenByDefault、BlueprintReadWrite。詳細は [TimeScale](/docs/parameters/physics#timescale) |
+| TimeScale | float | 1.0 | （v1.22.0で追加）このノードの物理の時間の倍率。ClampMin=0.01, ClampMax=10（UI は 0.01〜2）、PinHiddenByDefault、BlueprintReadWrite。詳細は [TimeScale](/docs/parameters/physics#timescale) |
 | TeleportDistanceThreshold | float | 300.0 | 直前のフレームからの Component の移動量がこの距離を超えたらテレポート扱いにする |
 | TeleportRotationThreshold | float | 10.0 | 直前のフレームからの Component の回転量がこの角度を超えたらテレポート扱いにする |
 | PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | 各ボーンを、親ボーンの軸に垂直な平面上に固定する |
@@ -179,7 +179,7 @@ virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) ov
 virtual void UpdateInternal(const FAnimationUpdateContext& Context) override;
 ```
 
-フレームごとの更新処理。v1.22予定の版では、ここで `DeltaTime = Context.GetDeltaTime() * GetEffectiveTimeScale()` とし、以降の dt を使う処理はすべてこの値を参照します。
+フレームごとの更新処理。v1.22.0以降は、ここで `DeltaTime = Context.GetDeltaTime() * GetEffectiveTimeScale()` とし、以降の dt を使う処理はすべてこの値を参照します。
 
 ### GetEffectiveTimeScale
 
@@ -187,7 +187,7 @@ virtual void UpdateInternal(const FAnimationUpdateContext& Context) override;
 float GetEffectiveTimeScale() const;
 ```
 
-（v1.22予定）dt に掛ける `TimeScale` を返します。ピン経由の値は `ClampMin` / `ClampMax` を通らないため、ここで 0.01〜10 に丸め、NaN や無限大は `1` として扱います。
+（v1.22.0で追加）dt に掛ける `TimeScale` を返します。ピン経由の値は `ClampMin` / `ClampMax` を通らないため、ここで 0.01〜10 に丸め、NaN や無限大は `1` として扱います。
 
 ### EvaluateSkeletalControl_AnyThread
 

@@ -7,8 +7,8 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 # Kawaii Physics Settings Multiplier
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#when-to-use}
@@ -46,7 +46,7 @@ Actorバインドは子Actorファミリー全体を対象にしません。All�
 
 ![SequencerでSkeletalMeshComponent0の下にKawaii Physics 設定倍率トラックがあり、ScaleのDamping、Stiffness、WorldDampingLocation、WorldDampingRotation、Radius、LimitAngleとWeightのチャンネルが並んでいる。DampingとStiffnessにキーが打たれている](/img/editor/sequencer-settings-multiplier-track-ja.webp)
 
-*開発版サンプル展示6.6の `LS_06_06_SettingsMultiplier`。日本語UIではトラック名が **Kawaii Physics 設定倍率** と表示されます。DampingとStiffnessの倍率にキーを打ち、6秒ループで変化させています。*
+*公式サンプル展示6.6の `LS_06_06_SettingsMultiplier`。日本語UIではトラック名が **Kawaii Physics 設定倍率** と表示されます。DampingとStiffnessの倍率にキーを打ち、6秒ループで変化させています。*
 
 ## 終了と復帰 {#details-lifecycle}
 

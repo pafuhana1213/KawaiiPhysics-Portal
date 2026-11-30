@@ -11,7 +11,7 @@ This guide explains how to manage parameters as reusable Data Assets.
 
 Since v1.21.0, **KawaiiPhysicsLimitsDataAsset** stores collision settings for spheres, capsules, boxes, and planes, along with the Skeleton used for editing. It does not include general node settings such as Damping, Stiffness, or Gravity.
 
-Use a [dedicated BoneConstraintsDataAsset](#boneconstraintsdataasset) for BoneConstraint settings. A preset for reusing node settings is planned for v1.22 and has not been officially released yet. For presets of external force settings, including wind, see [External Force Presets](/docs/features/external-force-presets).
+Use a [dedicated BoneConstraintsDataAsset](#boneconstraintsdataasset) for BoneConstraint settings. To reuse node settings, use the [settings presets](/docs/features/settings-presets) added in v1.22.0. For presets of external force settings, including wind, see [External Force Presets](/docs/features/external-force-presets).
 
 ## Creating a Data Asset
 

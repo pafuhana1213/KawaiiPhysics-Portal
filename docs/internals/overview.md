@@ -9,7 +9,7 @@ import DocFigure from '@site/src/components/DocFigure';
 # 内部設計の全体像
 
 :::note 対象のコード
-このカテゴリは [KawaiiPhysics](https://github.com/pafuhana1213/KawaiiPhysics) の `master` ブランチを基準に、コミット `80b0016` の時点の内容で書かれています。v1.22 で予定している未リリースの機能を含みます。正式版の v1.21 には存在しない機能があるため、参照しているバージョンと照らし合わせてください。
+このカテゴリは [KawaiiPhysics](https://github.com/pafuhana1213/KawaiiPhysics) の `master` ブランチのコミット `80b0016` の時点を基準に書き、その後 v1.22.0 までに変わった動作のうち、確認できたものを反映しています。v1.21 以前には存在しない機能を含むため、参照しているバージョンと照らし合わせてください。
 :::
 
 このカテゴリは、KawaiiPhysics のソースコードを調査・改造するプログラマ向けの資料で、読者には UE の C++ と AnimGraph の知識を想定しています。パラメータの使い方は[設定ガイド](/docs/guides)と[パラメータリファレンス](/docs/parameters/overview)を参照してください。

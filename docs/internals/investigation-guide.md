@@ -113,7 +113,7 @@ PIE、パッケージ、プレビューの違いは、調査で見落としや�
 - `ApplyToVelocity` と `Apply` は、同じ値でも速度への影響が約 `1 / dt` 倍異なります。
 - `bEnableWind` と Wind 外力は加算されます。
 - 単発の外力はサブステップ数によらず1ステップ分だけ効きます。`NumSteps` が 0 のフレームは次へ持ち越されます。
-- `AddExternalForce` で実行時に追加した外力と一時外力の `Initialize` は、追加のときではなく、最初の `PreApply` の直前に呼ばれます（v1.22予定）。v1.21.0 では、実行時に追加した外力には呼ばれません。
+- `AddExternalForce` で実行時に追加した外力と一時外力の `Initialize` は、追加のときではなく、最初の `PreApply` の直前に呼ばれます（v1.22.0 以降）。v1.21.0 では、実行時に追加した外力には呼ばれません。
 - `bIsEnabled` が false でも `PreApply` と `PostApply` は呼ばれます。ボーンフィルタは外力の実装が `CanApply` を呼ぶことで効きます。
 - 汎用の一時外力の寿命はフレーム時間で減ります。`NumSteps` が 0 のフレームや `WorldSpace` の Teleport でステップが走らなくても、寿命は減ります。一時 Gust の長さは、中の突風の時計で決まります。
 - 一時 Gust は別インスタンスなので、元の風の `ScopeBuffer` と Edit Mode の矢印に現れません。

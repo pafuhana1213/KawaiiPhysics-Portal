@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Kawaii Node Audit
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#when-to-use}
@@ -30,7 +30,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 ![プリセットDataAsset KPP_Hair_Softを開いた画面。ターゲットカテゴリにFind Target NodesとApply to Project (Dry Run)のボタン、Target TagsにKawaiiPhysics.Hair.Softがある](/img/editor/preset-asset-editor-ja.webp)
 
-*開発版サンプルの `Presets/KPP_Hair_Soft`。`TargetTags` に一致するノードが監査の対象です。*
+*公式サンプルの `Presets/KPP_Hair_Soft`。`TargetTags` に一致するノードが監査の対象です。*
 
 ![Dry Runの結果画面。1 nodes, 1 differと表示され、ABP_05_06_Preset_HairSoftの行のMatchesが1、DiffPropertiesがPhysicsSettingsで、右端にView Diffボタンがある](/img/editor/node-audit-dry-run-ja.webp)
 

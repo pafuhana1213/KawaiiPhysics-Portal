@@ -31,10 +31,10 @@ Suitable for cylindrical parts like arms and legs.
 
 ![Capsule collision example](/img/collision-example.webp)
 
-### Tapered Capsule Collision (planned for v1.22) {#tapered-capsule}
+### Tapered Capsule Collision (v1.22.0) {#tapered-capsule}
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 An equal-radius capsule fitted to one end of a tapered limb can leave too much space at the other end. Tapered Capsule lets you set the endpoint radii independently, representing the width change with one shape.
@@ -94,7 +94,7 @@ You can auto-generate collision shapes from existing PhysicsAssets. Collision bo
 3. Collision shapes are automatically generated
 
 :::warning Bodies on the simulated bones are imported too
-`PhysicsAssetForLimits` also imports, without distinction, the bodies on the bones this node simulates. As a result, the simulated bones themselves can be pushed out (for example, when a PhysicsAsset that also has bodies on the hips, spine or skirt bones is set on the skirt node). In that case, prepare and set a PhysicsAsset without those bodies. Development sample exhibit 3.7 uses a PhysicsAsset that keeps only the leg bodies (`PA_03_07_LegLimits`).
+`PhysicsAssetForLimits` also imports, without distinction, the bodies on the bones this node simulates. As a result, the simulated bones themselves can be pushed out (for example, when a PhysicsAsset that also has bodies on the hips, spine or skirt bones is set on the skirt node). In that case, prepare and set a PhysicsAsset without those bodies. Official sample exhibit 3.7 uses a PhysicsAsset that keeps only the leg bodies (`PA_03_07_LegLimits`).
 :::
 
 ### Benefits {#benefits}

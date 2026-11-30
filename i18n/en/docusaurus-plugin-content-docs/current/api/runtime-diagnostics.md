@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # GetRuntimeNodeInfosOnComponent
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ## Overview {#when-to-use}

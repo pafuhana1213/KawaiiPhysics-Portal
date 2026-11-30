@@ -27,7 +27,7 @@ FKawaiiPhysics_ExternalForce (基底)
 ├─ FKawaiiPhysics_ExternalForce_Curve (時間変化カーブ力)
 ├─ FKawaiiPhysics_ExternalForce_Gravity (重力)
 ├─ FKawaiiPhysics_ExternalForce_Wind (風)
-└─ FKawaiiPhysics_ExternalForce_ProceduralWind (手続き的な風、v1.22予定)
+└─ FKawaiiPhysics_ExternalForce_ProceduralWind (手続き的な風、v1.22.0で追加)
 ```
 
 `ProceduralWind` は [Procedural Wind](/docs/features/procedural-wind) を参照してください。
@@ -59,7 +59,7 @@ FKawaiiPhysics_ExternalForce (基底)
 | WorldSpace | ワールドの軸で読む。キャラクターの向きに関係なく、同じ方向へ押す（既定値） |
 | BoneSpace | 各ボーン自身の軸で読む。基準にするボーンを別に指定する設定はありません |
 
-<DocVideo src="/video/sample/external-force-space.mp4" poster="/video/sample/external-force-space.jpg" alt="回転台の上で走るキャラクター3体のうち、ComponentSpaceの髪は体と一緒に向きが回り、WorldSpaceの髪は常に画面の右へ流れる録画" caption="開発版サンプル展示4.6の実機録画。3体ともBasicのForceDir (0, 1, 0) x 40で、8秒で1回転させています。ComponentSpace（左）は体の前（+Y）へ押すので、髪の向きが体と一緒に回ります。WorldSpace（中央）は常にステージの右へ押します。BoneSpace（右）は各ボーン自身の軸が基準です。" />
+<DocVideo src="/video/sample/external-force-space.mp4" poster="/video/sample/external-force-space.jpg" alt="回転台の上で走るキャラクター3体のうち、ComponentSpaceの髪は体と一緒に向きが回り、WorldSpaceの髪は常に画面の右へ流れる録画" caption="公式サンプル展示4.6の実機録画。3体ともBasicのForceDir (0, 1, 0) x 40で、8秒で1回転させています。ComponentSpace（左）は体の前（+Y）へ押すので、髪の向きが体と一緒に回ります。WorldSpace（中央）は常にステージの右へ押します。BoneSpace（右）は各ボーン自身の軸が基準です。" />
 
 Gravity と Wind は常にWorldSpaceで、この設定はありません。
 
@@ -99,7 +99,7 @@ BasicForce.ForceDir = FVector(100, 0, 0);
 BasicForce.Interval = 0.0f; // 毎フレーム適用
 ```
 
-<DocVideo src="/video/sample/external-force-basic.mp4" poster="/video/sample/external-force-basic.jpg" alt="垂れた鎖が1.5秒ごとにひと押しされて揺れ、押しの強さが毎回違うため揺れ幅も毎回変わる録画" caption="開発版サンプル展示4.3の実機録画。Basicの `Interval` を1.5秒にし、1.5秒ごとに強さ50〜200（RandomForceScaleRange）のランダムなひと押しを加えています。押すたびに強さが違うため、揺れ幅も毎回変わります。" />
+<DocVideo src="/video/sample/external-force-basic.mp4" poster="/video/sample/external-force-basic.jpg" alt="垂れた鎖が1.5秒ごとにひと押しされて揺れ、押しの強さが毎回違うため揺れ幅も毎回変わる録画" caption="公式サンプル展示4.3の実機録画。Basicの `Interval` を1.5秒にし、1.5秒ごとに強さ50〜200（RandomForceScaleRange）のランダムなひと押しを加えています。押すたびに強さが違うため、揺れ幅も毎回変わります。" />
 
 展示4.2の [SimpleExternalForce](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ) は一定の押しなので、見比べると違いが分かります。
 
@@ -107,7 +107,7 @@ BasicForce.Interval = 0.0f; // 毎フレーム適用
 
 ![同じBasicの力を加えた鎖2本のうち、カーブなしの鎖はまっすぐ斜めに傾き、根元0から先端1のカーブを設定した鎖は根元が垂れたまま先端だけが押されている画面](/img/sample/force-rate-by-bone-length.webp)
 
-*開発版サンプル展示4.7の実機画面。2本ともBasicの `(0, 1, 0) x 80` です。左はカーブなし（全ボーン1）、右は根元0から先端1のカーブで、先端側だけが押されます。*
+*公式サンプル展示4.7の実機画面。2本ともBasicの `(0, 1, 0) x 80` です。左はカーブなし（全ボーン1）、右は根元0から先端1のカーブで、先端側だけが押されます。*
 
 ---
 
@@ -134,7 +134,7 @@ BasicForce.Interval = 0.0f; // 毎フレーム適用
 | Max | 複数ポイントの最大値 |
 | Min | 複数ポイントの最小値 |
 
-<DocVideo src="/video/sample/external-force-curve.mp4" poster="/video/sample/external-force-curve.jpg" alt="Curveの外力で、鎖が左右に周期的に振れる録画" caption="開発版サンプル展示4.4の実機録画。Y方向の力を4秒周期で0 → 1 → 0 → -1 → 0と変化させ、鎖を左右に振っています。" />
+<DocVideo src="/video/sample/external-force-curve.mp4" poster="/video/sample/external-force-curve.jpg" alt="Curveの外力で、鎖が左右に周期的に振れる録画" caption="公式サンプル展示4.4の実機録画。Y方向の力を4秒周期で0 → 1 → 0 → -1 → 0と変化させ、鎖を左右に振っています。" />
 
 ### 使用例
 
@@ -160,10 +160,18 @@ CurveForce.CurveEvaluateType = EExternalForceCurveEvaluateType::Average;
 | パラメータ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
 | ForceRateByBoneLengthRate | FRuntimeFloatCurve | - | ボーンの長さの比率による力の補正カーブ |
-| bUseCharacterGravityDirection | bool | false | Character側の重力方向（CustomGravityDirection）を使用（UE5.3以降で有効） |
-| bUseCharacterGravityScale | bool | false | Character側のGravityScaleを使用 |
-| bUseOverrideGravityDirection | bool | false | 重力方向をオーバーライドするかどうか |
+| bUseCharacterGravityDirection | bool | false | Character側の重力方向（CustomGravityDirection）を使用（UE5.3以降で有効）。`bUseOverrideGravityDirection` が有効なときは使わない |
+| bUseCharacterGravityScale | bool | false | Character Movementの重力（GravityScaleを含む）の大きさを掛ける。OwnerがCharacterでなければ、ワールドの重力を使う |
+| bUseOverrideGravityDirection | bool | false | 重力方向をオーバーライドするかどうか。Character側の重力方向より優先する |
 | OverrideGravityDirection | FVector | (0, 0, 0) | 重力方向のオーバーライド値 |
+
+### v1.22.0での挙動の変更 {#gravity-v122}
+
+:::warning
+- `bUseCharacterGravityScale` が有効なときに、力が上向きにかかっていた不具合を直しました。v1.22.0からは下向きにかかります。以前の向きが必要な場合は、`a.AnimNode.KawaiiPhysics.Gravity.LegacyCharacterGravityScaleSign` を `1` にします（移行用の一時的な設定で、将来のバージョンで削除予定です）。
+- `bUseCharacterGravityScale` は、OwnerがCharacterでない場合にワールドの重力を使うようになりました。以前は大きさが掛かりませんでした。
+- `bUseOverrideGravityDirection` が、Character側の重力方向より優先されるようになりました。
+:::
 
 ### Characterとの連携
 
@@ -176,7 +184,7 @@ GravityForce.bUseCharacterGravityDirection = true;
 GravityForce.bUseCharacterGravityScale = true;
 ```
 
-開発版サンプルの展示4.8では、CharacterのGravity Scaleを0.1、1、5にして比べています。
+公式サンプルの展示4.8では、CharacterのGravity Scaleを0.1、1、5にして比べています。
 
 ### 重力方向のオーバーライド
 

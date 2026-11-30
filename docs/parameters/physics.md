@@ -104,8 +104,8 @@ struct KAWAIIPHYSICS_API FKawaiiPhysicsSettings
 
 ### LimitAngleMode {#limitanglemode}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 **角度制限の形状** - 曲がる角度をどの形で制限するかを選びます。エディタ上の表示名は **角度制限モード** です。
@@ -134,13 +134,13 @@ struct KAWAIIPHYSICS_API FKawaiiPhysicsSettings
 
 ### PerAxisLimitAngle {#peraxislimitangle}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 **軸ごとの回転制限** - 親ボーンのローカル軸 X / Y / Z それぞれに、許容する回転の範囲を指定します。`LimitAngleMode` が `Per Axis` のときに使います。エディタ上の表示名は **軸ごとの角度制限** です。
 
-<DocVideo src="/video/sample/per-axis-limit-angle.mp4" poster="/video/sample/per-axis-limit-angle.jpg" alt="向きが回転する同じ外力で、Cone 60の鎖は前後左右に回り、ヒンジの鎖は左右にだけ揺れ、片側の鎖は右へ振れて真下で止まる録画" caption="開発版サンプル展示2.11の実機録画。土台は固定で、3本とも向きが一周する同じ外力（Curve、3秒で一周、強さ50）で押しています。左のCone 60は前後左右に回ります。中央はYをロックしてZを±60にしたヒンジで、左右にだけ揺れます。右はYをロックしてZを0〜60にしており、右へ振れたあと真下で止まります。" />
+<DocVideo src="/video/sample/per-axis-limit-angle.mp4" poster="/video/sample/per-axis-limit-angle.jpg" alt="向きが回転する同じ外力で、Cone 60の鎖は前後左右に回り、ヒンジの鎖は左右にだけ揺れ、片側の鎖は右へ振れて真下で止まる録画" caption="公式サンプル展示2.11の実機録画。土台は固定で、3本とも向きが一周する同じ外力（Curve、3秒で一周、強さ50）で押しています。左のCone 60は前後左右に回ります。中央はYをロックしてZを±60にしたヒンジで、左右にだけ揺れます。右はYをロックしてZを0〜60にしており、右へ振れたあと真下で止まります。" />
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -243,8 +243,8 @@ SimulationSpaceがBaseBoneSpaceの場合のみ有効です。
 
 ### TimeScale {#timescale}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 **物理の時間の倍率** - このノードの物理の時間だけを、ワールドや Actor の時間とは別に遅く・速くします。`0.5` で半分の速さ、`2` で倍速です。
@@ -262,7 +262,7 @@ SimulationSpaceがBaseBoneSpaceの場合のみ有効です。
 
 アニメーションだけを遅くした演出（スロー版のアニメーションや、シーケンスの `RateScale`）では、KawaiiPhysics は実時間で揺れるため、揺れだけが速く見えます。`TimeScale` をアニメーションの速さに合わせると、揺れも同じ速さになります。
 
-<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="2体とも走りアニメーションを0.25倍速で再生し、TimeScale 0.25のツインテールはアニメーションと同じゆっくりした速さで揺れ、1のツインテールは実時間の速さで細かく揺れる録画" caption="開発版サンプル展示2.12の実機録画。2体とも走りアニメーションを0.25倍速（RateScale 0.25の A_KPS_Run_RateScale_0_25）で再生しています。左のTimeScale 0.25は揺れもアニメーションと同じ速さになり、右の1（既定値）はツインテールだけが実時間の速さで揺れます。" />
+<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="2体とも走りアニメーションを0.25倍速で再生し、TimeScale 0.25のツインテールはアニメーションと同じゆっくりした速さで揺れ、1のツインテールは実時間の速さで細かく揺れる録画" caption="公式サンプル展示2.12の実機録画。2体とも走りアニメーションを0.25倍速（RateScale 0.25の A_KPS_Run_RateScale_0_25）で再生しています。左のTimeScale 0.25は揺れもアニメーションと同じ速さになり、右の1（既定値）はツインテールだけが実時間の速さで揺れます。" />
 
 Actor の `CustomTimeDilation` で合わせる方法もありますが、AnimBP の再生も一緒に遅くなるため、既に遅くしたアニメーションがさらに遅くなります。
 
@@ -326,7 +326,7 @@ Actor の `CustomTimeDilation` で合わせる方法もありますが、AnimBP 
 | 型 | float |
 | デフォルト | 10.0 |
 
-:::note 判定に使う移動量（v1.22予定）
+:::note 判定に使う移動量（v1.22.0以降）
 2つのしきい値は、直前のフレームからの Component の移動量・回転量と比べます。物理のステップが走らないフレームがあっても（`TimeScale` が小さいときや、フレームレートが `TargetFramerate` より高いとき）、その間に溜まった移動量では判定しません。
 
 v1.21 の固定サブステップでは、溜まった移動量と比べていたため、ふつうの旋回でもテレポートと判定されることがありました。
@@ -409,7 +409,7 @@ v1.21 の固定サブステップでは、溜まった移動量と比べてい�
 | デフォルト | 0.0 |
 | 範囲 | 0.0 以上 |
 
-<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="同じ動きで左右に振られる3本の鎖のうち、DummyBoneLength 0の鎖は一番下のリンクが真下を向いたまま、5の鎖は一番下のリンクが大きく振れ、50の鎖はゆったり付いていく録画" caption="開発版サンプル展示1.2の実機録画。3本の鎖を同じ動きで左右に往復させ、DummyBoneLengthだけを変えています。一番下のリンクを見てください。左の0では真下を向いたまま、中央の5では大きく振れ、右の50ではゆったり付いていきます。鎖本体の動きは3本とも同じです。" />
+<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="同じ動きで左右に振られる3本の鎖のうち、DummyBoneLength 0の鎖は一番下のリンクが真下を向いたまま、5の鎖は一番下のリンクが大きく振れ、50の鎖はゆったり付いていく録画" caption="公式サンプル展示1.2の実機録画。3本の鎖を同じ動きで左右に往復させ、DummyBoneLengthだけを変えています。一番下のリンクを見てください。左の0では真下を向いたまま、中央の5では大きく振れ、右の50ではゆったり付いていきます。鎖本体の動きは3本とも同じです。" />
 
 ### BoneForwardAxis
 

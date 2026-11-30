@@ -48,4 +48,4 @@ Radius = 3.0f;  // Display name: Collision Radius
 
 The v1.21.0 **KawaiiPhysicsLimitsDataAsset** stores collision settings for spheres, capsules, boxes, and planes, along with the Skeleton used for editing. It does not store node settings such as Damping, Stiffness, or Gravity.
 
-Use a [dedicated Data Asset](/docs/features/data-assets#boneconstraintsdataasset) for BoneConstraint, the [preset planned for v1.22](/docs/features/settings-presets) for node settings, and [External Force Presets](/docs/features/external-force-presets) for external forces.
+Use a [dedicated Data Asset](/docs/features/data-assets#boneconstraintsdataasset) for BoneConstraint, a [settings preset](/docs/features/settings-presets) for node settings, and [External Force Presets](/docs/features/external-force-presets) for external forces.

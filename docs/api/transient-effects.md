@@ -6,8 +6,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsLibrary — 一時効果・風
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 一時設定倍率、突風、風パラメータ、Shared PublisherをBlueprint・C++から制御します。演出の設定は[Settings Multiplier](/docs/features/settings-multipliers)と[Procedural Wind](/docs/features/procedural-wind)を参照してください。
@@ -56,7 +56,7 @@ AnimGraphのBlueprintThreadSafe文脈でComponentを収集する場合は呼び�
 
 `RiseTime + DecayTime` が `Duration` を超える場合は、合計が `Duration` に収まるように両方を同じ比率で短くし、維持時間は0になります。Durationには正の有限値を指定してください。0以下や有限でない値では突風を開始しません。このときノード単位のAPIは `NotValid`、Component APIは0、共有の突風はfalseを返し、ハンドルは未設定のままです。
 
-突風の `Duration` と、汎用一時外力の `LifetimeSeconds` は、ノードの物理の時間で進みます。ノードの [TimeScale](/docs/parameters/physics#timescale) が0.5なら、実時間では2倍の長さになります。ただし、突風の継承元の風がPublisherの風を使っている間は、突風もその風の時計で進み、ノードの `TimeScale` には従いません。
+突風の `Duration` と、汎用一時外力の `LifetimeSeconds` は、ノードの物理の時間で進みます。ノードの [TimeScale](/docs/parameters/physics#timescale) が0.5なら、実時間では2倍の長さになります。ただし、突風の継承元の風がPublisherの風を使っている間は、突風もその風の時計で進み、ノードの `TimeScale` には従いません。Publisherの風が無効になるか、継承元の時計が巻き戻ると、以後の突風は自分の時計（ノードの物理の時間）で進んで終わります。
 
 `bRealTimeEnvelope` の既定値はtrueで、ProceduralWind の `TimeScale`（風の時間の倍率）を無視して進行します。ノードの `TimeScale` には従います。falseでは継承した風のTime Scaleの影響も受けます。どちらもアニメーション評価に依存するため、URO／LODで評価が止まると実時間としての期間が延びます。
 
@@ -91,7 +91,7 @@ DataAsset未指定または `Presets` が空の場合は、組み込みタグ `K
 
 `GetProceduralWindParameters` は未反映の同フレーム要求も合成して返し、すべてのoverrideがtrueです。その戻り値を編集してSetへ渡す方法と、変更項目だけを有効にした新しい構造体を渡す方法を使い分けます。[Wind Scope](/docs/features/wind-scope)では波形とプリセットを比較できます。
 
-[v1.22予定の機能一覧](/docs/preview) · [正式版の外部力プリセット](/docs/features/external-force-presets)
+[v1.22の新機能一覧](/docs/preview) · [外部力プリセット](/docs/features/external-force-presets)
 
 ## ランタイム制御 {#publisher-runtime-control}
 
@@ -103,7 +103,7 @@ Kawaii Physics Shared Publisherはv1.22では実験的な機能です。次の�
 
 関連APIは[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)、確認用の情報取得は[GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics)も参照してください。
 
-[v1.22予定の機能一覧](/docs/preview)
+[v1.22の新機能一覧](/docs/preview)
 
 Publisherは風の13パラメータと突風状態も共有します。共有される値の更新には `SetProceduralWindParametersOnSharedPublisher` を使い、共有の突風開始・停止には `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` を使います。これらは各ノードに一時外力を追加するハンドルAPIとは別です。共有の突風は8件まで重なって足し合わされ、超えると最も古い突風から破棄されます。停止は、その時点で動いている共有の突風すべてに効きます。詳しい対象と保持期間は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を参照してください。
 

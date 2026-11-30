@@ -25,7 +25,7 @@ import DocFigure from '@site/src/components/DocFigure';
 - 仮想関数ごとに、呼ばれる単位と回数が異なります。`dt` の意味も変わり、`PreApply` では通常は実フレーム時間、`Apply` ではステップ幅です。
 - 回数はフレームの種類でも変わります。ステップ数が 0 のフレーム、WarmUp、`WorldSpace` の Teleport で何が呼ばれるかを確認してください。
 - `ApplyToVelocity` は速度へ、`Apply` は位置へ足すので、同じ力の値でも効き方が異なります。位置へ足した移動は次のステップの速度にも入ります。
-- `Initialize` は、ノードの設定にある外力ではノードの初期化のときに、一時外力と実行時に追加した外力では最初の `PreApply` の直前に呼ばれます（後者は v1.22予定）。
+- `Initialize` は、ノードの設定にある外力ではノードの初期化のときに、一時外力と実行時に追加した外力では最初の `PreApply` の直前に呼ばれます（後者は v1.22.0 以降）。
 
 <DocFigure src="/img/generated/internals-force-families-ja.svg" alt="CustomExternalForces、ExternalForces、一時外力の追加経路と保持形式、削除条件を並べた比較図" caption="左から3系統の外力を並べ、各列を上から追加経路、保持形式、削除条件の順に読みます。" maxWidth={960} />
 
@@ -80,7 +80,7 @@ Procedural Wind も外力の1つですが、規模が大きいため[専用の�
 | 関数 | 呼び出し元 | 回数 | `bIsEnabled` の判定 | 対象 |
 |---|---|---|---|---|
 | `Initialize` | `Initialize_AnyThread` | ノード初期化につき1回 | なし | `ExternalForces` |
-| `Initialize`（v1.22予定） | `SimulateModifyBones` | 初期化済みの印がない外力の `PreApply` の直前に1回 | なし | `ExternalForces`、一時外力 |
+| `Initialize`（v1.22.0 以降） | `SimulateModifyBones` | 初期化済みの印がない外力の `PreApply` の直前に1回 | なし | `ExternalForces`、一時外力 |
 | `PreApply` | `SimulateModifyBones` | `SimulateModifyBones` 1回につき1回 | なし | 3系統すべて |
 | `ApplyToVelocity` | `Simulate` | ステップごと、ボーンごと | あり | `ExternalForces`、一時外力 |
 | `Apply` | `Simulate` | ステップごと、ボーンごと | あり | 3系統すべて |
@@ -172,9 +172,9 @@ Gravity と Wind はコンストラクタで `bCanSelectForceSpace = false` に�
 
 **Basic** は `ForceDir * RandomizedForceScale` を `Force` にします。`Interval` が正のときは `Time` に実フレーム時間を足し、`Time > Interval` を満たしたフレームだけ力を出して `Time` を `Fmod` で巻き戻します。それ以外のフレームの `Force` はゼロです。
 
-**Curve** は `Time` を `dt * TimeScale` で進め、`ForceCurve` を評価します。`MaxCurveTime` が正なら `Time` をその範囲に巻き戻します。`InitMaxCurveTime` は、現在の `MaxCurveTime` と X、Y、Z カーブの最終キーの時刻の最大値で `MaxCurveTime` を更新します。事前に値を戻さないので、カーブの終端を短くしても `MaxCurveTime` は縮みません。この関数は `Initialize` の中で呼ばれ、`WITH_EDITOR` のビルドでは `PreApply` のたびにも呼ばれます。`CurveEvaluateType` が `Single` 以外のときは、フレーム時間を `SubstepCount`（最低1）で分割して評価し、平均、最大、最小を取ります。この `SubstepCount` はカーブ評価の分割数で、ノードのサブステップとは関係ありません。
+**Curve** は `Time` を `dt * TimeScale` で進め、`ForceCurve` を評価します。`MaxCurveTime` が正なら `Time` をその範囲に巻き戻します。`InitMaxCurveTime` は、`MaxCurveTime` を 0 に戻してから、X、Y、Z カーブの最終キーの時刻の最大値を入れます。前の値を引き継がないので、カーブの終端を短くすると `MaxCurveTime` も縮みます。この関数は `Initialize` の中で呼ばれ、`WITH_EDITOR` のビルドでは `PreApply` のたびにも呼ばれます。`CurveEvaluateType` が `Single` 以外のときは、フレーム時間を `SubstepCount`（最低1）で分割して評価し、平均、最大、最小を取ります。この `SubstepCount` はカーブ評価の分割数で、ノードのサブステップとは関係ありません。
 
-**Gravity** の `Force` の基準は長さ1の方向です。既定は `(0, 0, -1)` で、`bUseOverrideGravityDirection` なら `OverrideGravityDirection.GetSafeNormal()` を使います。`Initialize` で `OwnerCharacter` が取得できていれば、UE 5.3 以降の `bUseCharacterGravityDirection` は `GetGravityDirection()` で方向を上書きし、`bUseCharacterGravityScale` は `GetCharacterMovement()->GetGravityZ()` を掛けます。最後に `RandomizedForceScale` を掛けて `SimulationSpace` へ変換します。
+**Gravity** の `Force` の基準は長さ1の方向です。既定は `(0, 0, -1)` で、`bUseOverrideGravityDirection` なら `OverrideGravityDirection.GetSafeNormal()` を使います。UE 5.3 以降では、`Initialize` で `OwnerCharacter` が取得できていて `bUseCharacterGravityDirection` が真なら、`GetGravityDirection()` を使います。ただし `bUseOverrideGravityDirection` が真なら、そちらを優先します。`bUseCharacterGravityScale` は、`GetCharacterMovement()->GetGravityZ()` の符号を反転して掛けます。`GetGravityZ()` は下向きが負なので、反転すると力は下を向きます。絶対値にしないのは、重力が反転しているときの向きを保つためです。Character か CharacterMovement が無ければ、代わりに `Node.GetWorldGravityZ()` を使います。`a.AnimNode.KawaiiPhysics.Gravity.LegacyCharacterGravityScaleSign` が真なら、符号を反転しない以前の挙動に戻ります。最後に `RandomizedForceScale` を掛けて `SimulationSpace` へ変換します。
 
 **Wind** は `PreApply` で全ボーンを走査し、`Scene->GetWindParameters` の結果を `ModifyBones` のインデックスをキーにしてキャッシュします。問い合わせ位置は `Bone.PoseLocation` を `ConvertSimulationSpaceVector` で World へ変換した値です。この関数は `TransformVector` を使うので平行移動を含まず、`SimulationSpace` が `WorldSpace` なら変換しません。ノード組み込みの `GetWindVelocity` は `ConvertSimulationSpaceLocation` を使います。`CanApply` を通らないボーンの `CachedWindSpeed` は負の値のままで、`Apply` はこれをスキップします。
 
@@ -211,7 +211,7 @@ Wind のキャッシュはソースコメントに理由があります。Scene 
 - **上限があります。** `Items` が `MaxTransientExternalForces`（8）を超えると、古い順に破棄します。
 - **エディタの矢印に出ません。** `FKawaiiPhysicsEditMode::RenderExternalForces` は `ExternalForces` だけを走査します。
 
-`Initialize` は、一時外力にも、`AddExternalForce` や AnimNotify で実行中に `ExternalForces` へ追加した外力にも呼ばれます（v1.22予定）。`SimulateModifyBones` の `EnsureExternalForceInitialized` が、初期化済みの印（`IsRuntimeInitialized`）のない外力の `PreApply` の直前に1回呼び、印を付けます。`Initialize_AnyThread` も同じ印を付けるので、ノードの設定にある外力は二重に初期化されません。`AddExternalForce` と `RequestTransientExternalForce` は受け取った外力の印を `ResetRuntimeInitialized` で消すため、別のノードで使った外力も初期化し直します。Gravity の `OwnerCharacter` と Curve の `MaxCurveTime` も、この呼び出しで設定されます（`KawaiiPhysics.ExternalForce.RuntimeInit` の各テスト）。
+`Initialize` は、一時外力にも、`AddExternalForce` や AnimNotify で実行中に `ExternalForces` へ追加した外力にも呼ばれます（v1.22.0 以降）。`SimulateModifyBones` の `EnsureExternalForceInitialized` が、初期化済みの印（`IsRuntimeInitialized`）のない外力の `PreApply` の直前に1回呼び、印を付けます。`Initialize_AnyThread` も同じ印を付けるので、ノードの設定にある外力は二重に初期化されません。`AddExternalForce` と `RequestTransientExternalForce` は受け取った外力の印を `ResetRuntimeInitialized` で消すため、別のノードで使った外力も初期化し直します。Gravity の `OwnerCharacter` と Curve の `MaxCurveTime` も、この呼び出しで設定されます（`KawaiiPhysics.ExternalForce.RuntimeInit` の各テスト）。
 
 v1.21.0 で `Initialize` を呼ぶのは `Initialize_AnyThread` のループだけです。`AddExternalForce` や AnimNotify で追加した Gravity は Character の重力設定を使えず、Curve は `WITH_EDITOR` でないビルドで `Time` が巻き戻りません。
 
@@ -306,7 +306,7 @@ struct FMyExternalForce : public FKawaiiPhysics_ExternalForce
 - **`dt` は `GetStepDeltaTime()` から取ります。** `DeltaTime` を直接使わないでください。ただし `PreApply` の中では実フレーム時間になります。
 - **`Force` を `PreApply` で決めます。** `Apply` はステップごと、ボーンごとに呼ばれます。乱数や Scene の問い合わせを `Apply` に置くと、結果がステップ数に依存します。
 - **`BoneTM` は `BoneSpace` のときだけ使います。** それ以外では Identity が渡されます。
-- **`Initialize` は Worker で呼ばれる前提で書きます。** 実行時に追加した外力と一時外力では、評価の中で最初の `PreApply` の直前に呼ばれます（v1.22予定）。v1.21.0 では呼ばれないので、その版でも使う外力は、必要な準備を `PreApply` で遅延して行います。
+- **`Initialize` は Worker で呼ばれる前提で書きます。** 実行時に追加した外力と一時外力では、評価の中で最初の `PreApply` の直前に呼ばれます（v1.22.0 以降）。v1.21.0 では呼ばれないので、その版でも使う外力は、必要な準備を `PreApply` で遅延して行います。
 - **ボーンごとのキャッシュは `Bone.Index` で引きます。** ダミーボーンの `BoneRef` は空です。
 - **一時外力として使うなら UObject の強参照を null にします。** 非 null の `UPROPERTY` は `CanQueueTransientExternalForce` に拒否されます。
 

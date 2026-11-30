@@ -17,7 +17,7 @@ This page is a tuning **guide**. For the full specification of each parameter (t
 
 Gradually converges the bone's motion. **Higher = settles faster; lower = keeps swaying longer.**
 
-<DocVideo src="/video/sample/damping.mp4" poster="/video/sample/damping.jpg" alt="Characters run with Damping 0.02, 0.1 and 0.5; only the twin tails at 0.02 bounce widely to the sides" caption="Recorded from development sample exhibit 2.1. Only Damping differs in the same running motion: the twin tails bounce widely at 0.02 on the left and settle quickly at 0.5 on the right." />
+<DocVideo src="/video/sample/damping.mp4" poster="/video/sample/damping.jpg" alt="Characters run with Damping 0.02, 0.1 and 0.5; only the twin tails at 0.02 bounce widely to the sides" caption="Recorded from official sample exhibit 2.1. Only Damping differs in the same running motion: the twin tails bounce widely at 0.02 on the left and settle quickly at 0.5 on the right." />
 
 | Item | Detail |
 |------|--------|
@@ -30,7 +30,7 @@ Gradually converges the bone's motion. **Higher = settles faster; lower = keeps 
 
 The force pulling back to the original animation pose. **Higher = stiff (keeps the original shape); lower = soft (sways more).**
 
-<DocVideo src="/video/sample/stiffness.mp4" poster="/video/sample/stiffness.jpg" alt="Characters run with Stiffness 0, 0.05 and 0.3; the hair keeps its shape better at higher values" caption="Recorded from development sample exhibit 2.2. Only Stiffness differs in the same running motion: the higher the value, the better the hair keeps its original shape." />
+<DocVideo src="/video/sample/stiffness.mp4" poster="/video/sample/stiffness.jpg" alt="Characters run with Stiffness 0, 0.05 and 0.3; the hair keeps its shape better at higher values" caption="Recorded from official sample exhibit 2.2. Only Stiffness differs in the same running motion: the higher the value, the better the hair keeps its original shape." />
 
 | Item | Detail |
 |------|--------|

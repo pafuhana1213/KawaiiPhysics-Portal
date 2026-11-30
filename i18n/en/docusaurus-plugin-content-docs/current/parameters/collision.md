@@ -75,8 +75,8 @@ TArray<FCapsuleLimit> CapsuleLimits;
 
 ## FTaperedCapsuleLimit (Tapered Capsule) {#tapered-capsule}
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 `FTaperedCapsuleLimit` represents a collision shape with a different radius at each end. In addition to Simple World Collision gathering, it is supported by the node's `Collision > Tapered Capsule Collision`, Limits DataAssets, and shapes read from PhysicsAssets. Ordinary Capsules existed before v1.22; separate endpoint-radius support is the addition described here.

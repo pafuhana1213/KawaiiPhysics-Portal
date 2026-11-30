@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsLibrary — ノード属性とプリセット
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#when-to-use}
@@ -29,7 +29,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 Alphaの変更・取得、外力の追加・削除、外力属性の型別／Wildcardアクセス、C++のノード収集はv1.21にもあります。今回の追加は**ノード本体の属性アクセス**や新機能へのAPIです。ボーン分割や固定サブステップ自体も既存機能です。
 
-| 旧名（非推奨・引き続き動作） | 開発版で推奨する名前 |
+| 旧名（非推奨・引き続き動作） | v1.22.0以降で推奨する名前 |
 |---|---|
 | `SetAlphaToComponent` | `SetAlphaOnComponent` |
 | `GetAlphaFromComponent` | `GetAlphaOnComponent` |
@@ -87,7 +87,7 @@ Blueprint公開の `UKawaiiPhysicsLibrary::ApplyPresetDataAsset` はノード参
 
 適用後はModifyBonesとShared Collisionの再初期化を要求します。期間終了で元へ戻る効果ではなく、ノード設定の適用です。一時効果は[Settings Multiplier](/docs/features/settings-multipliers)、スレッド・評価文脈の条件は[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)を確認してください。
 
-[v1.22予定の機能一覧](/docs/preview) · [正式版の物理設定ガイド](/docs/features/physics-setup)
+[v1.22の新機能一覧](/docs/preview) · [物理設定ガイド](/docs/features/physics-setup)
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 

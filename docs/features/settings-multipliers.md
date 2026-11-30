@@ -7,8 +7,8 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 # Settings Multiplier
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#artist-entry}

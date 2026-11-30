@@ -10,8 +10,8 @@ import DocVideo from '@site/src/components/DocVideo';
 
 # Simple World Collision
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ## Overview {#when-to-use}
@@ -20,7 +20,7 @@ Hair or a hem can pass through a corridor wall or a chair near the character. Co
 
 Simple World Collision gathers nearby objects' Simple Collision and pushes simulated bones outside those shapes. It lets you reuse collision prepared on the level's objects when checking motion near walls and furniture.
 
-<DocVideo src="/video/sample/simple-world-collision.mp4" poster="/video/sample/simple-world-collision.jpg" alt="With Simple World Collision off a chain passes through a box; with it on the chain is pushed out around the box" caption="Recorded from development sample exhibit 3.9. Off (left): the chain passes through the box. On (right): the chain is pushed outside the box." />
+<DocVideo src="/video/sample/simple-world-collision.mp4" poster="/video/sample/simple-world-collision.jpg" alt="With Simple World Collision off a chain passes through a box; with it on the chain is pushed out around the box" caption="Recorded from official sample exhibit 3.9. Off (left): the chain passes through the box. On (right): the chain is pushed outside the box." />
 
 ## Usage {#basic-setup}
 
@@ -60,10 +60,6 @@ Landscapes and meshes with only complex collision are excluded from normal shape
 
 The downward ground trace never uses a SkeletalMesh as ground. When it hits a SkeletalMeshComponent, it ignores that component and traces again (up to 8 times). Whether `Skeletal Mesh Collision` is `None`, `Bounding Box` or `Physics Asset`, no ground is built on top of another character. With `Bounding Box` and `Physics Asset`, the SkeletalMesh is gathered separately as shapes, not as ground.
 
-:::note Fixed in the development version
-Earlier development builds ignored the `Skeletal Mesh Collision` setting in the ground trace, so even with `None` the trace hit a character below and built a ground box at a height such as the shoulder. This has been fixed as described above.
-:::
-
 To collide with nearby SkeletalMeshes, choose `Bounding Box` or `Physics Asset` for `Skeletal Mesh Collision`. Physics Asset pose data may be one frame late, and bone scale from animation is not applied to shape sizes.
 
 ## IKawaiiPhysicsGroundProvider {#ground-provider}
@@ -90,7 +86,7 @@ It is called every frame, so return floor information already cached by movement
 
 Return `bNoGround=true` when movement determines that there is no floor, such as during a jump or airborne movement. Both flags false means “not determined,” which is different. This separate ground path can also handle Landscape and complex-only floors.
 
-[v1.22 Preview Overview](/docs/preview) · [Official Release Collision Setup](/docs/features/collision-setup)
+[What's New in v1.22](/docs/preview) · [Collision Setup](/docs/features/collision-setup)
 
 ## Local, Shared, and Auto {#details-sharing-and-limitations}
 

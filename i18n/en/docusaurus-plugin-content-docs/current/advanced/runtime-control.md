@@ -74,8 +74,8 @@ For all functions, see [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library).
 
 ## Slowing Down or Speeding Up Physics Time (TimeScale) {#timescale}
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 When only the animation is slowed down, for example for a slow-motion effect, set the node's [TimeScale](/docs/parameters/physics#timescale) to the same rate and the sway matches the animation. To switch it with cinematics or gameplay, use one of the following.

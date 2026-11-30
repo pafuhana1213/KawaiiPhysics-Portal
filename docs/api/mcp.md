@@ -8,8 +8,8 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 # KawaiiPhysicsToolset
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 **KawaiiPhysicsToolset** は、ノードの設定調整やプリセットの一括適用、実行時の診断・記録をAIアシスタントに依頼するためのツールセットです。UE 5.8のUnreal MCPを介してエディタの操作を提供し、Claude CodeやCodexなどのMCP対応クライアントから文章で指示を出せます。Unreal MCPはExperimentalの機能です。

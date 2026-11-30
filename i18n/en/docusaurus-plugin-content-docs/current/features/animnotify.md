@@ -24,7 +24,7 @@ KawaiiPhysics v1.21 and earlier provide these three types of AnimNotify:
 | UAnimNotifyState_KawaiiPhysicsAddExternalForce | NotifyState | Apply force during interval |
 | UAnimNotifyState_KawaiiPhysicsSetAlpha | NotifyState | Override Alpha during interval |
 
-The three types above are available in v1.21 and earlier. Additional multiplier and gust Notifies are covered in the [planned-v1.22 section below](#settings-multiplier-notifies).
+The three types above are available in v1.21 and earlier. Additional multiplier and gust Notifies are covered in the [v1.22.0 section below](#settings-multiplier-notifies).
 
 [View Source](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
 
@@ -164,7 +164,7 @@ ConstantAlpha = 0.5f;
 
 ## GameplayTag Filtering
 
-The external-force and Alpha Notifies above support node filtering by GameplayTag. The planned-v1.22 Trigger Gust uses different tags for Nodes and Shared Publisher targets.
+The external-force and Alpha Notifies above support node filtering by GameplayTag. Trigger Gust, added in v1.22.0, uses different tags for Nodes and Shared Publisher targets.
 
 ### Setup
 
@@ -228,10 +228,10 @@ bFilterExactMatch = true; // Exact match only
 
 ---
 
-## Settings Multiplier / Trigger Gust (planned for v1.22) {#settings-multiplier-notifies}
+## Settings Multiplier / Trigger Gust (v1.22.0) {#settings-multiplier-notifies}
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ### Overview {#new-notifies-when-to-use}

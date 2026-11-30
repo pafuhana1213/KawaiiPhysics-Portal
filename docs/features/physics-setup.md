@@ -17,7 +17,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 ボーンの動きを徐々に収束させます。**大きいほど早く止まり、小さいほど長く揺れ続けます**。
 
-<DocVideo src="/video/sample/damping.mp4" poster="/video/sample/damping.jpg" alt="Damping 0.02、0.1、0.5のキャラクターが同じ動きで走り、0.02のツインテールだけが左右に大きく跳ねる録画" caption="開発版サンプル展示2.1の実機録画。同じ走りモーションでDampingだけを変えています。左の0.02は髪が大きく跳ね、右の0.5は揺れがすぐに収まります。" />
+<DocVideo src="/video/sample/damping.mp4" poster="/video/sample/damping.jpg" alt="Damping 0.02、0.1、0.5のキャラクターが同じ動きで走り、0.02のツインテールだけが左右に大きく跳ねる録画" caption="公式サンプル展示2.1の実機録画。同じ走りモーションでDampingだけを変えています。左の0.02は髪が大きく跳ね、右の0.5は揺れがすぐに収まります。" />
 
 | 項目 | 内容 |
 |------|------|
@@ -30,7 +30,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 元のアニメーションポーズに戻ろうとする力です。**大きいほど硬く（元の形を保つ）、小さいほど柔らかく（大きく揺れる）** なります。
 
-<DocVideo src="/video/sample/stiffness.mp4" poster="/video/sample/stiffness.jpg" alt="Stiffness 0、0.05、0.3のキャラクターが同じ動きで走り、値が大きいほど髪が元の形を保つ録画" caption="開発版サンプル展示2.2の実機録画。同じ走りモーションでStiffnessだけを変えています。値が大きい右の0.3ほど、髪が元の形を保ちます。" />
+<DocVideo src="/video/sample/stiffness.mp4" poster="/video/sample/stiffness.jpg" alt="Stiffness 0、0.05、0.3のキャラクターが同じ動きで走り、値が大きいほど髪が元の形を保つ録画" caption="公式サンプル展示2.2の実機録画。同じ走りモーションでStiffnessだけを変えています。値が大きい右の0.3ほど、髪が元の形を保ちます。" />
 
 | 項目 | 内容 |
 |------|------|
@@ -57,7 +57,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 キャラクター（SkeletalMeshComponent）が移動したとき、その動きをどれだけ揺れに反映するかを決めます。名前に Damping とありますが、**大きいほど揺れにくく**なります。`1` でコンポーネントに完全に追従し、`0` で移動をすべて揺れに反映します。
 
-<DocVideo src="/video/sample/world-damping-location.mp4" poster="/video/sample/world-damping-location.jpg" alt="吊り下げ位置が同じ動きで左右に往復し、WorldDampingLocation 0の鎖は吊り下げ位置より上まで振り上がり、0.8の鎖は少し遅れて傾き、1の鎖は真下に垂れたまま追従する録画" caption="開発版サンプル展示2.3の実機録画。3本とも吊り下げ位置を同じ動きで左右に往復させています。左の0は吊り下げ位置より上まで振り上がり、中央の既定値0.8は少し遅れて揺れ、右の1は真下に垂れたまま追従します。" />
+<DocVideo src="/video/sample/world-damping-location.mp4" poster="/video/sample/world-damping-location.jpg" alt="吊り下げ位置が同じ動きで左右に往復し、WorldDampingLocation 0の鎖は吊り下げ位置より上まで振り上がり、0.8の鎖は少し遅れて傾き、1の鎖は真下に垂れたまま追従する録画" caption="公式サンプル展示2.3の実機録画。3本とも吊り下げ位置を同じ動きで左右に往復させています。左の0は吊り下げ位置より上まで振り上がり、中央の既定値0.8は少し遅れて揺れ、右の1は真下に垂れたまま追従します。" />
 
 | 項目 | 内容 |
 |------|------|
@@ -69,7 +69,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 移動を軸ごとに反映したいときは `SkelCompMoveScale` を使います。コンポーネント空間の軸ごとに、移動を揺れへ反映する倍率を指定します。`0` にした軸の移動は無視されます。
 
-<DocVideo src="/video/sample/skel-comp-move-scale.mp4" poster="/video/sample/skel-comp-move-scale.jpg" alt="吊り下げ位置が左右に往復し、SkelCompMoveScaleのYが0の鎖は真下に垂れたまま、既定値の鎖は揺れ、Yが5の鎖は大きく振り上がる録画" caption="開発版サンプル展示2.10の実機録画。3本とも吊り下げ位置をY方向に往復させ、Yの倍率だけを変えています。左の(1, 0, 1)は移動を無視して真下に垂れ、中央の既定値(1, 1, 1)は揺れ、右の(1, 5, 1)は大きく振り上がります。" />
+<DocVideo src="/video/sample/skel-comp-move-scale.mp4" poster="/video/sample/skel-comp-move-scale.jpg" alt="吊り下げ位置が左右に往復し、SkelCompMoveScaleのYが0の鎖は真下に垂れたまま、既定値の鎖は揺れ、Yが5の鎖は大きく振り上がる録画" caption="公式サンプル展示2.10の実機録画。3本とも吊り下げ位置をY方向に往復させ、Yの倍率だけを変えています。左の(1, 0, 1)は移動を無視して真下に垂れ、中央の既定値(1, 1, 1)は揺れ、右の(1, 5, 1)は大きく振り上がります。" />
 
 ## 角度制限 — 曲がる範囲を決める
 
@@ -82,13 +82,13 @@ import DocVideo from '@site/src/components/DocVideo';
 
 `Cone` の `LimitAngle` は、入力ポーズからの曲がりの上限を度で指定します。`0` は制限なしです。
 
-<DocVideo src="/video/sample/limit-angle.mp4" poster="/video/sample/limit-angle.jpg" alt="吊り下げ位置が同じ動きで往復し、LimitAngle 0の鎖は横まで振り上がり、10の鎖はほぼ真下で、30の鎖は斜めまで揺れる録画" caption="開発版サンプル展示2.5の実機録画。揺れを大きくするため、3本ともWorldDampingLocationを0にして吊り下げ位置を往復させています。左の0（制限なし）は横まで振り上がり、中央の10はほぼ真下で揺れ、右の30は斜めまで揺れます。" />
+<DocVideo src="/video/sample/limit-angle.mp4" poster="/video/sample/limit-angle.jpg" alt="吊り下げ位置が同じ動きで往復し、LimitAngle 0の鎖は横まで振り上がり、10の鎖はほぼ真下で、30の鎖は斜めまで揺れる録画" caption="公式サンプル展示2.5の実機録画。揺れを大きくするため、3本ともWorldDampingLocationを0にして吊り下げ位置を往復させています。左の0（制限なし）は横まで振り上がり、中央の10はほぼ真下で揺れ、右の30は斜めまで揺れます。" />
 
-:::warning 未正式リリース
-`Per Axis` はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+`Per Axis` はv1.22.0で追加
 :::
 
-<DocVideo src="/video/sample/per-axis-limit-angle.mp4" poster="/video/sample/per-axis-limit-angle.jpg" alt="向きが回転する同じ外力で、Cone 60の鎖は前後左右に回り、ヒンジの鎖は左右にだけ揺れ、片側の鎖は右へ振れて真下で止まる録画" caption="開発版サンプル展示2.11の実機録画。土台は固定で、3本とも向きが一周する同じ外力（Curve、3秒で一周、強さ50）で押しています。左のCone 60は前後左右に回ります。中央はYをロックしてZを±60にしたヒンジで、左右にだけ揺れます。右はYをロックしてZを0〜60にしており、右へ振れたあと真下で止まります。" />
+<DocVideo src="/video/sample/per-axis-limit-angle.mp4" poster="/video/sample/per-axis-limit-angle.jpg" alt="向きが回転する同じ外力で、Cone 60の鎖は前後左右に回り、ヒンジの鎖は左右にだけ揺れ、片側の鎖は右へ振れて真下で止まる録画" caption="公式サンプル展示2.11の実機録画。土台は固定で、3本とも向きが一周する同じ外力（Curve、3秒で一周、強さ50）で押しています。左のCone 60は前後左右に回ります。中央はYをロックしてZを±60にしたヒンジで、左右にだけ揺れます。右はYをロックしてZを0〜60にしており、右へ振れたあと真下で止まります。" />
 
 `Per Axis` の設定は次の順に進めます。
 
@@ -103,16 +103,16 @@ import DocVideo from '@site/src/components/DocVideo';
 
 ワープやリスポーンでキャラクターが瞬間移動すると、その移動量がそのまま揺れに反映され、髪やスカートが大きく暴れます。1フレームの移動量が `TeleportDistanceThreshold` を超えたときは、その移動を揺れに反映しません。
 
-<DocVideo src="/video/sample/teleport-distance.mp4" poster="/video/sample/teleport-distance.jpg" alt="瞬間移動のたびにThreshold 300の鎖は大きく揺れ、50の鎖は真下に垂れたまま揺れない録画" caption="開発版サンプル展示2.7の実機録画。2本とも3秒ごとに120cm瞬間移動します。左の50はしきい値を超えた移動が物理に反映されず、真下に垂れたままです。右の既定値300は移動が反映されて大きく揺れます。" />
+<DocVideo src="/video/sample/teleport-distance.mp4" poster="/video/sample/teleport-distance.jpg" alt="瞬間移動のたびにThreshold 300の鎖は大きく揺れ、50の鎖は真下に垂れたまま揺れない録画" caption="公式サンプル展示2.7の実機録画。2本とも3秒ごとに120cm瞬間移動します。左の50はしきい値を超えた移動が物理に反映されず、真下に垂れたままです。右の既定値300は移動が反映されて大きく揺れます。" />
 
 | 項目 | 内容 |
 |------|------|
 | デフォルト | 300（cm） |
 | 小さくすると | 小さな瞬間移動も無視する。通常の速い移動まで無視しないよう、1フレームの最大移動量より大きくする |
 
-回転には `TeleportRotationThreshold`（度、既定値 10、`0` で無効）が同じ働きをします。開発版サンプルでは、展示2.8で見比べられます。
+回転には `TeleportRotationThreshold`（度、既定値 10、`0` で無効）が同じ働きをします。公式サンプルでは、展示2.8で見比べられます。
 
-:::note v1.22予定での変更
+:::note v1.22.0での変更
 判定には、直前のフレームからの移動量を使います。[TimeScale](/docs/parameters/physics#timescale) を小さくしたときや、フレームレートが `TargetFramerate` より高いときに物理のステップが走らないフレームがあっても、その間に溜まった移動量では判定しません。v1.21 の固定サブステップでは溜まった移動量と比べていたため、ふつうの旋回でもテレポートと判定されることがありました。
 :::
 

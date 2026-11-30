@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # ランタイム制御と要求キュー
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+このページは v1.22.0 で追加された機能を含みます。v1.21 との違いは [UKawaiiPhysicsLibrary](/docs/api/runtime-properties#details-changes) を参照してください。
 :::
 
 このページでは、ノードの特定方法、経路ごとの同期の有無、要求が `TransientForceStore` へ取り込まれるまでの流れ、再初期化要求、ランタイム情報の読み出しを説明します。取り込まれた一時外力が `Simulate` の中でどう適用されるかは[外力](/docs/internals/external-forces)を、設定倍率の駆動モデルは[アニメーション連携](/docs/internals/animation-control)を参照してください。

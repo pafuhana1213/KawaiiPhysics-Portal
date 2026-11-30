@@ -6,10 +6,10 @@ description: "KawaiiPhysics公式サンプルプロジェクト（KawaiiPhysicsS
 
 # 公式サンプルを動かす
 
-公式サンプルで髪や服の物理挙動を試せます。初めて動かす場合は安定版v1.21.0を選んでください。未リリース機能を試す場合は開発版の `master` を選びます。
+公式サンプルで髪や服の物理挙動を試せます。初めて動かす場合は最新版のv1.22.0を選んでください。UE 5.3〜5.7で試す場合は、v1.21.0のサンプルを使います。
 
-:::warning
-**v1.22は未リリースです。** `master` は開発中の内容を含み、安定リリースではありません。動作確認には公開済みの [v1.21.0](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0) を使ってください。
+:::note
+v1.22.0のサンプルは **UE 5.8** で作られています。プラグイン本体はUE 5.3〜5.8に対応しますが、サンプルのアセットは5.7以前では開けません。
 :::
 
 ## サンプルの中身
@@ -21,48 +21,54 @@ KawaiiPhysics/
 ├── Config/
 ├── Content/
 │   └── KawaiiPhysicsSample/
-│       ├── L_KawaiiPhysicsSample.umap   ← サンプルレベル（デモ用マップ）
+│       ├── L_KPS_AllExamples.umap       ← 全テーマの展示を並べたレベル
+│       ├── Examples/                    ← テーマ別の展示
+│       ├── Presets/                     ← 設定プリセット
 │       ├── Model/
-│       ├── Samples/
 │       └── Other/
 ├── Plugins/
-│   └── KawaiiPhysics/                    ← プラグイン本体（C++ソース）
+│   ├── KawaiiPhysics/                    ← プラグイン本体（C++ソース）
+│   └── KawaiiPhysicsDev/                 ← 開発用プラグイン（自動テストなど。配布物には含まれない）
 └── KawaiiPhysicsSample.uproject          ← このプロジェクトファイルを開く
 ```
 
 | 項目 | 内容 |
 |------|------|
 | プロジェクトファイル | `KawaiiPhysicsSample.uproject` |
-| サンプルレベル | `Content/KawaiiPhysicsSample/L_KawaiiPhysicsSample` |
-| v1.21.0プラグインの対応UEバージョン | 5.3〜5.8（詳しくは[対応表](/docs/#supported-versions)を参照） |
+| サンプルレベル | `Content/KawaiiPhysicsSample/L_KPS_AllExamples` |
+| v1.22.0プラグインの対応UEバージョン | 5.3〜5.8（詳しくは[対応表](/docs/#supported-versions)を参照） |
 
 この表はプラグインの対応範囲です。サンプルのアセットやレベルが、別のUEバージョンで開けることを保証するものではありません。
 
 :::info
-リポジトリに含まれる `Plugins/KawaiiPhysics` は **C++ソースコード** です。そのままプロジェクトを開くにはプラグインのビルドが必要になります。ビルド環境がない場合は、後述の[ビルド環境がない人向けの手順](#method-b)でプリコンパイル版に差し替えてください。
+リポジトリに含まれる `Plugins` の中のプラグインは **C++ソースコード** です。そのままプロジェクトを開くにはプラグインのビルドが必要になります。ビルド環境がない場合は、後述の[ビルド環境がない人向けの手順](#method-b)でプリコンパイル版に差し替えてください。
 :::
 
 ## サンプルプロジェクトの入手
 
-### 安定版v1.21.0（推奨）
+### v1.22.0（推奨）
 
-公開済みのサンプルを使う場合は、タグ `20260624-v1.21.0` を指定して入手します。このバージョンの [`KawaiiPhysicsSample.uproject`](https://github.com/pafuhana1213/KawaiiPhysics/blob/20260624-v1.21.0/KawaiiPhysicsSample.uproject) はUE 5.3に設定されています。
+タグ `20261130-v1.22.0` を指定して入手します。[`KawaiiPhysicsSample.uproject`](https://github.com/pafuhana1213/KawaiiPhysics/blob/20261130-v1.22.0/KawaiiPhysicsSample.uproject) はUE 5.8に設定され、UE 5.8の `ModelContextProtocol`、`EditorToolset`、`SlateInspectorToolset` を有効にしています。
 
-- [v1.21.0のソースZIPをダウンロード](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20260624-v1.21.0.zip)
+- [v1.22.0のソースZIPをダウンロード](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20261130-v1.22.0.zip)
 - またはGitでタグを指定してクローンします。
 
 ```bash
-git clone --branch 20260624-v1.21.0 --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
+git clone --branch 20261130-v1.22.0 --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
 ```
 
-プラグイン自体はUE 5.3〜5.8に対応します。C++ソースからビルドする場合は、使用するUEバージョンのビルド環境を用意してください。ビルド環境がない場合は、[GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0)から使用するUEバージョン向けのプリコンパイル版を選びます。
+C++ソースからビルドする場合は、UE 5.8のビルド環境を用意してください。ビルド環境がない場合は、[方法B](#method-b)でプリコンパイル版を使います。
 
-### 開発版 `master`（開発中の機能を試す場合）
+### v1.21.0（UE 5.3〜5.7で試す場合）
 
-`master` はUE 5.8に設定され、`KawaiiPhysicsSample.uproject` で `ModelContextProtocol`、`EditorToolset`、`SlateInspectorToolset` が有効です。開発版は [方法A](#method-a) でソースからビルドしてください。方法Bの公開済みプリコンパイル版は、`master` の開発中コンテンツと互換性がない可能性があります。プラグインの対応UE一覧だけでサンプルが起動すると判断しないでください。
+タグ `20260624-v1.21.0` のサンプルは、UE 5.3に設定されています。展示の構成はv1.22.0と異なります。
 
-- [`master` のZIPをダウンロード](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/heads/master.zip)
-- またはGitで `master` を指定してクローンします。
+- [v1.21.0のソースZIPをダウンロード](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20260624-v1.21.0.zip)
+- [v1.21.0のリリース](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0)（UEバージョンごとのプリコンパイル版）
+
+### 開発版 `master`
+
+`master` は次のバージョンに向けた開発中の内容を含むことがあります。試す場合は [方法A](#method-a) でソースからビルドしてください。公開済みのプリコンパイル版は、`master` の開発中コンテンツと互換性がない可能性があります。
 
 ```bash
 git clone --branch master --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
@@ -97,18 +103,31 @@ Visual Studio など、UEのC++をビルドできる環境がある場合は、�
 
 ## 方法B: ビルド環境がない人（Release/Fabのプリコンパイル版を使う） {#method-b}
 
-以下は安定版v1.21.0のサンプル向けの手順です。C++のビルド環境がない場合は、**プリコンパイル済み（ビルド済み）のプラグイン** を使ってサンプルを開きます。GitHub Release版とFab版のどちらかを選べます。
+以下はv1.22.0のサンプル向けの手順です。C++のビルド環境がない場合は、**プリコンパイル済み（ビルド済み）のプラグイン** を使ってサンプルを開きます。GitHub Release版とFab版のどちらかを選べます。
 
 :::warning
-プリコンパイル版は **UEのバージョンごとに別物** です。必ずお使いのUEバージョンと一致するものを使ってください。
+プリコンパイル版は **UEのバージョンごとに別物** です。v1.22.0のサンプルではUE 5.8用を使ってください。
+:::
+
+:::note 開発用プラグインを外す
+v1.22.0のサンプルは、開発用のC++プラグイン `KawaiiPhysicsDev` を有効にしています。配布しているプリコンパイル版には含まれないので、どちらの方法でも、先に次の2つを行ってください。v1.21.0のサンプルでは不要です。
+
+1. サンプルプロジェクトの `Plugins/KawaiiPhysicsDev` フォルダを **丸ごと削除**
+2. `KawaiiPhysicsSample.uproject` をテキストエディタで開き、`Plugins` から次の項目を削除
+
+```json
+{
+	"Name": "KawaiiPhysicsDev",
+	"Enabled": true
+},
+```
 :::
 
 ### 方法B-1: GitHub Releaseのプリコンパイル版に差し替える
 
-GitHub Releaseには、UEバージョンごとのビルド済みプラグインが配布されています。安定版サンプルのプラグインを、対応するビルドへ差し替えます。
+GitHub Releaseで配布しているUEバージョンごとのビルド済みプラグインへ、サンプルのプラグインを差し替えます。リリースの **Assets** に使用するUEバージョンのzipがまだない場合は、公開されるまでお待ちいただくか、[方法A](#method-a)を使ってください。
 
-1. [v1.21.0リリース](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0) から、使用するUEバージョンに対応したzipをダウンロード
-   （例: UE5.6なら [`KawaiiPhysics_5.6_1.21.0.zip`](https://github.com/pafuhana1213/KawaiiPhysics/releases/download/20260624-v1.21.0/KawaiiPhysics_5.6_1.21.0.zip)）
+1. [v1.22.0リリース](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20261130-v1.22.0) の **Assets** から、UE 5.8用のzip（`KawaiiPhysics_5.8_1.22.0.zip`）をダウンロード
 2. zipを展開すると、`Binaries` フォルダを含む `KawaiiPhysics` フォルダが得られます
 3. 入手したサンプルプロジェクトの `Plugins/KawaiiPhysics` フォルダを **丸ごと削除**
 4. 代わりに、展開したプリコンパイル版の `KawaiiPhysics` フォルダを `Plugins/` に配置
@@ -148,8 +167,8 @@ KawaiiPhysicsSample/
 
 | バージョン | 開くレベル |
 |---|---|
-| 開発版 `master` | `L_KPS_AllExamples`（プロジェクトを開くと最初に読み込まれます） |
-| 安定版 v1.21.0 | `L_KawaiiPhysicsSample` |
+| v1.22.0 / `master` | `L_KPS_AllExamples`（プロジェクトを開くと最初に読み込まれます） |
+| v1.21.0 | `L_KawaiiPhysicsSample` |
 
 1. **Content Browser** で `Content/KawaiiPhysicsSample/` を開く
 2. 上の表のレベルをダブルクリックして開く
@@ -158,7 +177,7 @@ KawaiiPhysicsSample/
 
 ![L_KPS_AllExamplesをエディタで開いた実際の画面。ツールバーのPlayボタンを赤枠で示している](/img/editor/sample-level-play-ja.webp)
 
-*開発版 `master` の `L_KPS_AllExamples` をUE 5.8で開いた画面。赤枠が **Play** ボタンです。安定版のサンプルは展示の構成が異なります。*
+*`L_KPS_AllExamples` をUE 5.8で開いた画面。赤枠が **Play** ボタンです。v1.21.0のサンプルは展示の構成が異なります。*
 
 :::tip
 キャラクターを移動・回転させると、慣性で揺れものが大きく動きます。Animation Blueprintを開いてKawaiiPhysicsノードのパラメータを変更し、挙動の違いを試してみてください。
@@ -172,7 +191,7 @@ KawaiiPhysicsSample/
 
 ### 「このプロジェクトはリビルドが必要です」と出てエディタが起動しない
 
-`Plugins/KawaiiPhysics` がソースコードのまま（ビルド未実施）の状態です。
+`Plugins/KawaiiPhysics` または `Plugins/KawaiiPhysicsDev` がソースコードのまま（ビルド未実施）の状態です。
 
 - ビルド環境がある → [方法A](#method-a) でリビルドを許可する
 - ビルド環境がない → [方法B](#method-b) でプリコンパイル版に差し替える
@@ -187,4 +206,4 @@ KawaiiPhysicsSample/
 - [クイックスタート](/docs/getting-started/quick-start) - 最初のセットアップ
 - [基本概念](/docs/getting-started/basic-concepts) - 仕組みを理解する
 
-開発版のテーマ別展示は[Feature Samples](/docs/getting-started/feature-samples)を参照してください。
+テーマ別の展示は[Feature Samples](/docs/getting-started/feature-samples)を参照してください。

@@ -6,10 +6,10 @@ description: "How to run the official KawaiiPhysics sample project (KawaiiPhysic
 
 # Running the Official Sample
 
-Use the official sample to try out hair and clothing physics. For your first run, choose the stable v1.21.0 release. To try unreleased features, choose the development version, `master`.
+Use the official sample to try out hair and clothing physics. For your first run, choose the latest v1.22.0 release. To try it in UE 5.3–5.7, use the v1.21.0 sample.
 
-:::warning
-**v1.22 has not been released.** `master` contains work in progress and is not a stable release. For testing, use the released [v1.21.0](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0).
+:::note
+The v1.22.0 sample was made in **UE 5.8**. The plugin itself supports UE 5.3–5.8, but the sample's assets do not open in 5.7 or earlier.
 :::
 
 ## What the Sample Contains
@@ -21,20 +21,22 @@ KawaiiPhysics/
 ├── Config/
 ├── Content/
 │   └── KawaiiPhysicsSample/
-│       ├── L_KawaiiPhysicsSample.umap   ← Sample level (demo map)
+│       ├── L_KPS_AllExamples.umap       ← Level with the exhibits of all themes
+│       ├── Examples/                    ← Exhibits by theme
+│       ├── Presets/                     ← Settings presets
 │       ├── Model/
-│       ├── Samples/
 │       └── Other/
 ├── Plugins/
-│   └── KawaiiPhysics/                    ← The plugin itself (C++ source)
+│   ├── KawaiiPhysics/                    ← The plugin itself (C++ source)
+│   └── KawaiiPhysicsDev/                 ← Development plugin (automated tests etc.; not shipped)
 └── KawaiiPhysicsSample.uproject          ← Open this project file
 ```
 
 | Item | Details |
 |------|---------|
 | Project file | `KawaiiPhysicsSample.uproject` |
-| Sample level | `Content/KawaiiPhysicsSample/L_KawaiiPhysicsSample` |
-| UE versions supported by the v1.21.0 plugin | 5.3–5.8 (see the [compatibility table](/docs/#supported-versions) for details) |
+| Sample level | `Content/KawaiiPhysicsSample/L_KPS_AllExamples` |
+| UE versions supported by the v1.22.0 plugin | 5.3–5.8 (see the [compatibility table](/docs/#supported-versions) for details) |
 
 The UE versions in this table describe the plugin's supported range. They do not guarantee that the sample's assets and levels will open in a different UE version.
 
@@ -44,25 +46,29 @@ The `Plugins/KawaiiPhysics` folder included in the repository is **C++ source co
 
 ## Getting the Sample Project
 
-### Stable Release v1.21.0 (Recommended)
+### v1.22.0 (Recommended)
 
-To use the released sample, pin your download to tag `20260624-v1.21.0`. The [`KawaiiPhysicsSample.uproject`](https://github.com/pafuhana1213/KawaiiPhysics/blob/20260624-v1.21.0/KawaiiPhysicsSample.uproject) in this version is configured for UE 5.3.
+Pin your download to tag `20261130-v1.22.0`. The [`KawaiiPhysicsSample.uproject`](https://github.com/pafuhana1213/KawaiiPhysics/blob/20261130-v1.22.0/KawaiiPhysicsSample.uproject) is configured for UE 5.8 and enables UE 5.8's `ModelContextProtocol`, `EditorToolset`, and `SlateInspectorToolset`.
 
-- [Download the v1.21.0 source ZIP](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20260624-v1.21.0.zip)
+- [Download the v1.22.0 source ZIP](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20261130-v1.22.0.zip)
 - Or clone the tagged version with Git:
 
 ```bash
-git clone --branch 20260624-v1.21.0 --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
+git clone --branch 20261130-v1.22.0 --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
 ```
 
-The plugin itself supports UE 5.3–5.8. If building from C++ source, prepare an environment for the UE version you will use. If you do not have a build environment, choose the precompiled build for your UE version from [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0).
+If building from C++ source, prepare a UE 5.8 build environment. If you do not have one, use a precompiled build as described in [Method B](#method-b).
 
-### Development Version `master` (To Try In-Development Features)
+### v1.21.0 (For UE 5.3–5.7)
 
-`master` is configured for UE 5.8. `ModelContextProtocol`, `EditorToolset`, and `SlateInspectorToolset` are enabled in `KawaiiPhysicsSample.uproject`. To use the development version, build the source using [Method A](#method-a). The released precompiled builds in Method B may not be compatible with the development content in `master`. Do not infer whether this sample will launch from the plugin's supported-version table alone.
+The sample at tag `20260624-v1.21.0` is configured for UE 5.3. Its exhibit layout differs from v1.22.0.
 
-- [Download the `master` ZIP](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/heads/master.zip)
-- Or clone `master` with Git:
+- [Download the v1.21.0 source ZIP](https://github.com/pafuhana1213/KawaiiPhysics/archive/refs/tags/20260624-v1.21.0.zip)
+- [v1.21.0 release](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0) (precompiled builds for each UE version)
+
+### Development Version `master`
+
+`master` may contain work in progress for the next version. To try it, build from source using [Method A](#method-a). The released precompiled builds may not be compatible with the development content in `master`.
 
 ```bash
 git clone --branch master --depth 1 https://github.com/pafuhana1213/KawaiiPhysics.git
@@ -97,18 +103,31 @@ Continue to [Open and play the sample level](#play-sample).
 
 ## Method B: Users without a Build Environment (Use Release/Fab Precompiled Binaries) {#method-b}
 
-The steps below are for the stable v1.21.0 sample project. If you do not have a C++ build environment, open the sample using a **precompiled (prebuilt) plugin**. You can choose either the GitHub Release version or the Fab version.
+The steps below are for the v1.22.0 sample project. If you do not have a C++ build environment, open the sample using a **precompiled (prebuilt) plugin**. You can choose either the GitHub Release version or the Fab version.
 
 :::warning
-Precompiled versions are **specific to each UE version**. Always use the one that matches your UE version.
+Precompiled versions are **specific to each UE version**. For the v1.22.0 sample, use the one for UE 5.8.
+:::
+
+:::note Remove the development plugin
+The v1.22.0 sample enables `KawaiiPhysicsDev`, a C++ plugin for development. The distributed precompiled builds do not include it, so do the following first with either method. This is not needed for the v1.21.0 sample.
+
+1. **Delete the entire** `Plugins/KawaiiPhysicsDev` folder in the sample project
+2. Open `KawaiiPhysicsSample.uproject` in a text editor and remove this entry from `Plugins`
+
+```json
+{
+	"Name": "KawaiiPhysicsDev",
+	"Enabled": true
+},
+```
 :::
 
 ### Method B-1: Replace with the GitHub Release Precompiled Build
 
-GitHub Releases provide prebuilt plugins for each UE version. Replace the plugin in the stable sample with the matching build.
+Replace the plugin in the sample with the prebuilt plugin for your UE version from GitHub Releases. If the release's **Assets** do not have a zip for your UE version yet, wait until it is published or use [Method A](#method-a).
 
-1. From the [v1.21.0 release](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20260624-v1.21.0), download the zip for your UE version
-   (e.g. [`KawaiiPhysics_5.6_1.21.0.zip`](https://github.com/pafuhana1213/KawaiiPhysics/releases/download/20260624-v1.21.0/KawaiiPhysics_5.6_1.21.0.zip) for UE5.6)
+1. From **Assets** of the [v1.22.0 release](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20261130-v1.22.0), download the zip for UE 5.8 (`KawaiiPhysics_5.8_1.22.0.zip`)
 2. Extracting the zip gives you a `KawaiiPhysics` folder that includes a `Binaries` folder
 3. **Delete the entire** `Plugins/KawaiiPhysics` folder in the sample project you obtained
 4. Place the extracted precompiled `KawaiiPhysics` folder into `Plugins/` instead
@@ -148,8 +167,8 @@ Once the project launches, check out the demo. The level to open depends on the 
 
 | Version | Level to open |
 |---|---|
-| Development `master` | `L_KPS_AllExamples` (loaded first when the project opens) |
-| Stable v1.21.0 | `L_KawaiiPhysicsSample` |
+| v1.22.0 / `master` | `L_KPS_AllExamples` (loaded first when the project opens) |
+| v1.21.0 | `L_KawaiiPhysicsSample` |
 
 1. Open `Content/KawaiiPhysicsSample/` in the **Content Browser**
 2. Double-click the level from the table above
@@ -158,7 +177,7 @@ Once the project launches, check out the demo. The level to open depends on the 
 
 ![L_KPS_AllExamples open in the editor, with the toolbar Play button outlined in red](/img/editor/sample-level-play-en.webp)
 
-*`L_KPS_AllExamples` from the development `master` opened in UE 5.8. The red outline marks the **Play** button. The stable sample has a different exhibit layout.*
+*`L_KPS_AllExamples` opened in UE 5.8. The red outline marks the **Play** button. The v1.21.0 sample has a different exhibit layout.*
 
 :::tip
 Moving and rotating the character makes the swaying parts move more dramatically due to inertia. Open the Animation Blueprint, change the parameters on the KawaiiPhysics node, and compare how the behavior differs.
@@ -172,7 +191,7 @@ The plugin's supported UE versions alone do not tell you whether the sample will
 
 ### "This project needs to be rebuilt" appears and the editor will not launch
 
-`Plugins/KawaiiPhysics` is still in source form (not yet built).
+`Plugins/KawaiiPhysics` or `Plugins/KawaiiPhysicsDev` is still in source form (not yet built).
 
 - If you have a build environment → allow the rebuild in [Method A](#method-a)
 - If you do not have a build environment → replace it with a precompiled build in [Method B](#method-b)
@@ -187,4 +206,4 @@ If the plugin exists both in the engine (Fab version) and in the project (`Plugi
 - [Quick Start](/docs/getting-started/quick-start) - Your first setup
 - [Basic Concepts](/docs/getting-started/basic-concepts) - Understand how it works
 
-See [Feature Samples](/docs/getting-started/feature-samples) for the development version’s themed exhibits.
+See [Feature Samples](/docs/getting-started/feature-samples) for the themed exhibits.
