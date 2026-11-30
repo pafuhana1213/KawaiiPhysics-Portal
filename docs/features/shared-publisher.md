@@ -99,7 +99,9 @@ PublisherのDetailsにあるプレビュー状態（`Preview Status`）の「Sim
 
 ### 風の共有 {#details-wind-sharing}
 
-Publisherの `Shared Wind` は、風方向から `Random Force Period` までの13項目に加えて、風の位相クロックと実行中の突風 `ActiveGust` を配信します。消費側のPhase Offset・Seed・Time Scale・Enabled・ボーンフィルタ・空間設定は、その消費側の値を保持します。共有パラメータを消費側だけで変更しても共有中はPublisher値が使われます。
+Publisherの `Shared Wind` は、風方向から `Random Force Period` までの13項目に加えて、風の位相クロックと実行中の突風（最大8件）を配信します。消費側のPhase Offset・Seed・Enabled・ボーンフィルタ・空間設定は、その消費側の値を使います。共有パラメータを消費側だけで変更しても共有中はPublisher値が使われます。
+
+共有中の風の時計は、Publisherの `Shared Wind` の `Time Scale` で進みます。消費側のProcedural Windの `Time Scale` は共有中は使われず、Publisherがなくローカルで動く間だけ効きます。Publisherの `Enabled`、または `Shared Wind` の `Enabled` が無効な間は、消費側の風は0になり、風の時計も止まります。
 
 共有中の風の位相は、Publisherと揃えるためワールドのゲーム時刻で進みます。消費側ノードの [TimeScale](/docs/parameters/physics#timescale)（v1.22予定）を変えても、風の位相の進み方は変わりません。風の力を骨へ加える処理は、ほかの外力と同じくノードの物理の時間で進みます。
 

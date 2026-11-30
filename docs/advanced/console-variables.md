@@ -8,7 +8,7 @@ title: "コンソールコマンド / 変数"
 KawaiiPhysics が提供するコンソール変数（CVar）と、デバッグに役立つ統計コマンドの一覧です。すべて `a.AnimNode.KawaiiPhysics.` プレフィックスを持ち、ランタイムの挙動調整やデバッグ表示の切り替えに使用します。
 
 :::note
-KawaiiPhysics には独自の「コンソールコマンド」（関数を実行するタイプ）はありません。すべてコンソール**変数**（値を読み書きするタイプ）です。統計表示には UE 標準の `stat` コマンドを利用します。
+このページで扱うのは、すべてコンソール**変数**（値を読み書きするタイプ）です。関数を実行するタイプの「コンソールコマンド」は、v1.22予定の `p.KawaiiPhysics.DumpNodes`（実行中のノードの主な設定をログへ出力。Shipping ビルドでは使えません）だけです。統計表示には UE 標準の `stat` コマンドを利用します。
 :::
 
 ## 使い方
@@ -46,7 +46,7 @@ YourGame.exe -ExecCmds="a.AnimNode.KawaiiPhysics.Debug 1"
 |------|----|----------|------|
 | `a.AnimNode.KawaiiPhysics.Enable` | bool | `true` | KawaiiPhysics の有効 / 無効を切り替える。`0` で全 KawaiiPhysics ノードのシミュレーションを停止 |
 | `a.AnimNode.KawaiiPhysics.Debug` | bool | `false` | ボーンチェーンや外力などのビジュアルデバッグ描画を有効化 |
-| `a.AnimNode.KawaiiPhysics.DebugDrawThickness` | float | `1.0` | デバッグ描画の線の太さを上書きする。`0` 以下にすると各描画呼び出し側の太さを使用 |
+| `a.AnimNode.KawaiiPhysics.DebugDrawThickness` | float | `1.0` | デバッグ描画の線の太さ。`0` 以下にすると最も細い線で描画する |
 
 ```bash
 # シミュレーションを一時停止して元アニメーションと比較する
@@ -76,6 +76,7 @@ a.AnimNode.KawaiiPhysics.DebugDrawThickness 2.0
 | `a.AnimNode.KawaiiPhysics.SharedCollision.ReadMaxAge` | int32 | `10` | `ReadMerged` での鮮度判定フレーム数。これより古い公開データは読み取り対象外。URO / LOD によるスキップを見込んだ値にする |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupMaxAge` | int32 | `60` | Tick でのスロット除去猶予フレーム数。未使用スロットを物理削除するまでの猶予 |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThreshold` | int32 | `60` | Target 初期化のリトライが続いたときに警告ログを出すまでの回数 |
+| `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThrottleInterval` | int32 | `60` | 上の回数に達した後の、初期化のリトライ間隔（フレーム）。誤設定のタグで毎フレーム再試行しないように間引く |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupInterval` | float | `1.0` | クリーンアップ処理を走らせる間隔（秒） |
 
 :::tip

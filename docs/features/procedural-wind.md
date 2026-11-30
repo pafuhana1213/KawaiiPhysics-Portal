@@ -109,7 +109,9 @@ Shared Publisherはv1.22では実験的な機能です。次の版で設定や�
 
 - `Shared` はPublisherの風パラメータを使います。Publisherがない間はローカルの時間積算で動き続けます。
 - `Auto` はPublisherがあればShared、なければLocalとして動きます。
-- 共有中でも位相オフセット、Seed、Time Scale、有効状態、ボーンフィルタ、空間は各ノード側の設定です。
+- 共有中でも位相オフセット、Seed、有効状態、ボーンフィルタ、空間は各ノード側の設定です。
+- 共有中の風の時計はPublisherの `Time Scale` で進みます。ノード側のProcedural Windの `Time Scale` は、ローカルで動く間だけ効きます。
+- PublisherまたはPublisherの `Shared Wind` の `Enabled` が無効な間は、共有している風は0になります。
 
 `Seed` はRandomと風向きノイズに共通です。同じ値は揺らぎの再現に使えますが、PIE中のライブ変更は次回再生から反映されます。シミュレーション全体の結果がすべての環境で一致することを保証する設定ではありません。
 

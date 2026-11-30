@@ -95,7 +95,7 @@ Library の大半の関数は `KawaiiPhysics.CallAnimNodeFunction<FAnimNode_Kawa
 | 直接 | ノードの UPROPERTY | なし（呼び出し側の契約） | 読み手が次に参照したとき |
 | 再初期化要求 | `bModifyBonesNeedsReinit`、`bSharedCollisionNeedsReinit` | なし（`bool` の書き込み） | 次の `EvaluateSkeletalControl_AnyThread` |
 | 要求キュー | `FKawaiiPhysicsTransientForceQueue` の Pending 配列 | `Queue->Mutex` | 受付の後、取り込み関数の `Swap` に到達した評価 |
-| 外力ごとの Pending | `FKawaiiProceduralWindRuntimeState` の `PendingParams`、`PendingGust`、`PendingGustStop` | `RuntimeState->Mutex` | 次の `PreApply` |
+| 外力ごとの Pending | `FKawaiiProceduralWindRuntimeState` の `PendingParams`、`PendingGusts` | `RuntimeState->Mutex` | 次の `PreApply` |
 | Entry の Pending | `FKawaiiPhysicsSharedPublisherEntry` の `PendingGusts` など | `GustMutex` | Publisher の次の更新 |
 
 要求キューの経路でも、ノード参照の解決はキューの外で行います。ラムダの中で触るのは `Request...` 関数だけで、配列へのアクセスは Mutex の内側に閉じています。`SetProceduralWindParameters` は `ExternalForces` のインデックス確認と要素の取得をロックの外で行い、値の受け渡しだけが `RuntimeState->Mutex` で保護されます。
@@ -112,7 +112,7 @@ Library の大半の関数は `KawaiiPhysics.CallAnimNodeFunction<FAnimNode_Kawa
 
 `TransientForceStore` は UPROPERTY ではありません。GC の追跡対象にならないため、キューへ入れる外力は `KawaiiPhysics::CanQueueTransientExternalForce` で検査します。条件は、`FInstancedStruct` が有効、`FKawaiiPhysics_ExternalForce` の派生、live な UObject 参照を含まないことです。参照の検出（`StructMemoryHasLiveObjectReference`）は構造体、`FInstancedStruct` の中身、配列、Set、Map を再帰的に見ます。Soft / Weak / Lazy 参照は対象外で、`TScriptInterface` は対象です。`RequestTransientExternalForce` 自体は検査を行わないため、C++ から直接呼ぶ場合は参照の生存を呼び出し側が保証します。
 
-一時外力には `Initialize(Context)` が呼ばれません。呼ばれるのは `Initialize_AnyThread` が走査する `ExternalForces` の要素だけで、取り込み処理にはこの呼び出しがありません。ヘッダのコメントのとおり、`Initialize` に依存する汎用の外力は動作が制限されます。ProceduralWind は `RuntimeState` を `PreApply` で遅延作成するため、この制限を受けません。
+一時外力の `Initialize(Context)` は、取り込みのときではなく、`SimulateModifyBones` の中で最初の `PreApply` の直前に1回呼ばれます。`RequestTransientExternalForce` は受付のときに `ResetRuntimeInitialized` で初期化済みの印を消すので、別のノードで使った外力を渡しても初期化し直します。WorldSpace の Teleport などで `SimulateModifyBones` が外力の処理まで進まない評価では、`Initialize` は次に `PreApply` が走る評価まで遅れます。
 
 ### ノードのコピー
 
@@ -127,16 +127,18 @@ Store のコピーコンストラクタは既定コンストラクタへ委譲�
 
 一時外力の取り込みは次の順で進みます。
 
-1. `Items` の `RemainingLifetime` から `InFrameDeltaTime` を引き、0 以下の項目を削除します。
+1. `Items` の `RemainingLifetime` から `InFrameDeltaTime` を引き、0 以下の項目を削除します。一時突風の項目は、まだ評価されていない間と、中の突風が吹いている間は減らしません。
 2. ロックの中で3本の配列を `Swap` します。
 3. `ConsumingForces` を `Items` へ移します。このとき `bIsOneShot` を `false` に戻し、寿命は Store 側で管理します。
 4. `ConsumingGusts` を `BuildTransientGustForce` で `FKawaiiPhysics_ExternalForce_ProceduralWind` の項目へ展開します。
 5. `ConsumingStops` を処理します。同じ評価で積まれた開始要求にも停止が届きます。
 6. `MaxTransientExternalForces` を超えた分を先頭から削除し、`Consuming...` を `Reset` します。
 
-要求段階の突風はパラメータだけで、`FInstancedStruct` は Worker が作ります。`InheritForceIndex` に有効な ProceduralWind の添字があればそれを方向やフィルタの継承元にし、無ければ `bIsEnabled` が真の最初の ProceduralWind を使います。`OnComponent` 版は `TransientGustInheritAllWinds`（`-2`）を渡し、有効な ProceduralWind ごとに1項目へ展開します。有効な ProceduralWind が無ければ、継承元なしの突風を1項目作ります。項目の寿命は `(Rise + Hold + Decay) / max(TimeScale, KINDA_SMALL_NUMBER) + TransientGustLifetimeMargin` で、余裕は `0.2` 秒です。
+要求段階の突風はパラメータだけで、`FInstancedStruct` は Worker が作ります。`InheritForceIndex` に有効な ProceduralWind の添字があればそれを方向やフィルタの継承元にし、無ければ `bIsEnabled` が真の最初の ProceduralWind を使います。`OnComponent` 版は `TransientGustInheritAllWinds`（`-2`）を渡し、有効な ProceduralWind ごとに1項目へ展開します。有効な ProceduralWind が無ければ、継承元なしの突風を1項目作ります。有限でない値を含む要求は、`RequestTransientGust` がキューへ積みません。
 
-停止要求は、`BlendOutTime` が `KINDA_SMALL_NUMBER` 以下なら対象の項目を削除します。それ以外では、ProceduralWind は `RequestGustStop` を呼び、寿命を `BlendOutTime / max(TimeScale, KINDA_SMALL_NUMBER) + 0.2` へ置き換えます。コードのコメントのとおり、エンベロープが新しいフェードへ置き換わるため、残り寿命が短いときは延長します。汎用の外力はフェードせず、寿命を `min(残り寿命, BlendOutTime)` に短縮するだけです。
+突風の長さは項目の寿命でなく、中の突風の時計で決まります。継承元があれば継承元の風の時計、無ければ項目自身の時計です（[Procedural Wind](/docs/internals/procedural-wind#gust) を参照）。`PreApply` を一度通り、中の突風（`RuntimeState->Gusts`）が空になった評価で `RemainingLifetime` を `TransientGustLifetimeMargin`（`0.2` 秒）に置き、そこから物理の時間で減らして削除します。
+
+停止要求は、`BlendOutTime` が `KINDA_SMALL_NUMBER` 以下か有限でなければ対象の項目を削除します。それ以外では、ProceduralWind は `RequestGustStop` を呼び、次の `PreApply` で現在の値からのフェードに置き換わります。寿命は書き換えないので、フェードが終わると上と同じ規則で項目が消えます。開始要求と同じ評価で取り込んだ停止要求は、開始の直後に処理されるため、立ち上がりのある突風は吹きません。汎用の外力はフェードせず、寿命を `min(残り寿命, BlendOutTime)` に短縮するだけです。
 
 ## ハンドル
 
@@ -155,7 +157,7 @@ Store のコピーコンストラクタは既定コンストラクタへ委譲�
 | 配列 | 上限 | 満杯または重複のときの動作 |
 |---|---|---|
 | `PendingForces` + `PendingGusts` | 合計 8 | `DropOldestPendingTransientForceIfFull` が、追加する種類の最古を破棄する。その種類が無ければ、もう一方の最古を破棄する |
-| `PendingStops` | 8 | 同じハンドルは `BlendOutTime` を上書きする。別のハンドルなら最古を破棄する |
+| `PendingStops` | 8 | 同じハンドルは `BlendOutTime` の短い方を残す（どちらかが有限でなければ 0）。別のハンドルなら最古を破棄する |
 | `PendingSettingsMultipliers` | 8 | 最古を破棄する |
 | `PendingSettingsMultiplierPushes` | 8 | 同じハンドルは最新の要求で上書きする。別のハンドルなら最古を破棄する |
 | `PendingSettingsMultiplierStops` | 8 | 同じハンドルは `BlendOutTime` を上書きする。別のハンドルなら最古を破棄する |
@@ -232,7 +234,7 @@ Simple World の収集設定の多くが3つ目の集合に無いのは、`Updat
 | BP の再コンパイル | 失われる | 失われる | ヘッダのコメントに明記。ハンドルの値は残り、停止は何もしない |
 | Library の `ResetDynamics` | 保持 | 保持 | `ResetPhysics` を渡すため次の評価で `ModifyBones` が作り直されるが、Store には触らない |
 | `ResetDynamics(TeleportPhysics)` | 保持 | 保持 | ノードの関数は Teleport 種別を保存するだけで、この種別では `ModifyBones` を空にしない |
-| Teleport | 保持 | 取り込まれる | WorldSpace の Teleport で `Simulate` をスキップしても、取り込みと寿命の減算は実行される |
+| Teleport | 保持 | 取り込まれる | WorldSpace の Teleport で `Simulate` をスキップしても、取り込みと、汎用の外力の寿命の減算は実行される。評価前や吹いている途中の一時突風の寿命は減らない |
 | `ModifyBones` の再構築 | 保持 | 保持 | `bInitPhysicsSettings` が倒れ、次の更新で倍率も含めて計算される |
 | ルートボーンが無効で早期 return | 時間が進まない | 残る | 取り込み関数まで到達しない。Pending は上限の範囲で積まれ続ける |
 | URO / LOD で評価されないフレーム | 時間が進まない | 残る | 取り込みは評価の中だけで行う。`DeltaTime` は `UpdateInternal` で上書きされ、積算されない |
@@ -242,11 +244,11 @@ WarmUp は取り込みの後で実行されるため、同じ評価で取り込�
 
 ## 他機能との関係
 
-**Procedural Wind**: 一時突風は要求時ではなく取り込み時に `ExternalForces` を参照し、方向やフィルタをコピーします。その間に配列を変更すると、`InheritForceIndex` の指す要素も変わります。コピーするのは外力の現在のメンバで、`PendingParams` は含みません。`PendingParams` は取り込みの後に走る `SimulateModifyBones` の `PreApply` で反映されるため、同じ評価で `SetProceduralWindParameters` と突風を要求すると、突風は更新前の値を継承します。
+**Procedural Wind**: 一時突風は要求時ではなく取り込み時に `ExternalForces` を参照し、方向やフィルタをコピーします。時刻は、その後も評価ごとに継承元の風へ合わせます。その間に配列を変更すると、`InheritForceIndex` の指す要素も変わります。コピーするのは外力の現在のメンバで、`PendingParams` は含みません。`PendingParams` は取り込みの後に走る `SimulateModifyBones` の `PreApply` で反映されるため、同じ評価で `SetProceduralWindParameters` と突風を要求すると、突風は更新前の値を継承します。
 
 `SetProceduralWindParameters` 系と `ApplyProceduralWindPreset` 系が更新するのは `ExternalForces` の要素だけで、`TransientForceStore` の項目には届きません。Shared または Auto で Publisher に接続している外力では、`PendingParams` を取り込んだ後、新しい共有状態があれば `ApplySharedWindState` が共有13項目を上書きします。`PendingParams` は Publisher へ転送されません。共有中の値を変えるには `SetProceduralWindParametersOnSharedPublisher` を使います。詳細は[Procedural Wind](/docs/internals/procedural-wind)と[Shared Publisher](/docs/internals/shared-publisher)を参照してください。
 
-**外力の配列**: `AddExternalForce` は `ExternalForces` へ直接追加します。このとき引数の構造体の `ExternalOwner` と `bIsOneShot` を書き換え、`Force.Initialize` は呼びません。配列の要素番号が変わるため、インデックスを保持する呼び出し側へ影響します。
+**外力の配列**: `AddExternalForce` は `ExternalForces` へ直接追加します。このとき引数の構造体の `ExternalOwner` と `bIsOneShot` を書き換え、`ResetRuntimeInitialized` で初期化済みの印を消します。`Force.Initialize` はこの呼び出しの中ではなく、次の評価の最初の `PreApply` の直前に呼ばれます。配列の要素番号が変わるため、インデックスを保持する呼び出し側へ影響します。
 
 **Notify と Sequencer**: どちらも Library の要求キューを使い、同じノードの `SettingsMultiplierItems` の上限 8 を Blueprint の Start と共有します。入口と配列の対応は[アニメーション連携](/docs/internals/animation-control)にまとめています。
 
@@ -277,7 +279,7 @@ WarmUp は取り込みの後で実行されるため、同じ評価で取り込�
 
 | 対象 | テスト |
 |---|---|
-| キューと Store | `KawaiiPhysics.TransientForce.QueueBufferReuse`、`StoreCopyIsIndependent`、`CapDropsOldest`、`StopCoalesce`、`Stop`、`GustLifetime` |
+| キューと Store | `KawaiiPhysics.TransientForce.QueueBufferReuse`、`StoreCopyIsIndependent`、`CapDropsOldest`、`StopCoalesce`、`Stop`、`GustLifetime`、`KawaiiPhysics.ProceduralWind.GustInherit` の各テスト |
 | ハンドルと共有 | `KawaiiPhysics.TransientForce.HandleId`、`AddTransientOnComponentSharesHandle`、`SpreadAcrossAuthoredWinds` |
 | UObject 参照の拒否 | `KawaiiPhysics.TransientForce.LiveObjectReferenceDetection` |
 | プロパティアクセス | `KawaiiPhysics.PropertyAccess.RoundTrip`、`DenyList`、`Reinit`、`WildcardSameType`、`KawaiiPhysics.Library.PropertyStringFormat` |

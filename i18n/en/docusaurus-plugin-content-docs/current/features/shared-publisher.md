@@ -87,7 +87,9 @@ For mutual collision within the family, enable `Gather Family Members`, include 
 
 ### Sharing Wind {#details-wind-sharing}
 
-The publisher's `Shared Wind` distributes 13 fields from wind direction through `Random Force Period`, plus phase clocks and the active gust, `ActiveGust`. Phase Offset, Seed, Time Scale, Enabled, bone filters, and force space remain consumer settings. Changing only the consumer's shared parameters does not override the publisher during sharing.
+The publisher's `Shared Wind` distributes 13 fields from wind direction through `Random Force Period`, plus phase clocks and the active gusts (up to 8). Phase Offset, Seed, Enabled, bone filters, and force space remain consumer settings. Changing only the consumer's shared parameters does not override the publisher during sharing.
+
+While shared, the wind clock advances with the `Time Scale` of the publisher's `Shared Wind`. The `Time Scale` of the consumer's Procedural Wind is not used while shared; it only applies while no publisher exists and the wind runs locally. While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, the consumer's wind is 0 and the wind clock also stops.
 
 While shared, the wind phase advances with the world's game time so that it stays aligned with the publisher. Changing the consumer node's [TimeScale](/docs/parameters/physics#timescale) (planned for v1.22) does not change how the phase advances. Applying the wind force to the bones advances in the node's physics time, like other external forces.
 

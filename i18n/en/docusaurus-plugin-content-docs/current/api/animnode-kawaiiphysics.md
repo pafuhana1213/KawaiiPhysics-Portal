@@ -50,11 +50,11 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | TimeScale | float | 1.0 | (Planned for v1.22) Multiplier for this node's physics time. ClampMin=0.01, ClampMax=10 (UI 0.01-2), PinHiddenByDefault, BlueprintReadWrite. See [TimeScale](/docs/parameters/physics#timescale) |
 | TeleportDistanceThreshold | float | 300.0 | Component movement since the previous frame beyond this distance is treated as a teleport |
 | TeleportRotationThreshold | float | 10.0 | Component rotation since the previous frame beyond this angle is treated as a teleport |
-| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | Constrains each bone onto a plane |
+| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | Fixes each bone on the plane perpendicular to the parent bone's axis |
 | SkelCompMoveScale | FVector | (1, 1, 1) | Scale applied to component movement before reflecting in physics |
-| WarmUpFrames | int32 | 0 | Warm-up frame count (when bNeedWarmUp is enabled) |
+| WarmUpFrames | int32 | 0 | Warm-up frame count (when bNeedWarmUp is enabled, or on ResetDynamics with bUseWarmUpWhenResetDynamics enabled) |
 | bNeedWarmUp | bool | false | Enable warm-up |
-| bUseWarmUpWhenResetDynamics | bool | true | Perform warm-up on ResetDynamics |
+| bUseWarmUpWhenResetDynamics | bool | true | Perform warm-up on ResetDynamics. Runs when WarmUpFrames is 1 or more, even if bNeedWarmUp is false |
 | bUpdatePhysicsSettingsInGame | bool | true | Update per-bone physics params each frame (AdvancedDisplay; disable for minor perf gain) |
 | ResetBoneTransformWhenBoneNotFound | bool | false | Reset transform when a controlled bone is not found (AdvancedDisplay) |
 
@@ -332,9 +332,9 @@ For detailed explanations and diagrams of each member, see [Physics Parameters](
 | Value | Description |
 |-------|-------------|
 | None | No constraint (default) |
-| X | Constrain to the X-axis plane |
-| Y | Constrain to the Y-axis plane |
-| Z | Constrain to the Z-axis plane |
+| X | Fix on the plane perpendicular to the parent bone's X axis |
+| Y | Fix on the plane perpendicular to the parent bone's Y axis |
+| Z | Fix on the plane perpendicular to the parent bone's Z axis |
 
 ### EBoneForwardAxis
 

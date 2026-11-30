@@ -54,17 +54,17 @@ AnimGraphのBlueprintThreadSafe文脈でComponentを収集する場合は呼び�
 
 突風の `Strength` はピーク強度、`Duration` は立ち上がり・維持・減衰を含む期間です。維持時間は `max(0, Duration - RiseTime - DecayTime)` から決まります。`GustDirection` が非ゼロならワールド空間の方向を使い、ゼロなら既存のProcedural Windから方向・空間・ボーンフィルタ等を引き継ぎます。ノード単位APIの `ExternalForceIndex = -1` は最初の有効なProcedural Windを継承元にします。
 
-`RiseTime + DecayTime` が `Duration` を超える場合は両時間を比例圧縮します。Durationには正値を指定してください。0以下では突風強度が0になりますが、APIが要求を受け付けてハンドルを返す場合はあります。要求受付の成功と、効果が見えることは別です。
+`RiseTime + DecayTime` が `Duration` を超える場合は、合計が `Duration` に収まるように両方を同じ比率で短くし、維持時間は0になります。Durationには正の有限値を指定してください。0以下や有限でない値では突風を開始しません。このときノード単位のAPIは `NotValid`、Component APIは0、共有の突風はfalseを返し、ハンドルは未設定のままです。
 
-突風の `Duration` と、汎用一時外力の `LifetimeSeconds` は、ノードの物理の時間で進みます。ノードの [TimeScale](/docs/parameters/physics#timescale) が0.5なら、実時間では2倍の長さになります。
+突風の `Duration` と、汎用一時外力の `LifetimeSeconds` は、ノードの物理の時間で進みます。ノードの [TimeScale](/docs/parameters/physics#timescale) が0.5なら、実時間では2倍の長さになります。ただし、突風の継承元の風がPublisherの風を使っている間は、突風もその風の時計で進み、ノードの `TimeScale` には従いません。
 
 `bRealTimeEnvelope` の既定値はtrueで、ProceduralWind の `TimeScale`（風の時間の倍率）を無視して進行します。ノードの `TimeScale` には従います。falseでは継承した風のTime Scaleの影響も受けます。どちらもアニメーション評価に依存するため、URO／LODで評価が止まると実時間としての期間が延びます。
 
-停止時の `BlendOutTime` はwind時間で、Procedural Windを現在値から線形フェードさせます。0は即時除去です。汎用一時外力には同じフェード処理がなく、寿命を短縮します。
+停止時の `BlendOutTime` は突風と同じ時計で進み、Procedural Windを現在値から線形フェードさせます。0や有限でない値では即時除去です。停止中の突風へもう一度Stopを呼んでも、消えるまでの時間は延びません。汎用一時外力には同じフェード処理がなく、寿命を短縮します。
 
 一時外力は**ノードあたり8件まで**で、超過すると最古の項目が破棄されます。ノード再初期化・BP再コンパイルでも失われます。`IsTransientHandleSet` はIDが設定済みかだけを調べるため、外力が今も存在することの判定には使えません。失効ハンドルのStopは何もしません。
 
-汎用一時外力では `Initialize(Context)` が呼ばれず、`ExternalOwner`・カーブアセット等のliveなUObject参照を含む外力は拒否されます。Procedural Windは `PreApply` で状態を生成しますが、既存のあらゆる外力が同じように利用できる前提にはしないでください。
+外力の `Initialize(Context)` は、最初に使う直前に、評価中のワーカースレッドで呼ばれます。`ExternalOwner`・カーブアセット等のliveなUObject参照を含む外力は拒否されるため、すべての外力を一時外力として使えるわけではありません。
 
 Component APIの戻り値は要求をキューしたノード数です。空の `FilterTags` は全ノード対象になります。AnimGraphの評価文脈から呼ぶ場合は呼び出し元のComponentに限定し、別オブジェクトへの操作は対象が評価中でないGameThreadで行います。詳細は[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)を参照してください。アニメーションに合わせて発生させる方法は[AnimNotify／NotifyState](/docs/features/animnotify#settings-multiplier-notifies)で説明します。
 
@@ -105,7 +105,7 @@ Kawaii Physics Shared Publisherはv1.22では実験的な機能です。次の�
 
 [v1.22予定の機能一覧](/docs/preview)
 
-Publisherは風の13パラメータと突風状態も共有します。共有される値の更新には `SetProceduralWindParametersOnSharedPublisher` を使い、共有の突風開始・停止には `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` を使います。これらは各ノードに一時外力を追加するハンドルAPIとは別です。詳しい対象と保持期間は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を参照してください。
+Publisherは風の13パラメータと突風状態も共有します。共有される値の更新には `SetProceduralWindParametersOnSharedPublisher` を使い、共有の突風開始・停止には `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` を使います。これらは各ノードに一時外力を追加するハンドルAPIとは別です。共有の突風は8件まで重なって足し合わされ、超えると最も古い突風から破棄されます。停止は、その時点で動いている共有の突風すべてに効きます。詳しい対象と保持期間は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を参照してください。
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 

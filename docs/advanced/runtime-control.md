@@ -209,7 +209,7 @@ if (bOk)
 ```
 
 :::note
-ノードの `bUseWarmUpWhenResetDynamics`（既定 `true`）が有効な場合、リセット時に `WarmUpFrames` 分の空回しが行われ、物理が落ち着いた状態から再開します。
+ノードの `bUseWarmUpWhenResetDynamics`（既定 `true`）が有効で `WarmUpFrames` が1以上の場合、`bNeedWarmUp` が `false` でも、リセット時に `WarmUpFrames` 分の空回しが行われ、物理が落ち着いた状態から再開します。
 :::
 
 **使用例:**

@@ -336,7 +336,7 @@ v1.21 の固定サブステップでは、溜まった移動量と比べてい�
 
 ### PlanarConstraint
 
-**平面制約** - 指定した軸に応じた平面上に各ボーンを固定します。
+**平面制約** - 親ボーンの位置を通り、親ボーンの指定した軸に垂直な平面上に各ボーンを固定します。軸の向きには、親ボーンの入力ポーズの回転を使います。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -346,9 +346,9 @@ v1.21 の固定サブステップでは、溜まった移動量と比べてい�
 | 値 | 説明 |
 |-----|------|
 | None | 平面制約なし |
-| X | X軸に制約 |
-| Y | Y軸に制約 |
-| Z | Z軸に制約 |
+| X | 親ボーンのX軸に垂直な平面に固定 |
+| Y | 親ボーンのY軸に垂直な平面に固定 |
+| Z | 親ボーンのZ軸に垂直な平面に固定 |
 
 ![PlanarConstraintの効果](/img/generated/planar-constraint-effect.svg)
 
@@ -507,7 +507,7 @@ v1.22で、衝突専用のSubdivision（`BoneSubdivisionCount` > 0 かつ `bBone
 
 ### bNeedWarmUp
 
-**ウォームアップ有効化** - ウォームアップを有効にするフラグ。
+**ウォームアップ有効化** - 次の評価でウォームアップを行うフラグ。`WarmUpFrames` が1以上なら空回しを行い、実行後は自動で `false` に戻ります。`ResetDynamics` のときの空回しは、このフラグではなく `bUseWarmUpWhenResetDynamics` で決まります。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -516,7 +516,7 @@ v1.22で、衝突専用のSubdivision（`BoneSubdivisionCount` > 0 かつ `bBone
 
 ### bUseWarmUpWhenResetDynamics
 
-**リセット時ウォームアップ** - ResetDynamics時に物理の空回しを行うフラグ。
+**リセット時ウォームアップ** - ResetDynamics時に物理の空回しを行うフラグ。`bNeedWarmUp` が `false` でも、`WarmUpFrames` が1以上なら空回しを行います。
 
 | プロパティ | 値 |
 |-----------|-----|

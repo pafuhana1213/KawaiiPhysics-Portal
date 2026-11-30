@@ -105,7 +105,9 @@ Set `Shared Wind Tag` to the same tag as the publisher's `Shared Group Tag`. Tag
 
 - `Shared` uses wind parameters from the publisher. While the publisher is absent, it keeps advancing locally.
 - `Auto` uses Shared while a publisher exists and Local otherwise.
-- Phase offsets, Seed, Time Scale, enabled state, bone filters, and space remain configured on each node during sharing.
+- Phase offsets, Seed, enabled state, bone filters, and space remain configured on each node during sharing.
+- While shared, the wind clock advances with the publisher's `Time Scale`. The node's own Procedural Wind `Time Scale` only applies while it runs locally.
+- While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, the shared wind is 0.
 
 `Seed` is shared by Random and direction noise. Matching values can reproduce those fluctuations, but edits during PIE take effect on the next play session. It does not guarantee identical simulation results across all environments.
 

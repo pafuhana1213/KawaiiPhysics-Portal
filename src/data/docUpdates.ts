@@ -43,6 +43,22 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'v122-behavior-fixes',
+    date: '2026-11-30',
+    title: 'Sync Bone、突風、共有の風などの説明を実装に合わせて修正',
+    summary:
+      'Sync Bone が使うのは位置の差分だけで回転は適用しないこと、共有中の風の時計は Publisher の Time Scale で進むことなど、実際の動作と食い違っていた説明を直しました。突風は、複数を重ねる仕組みに合わせて、上限、停止の順序、破棄の規則を書き直しています。あわせて、DebugDrawThickness、平面制約、ResetDynamics のときのウォームアップ、Shared Tag が未設定のときの動作の説明も直しました。',
+    items: [
+      {doc: 'features/sync-bone', kind: 'updated', note: '適用するのは参照ポーズからの位置の差分で、回転は適用しないこと'},
+      {doc: 'features/shared-publisher', kind: 'updated', note: '共有中の風の時計と、Publisher の風が無効なときの動作', hash: 'details-wind-sharing'},
+      {doc: 'api/transient-effects', kind: 'updated', note: '突風の Duration の扱い、停止のフェード、共有の突風の上限、一時外力の Initialize が呼ばれる時点', hash: 'wind-programmer-details'},
+      {doc: 'parameters/physics', kind: 'updated', note: '平面制約の平面の決まり方と、ResetDynamics のときのウォームアップの条件'},
+      {doc: 'advanced/console-variables', kind: 'updated', note: 'DebugDrawThickness の 0 以下の動作と、InitRetryThrottleInterval の追加'},
+      {doc: 'internals/procedural-wind', kind: 'updated', note: '複数の突風の持ち方、要求の列、停止と破棄の規則、一時 Gust の時計'},
+      {doc: 'internals/runtime-control', kind: 'updated', note: '一時突風の寿命、停止要求の扱い、外力の Initialize が呼ばれる時点'},
+    ],
+  },
+  {
     id: 'v122-behavior-notes',
     date: '2026-11-30',
     title: 'Shared Publisher を実験的機能に、v1.22 の挙動の変更を追記',

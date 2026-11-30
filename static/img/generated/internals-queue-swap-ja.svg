@@ -64,7 +64,7 @@
     <text class="warn-label" x="54" y="576">満杯：最古を破棄</text>
     <text class="warn-label" x="54" y="608">外力・突風：同種優先</text>
     <text class="warn-label" x="54" y="654"><tspan class="code">Push / Stop</tspan> の重複</text>
-    <text class="warn-label" x="54" y="686">同一ハンドル：上書き</text>
+    <text class="warn-label" x="54" y="686">同一ハンドル：1件にまとめる</text>
   </g>
   <circle cx="446" cy="430" r="14" fill="#39756a"/>
   <text class="number" x="446" y="436">3</text>
