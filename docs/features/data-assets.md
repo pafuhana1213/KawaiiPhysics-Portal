@@ -11,7 +11,7 @@ title: "Data Assets"
 
 v1.21.0の **KawaiiPhysicsLimitsDataAsset** は、球・カプセル・ボックス・平面のコリジョン設定と、編集に使うSkeletonを保存します。Damping、Stiffness、Gravityなどの一般的なノード設定は含みません。
 
-BoneConstraintには [専用のBoneConstraintsDataAsset](#boneconstraintsdataasset) を使います。ノード設定を再利用するプリセットはv1.22予定の未リリース機能です。風などの外力設定には [外力プリセット](/docs/features/external-force-presets) を参照してください。
+BoneConstraintには [専用のBoneConstraintsDataAsset](#boneconstraintsdataasset) を使います。ノード設定の再利用には、v1.22.0で追加された [設定プリセット](/docs/features/settings-presets) を使います。風などの外力設定には [外力プリセット](/docs/features/external-force-presets) を参照してください。
 
 ## Data Assetの作成
 
@@ -31,7 +31,7 @@ LimitsDataAssetには以下のコリジョン Limit を保存できます：
 
 ![KawaiiPhysicsLimitsDataAssetを開いた画面。Skeletonの下にSpherical Limits、Capsule Limits、Tapered Capsule Limits、Box Limits、Planar Limitsの配列が並んでいる](/img/editor/limits-data-asset-editor-ja.webp)
 
-*開発版サンプル展示3.6の `DA_03_06_SharedLimits`。開発版の画面のため、v1.22予定の Tapered Capsule Limits も表示されています。*
+*公式サンプル展示3.6の `DA_03_06_SharedLimits`。Tapered Capsule Limits はv1.22.0で追加されました。*
 
 ## 使用方法
 
@@ -40,7 +40,7 @@ LimitsDataAssetには以下のコリジョン Limit を保存できます：
 
 ![Detailsの検索欄にDataAssetと入力した状態。コリジョンカテゴリのコリジョンDataAssetにDA_03_06_SharedLimitsが設定されている](/img/editor/limits-data-asset-details-ja.webp)
 
-*開発版サンプル展示3.6のDetails。揺れ方の設定が違う2つのABPが、同じ `DA_03_06_SharedLimits` を参照しています。*
+*公式サンプル展示3.6のDetails。揺れ方の設定が違う2つのABPが、同じ `DA_03_06_SharedLimits` を参照しています。*
 
 ![Bone Hierarchy Picker](/img/features/bone-hierarchy-picker.png)
 
@@ -112,7 +112,7 @@ TObjectPtr<UKawaiiPhysicsBoneConstraintsDataAsset> BoneConstraintsDataAsset;
 
 ![KawaiiPhysicsBoneConstraintsDataAssetを開いた画面。Kawaii Physics Helperカテゴリに ApplyRegex ボタン、その下にBone Constraints Data（64個の配列要素）、正規表現パターンリスト、プレビュー用Skeletonが並んでいる](/img/editor/bone-constraints-data-asset-ja.webp)
 
-*開発版サンプル展示5.2の `DA_05_02_SkirtConstraints`。スカートの拘束ペア64組を保存しています。このアセットでは正規表現パターンリストは空です。*
+*公式サンプル展示5.2の `DA_05_02_SkirtConstraints`。スカートの拘束ペア64組を保存しています。このアセットでは正規表現パターンリストは空です。*
 
 #### 正規表現による一括設定
 

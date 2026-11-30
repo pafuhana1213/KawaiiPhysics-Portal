@@ -10,8 +10,8 @@ import DocVideo from '@site/src/components/DocVideo';
 
 # Simple World Collision
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#when-to-use}
@@ -20,7 +20,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 Simple World Collisionは、近くの物が持つSimple Collisionを集めて、髪や服のボーンを形状の外へ押し戻します。レベル側の当たり判定を利用できるので、家具や壁のそばでも揺れを確認したい場面に使えます。
 
-<DocVideo src="/video/sample/simple-world-collision.mp4" poster="/video/sample/simple-world-collision.jpg" alt="Simple World CollisionがOFFの鎖は箱をすり抜け、ONの鎖は箱に沿って押し戻される録画" caption="開発版サンプル展示3.9の実機録画。OFF（左）の鎖は箱をすり抜け、ON（右）の鎖は箱の外へ押し戻されます。" />
+<DocVideo src="/video/sample/simple-world-collision.mp4" poster="/video/sample/simple-world-collision.jpg" alt="Simple World CollisionがOFFの鎖は箱をすり抜け、ONの鎖は箱に沿って押し戻される録画" caption="公式サンプル展示3.9の実機録画。OFF（左）の鎖は箱をすり抜け、ON（右）の鎖は箱の外へ押し戻されます。" />
 
 ## 使用方法 {#基本的な設定}
 
@@ -46,7 +46,7 @@ Simple World Collisionは、近くの物が持つSimple Collisionを集めて、
 | Ground Collision | true | 地面情報を薄いBoxとして取り込む |
 | Skeletal Mesh Collision | None | 周囲のSkeletalMeshに対する形状の扱い |
 
-<DocVideo src="/video/sample/simple-world-collision-gather-radius.mp4" poster="/video/sample/simple-world-collision-gather-radius.jpg" alt="揺れる鎖2本のうち、シアンの大きな球で収集範囲を示した自動の鎖はオレンジの障害物に乗り上げ、マゼンタの小さな球で示したGather Radius 30の鎖は障害物をすり抜ける録画" caption="開発版サンプル展示3.12の実機録画。半透明の球が収集範囲です。左は収集範囲が自動（メッシュの大きさから算出、シアン）で、障害物が範囲に入るため、鎖が障害物に乗り上げます。右は Override Gather Radius を有効にしてGather Radiusを30cmにしており（マゼンタ）、障害物が範囲外になるので鎖がすり抜けます。" />
+<DocVideo src="/video/sample/simple-world-collision-gather-radius.mp4" poster="/video/sample/simple-world-collision-gather-radius.jpg" alt="揺れる鎖2本のうち、シアンの大きな球で収集範囲を示した自動の鎖はオレンジの障害物に乗り上げ、マゼンタの小さな球で示したGather Radius 30の鎖は障害物をすり抜ける録画" caption="公式サンプル展示3.12の実機録画。半透明の球が収集範囲です。左は収集範囲が自動（メッシュの大きさから算出、シアン）で、障害物が範囲に入るため、鎖が障害物に乗り上げます。右は Override Gather Radius を有効にしてGather Radiusを30cmにしており（マゼンタ）、障害物が範囲外になるので鎖がすり抜けます。" />
 
 `Object Types` に属していても、所有SkeletalMeshComponentのObjectTypeを **Block** するコンポーネントだけが収集されます。`Override SkelComp Collision Params` が有効な場合は、そのObjectTypeが使われます。OverlapやIgnoreの対象は収集されません。収集済みコンポーネントの位置は毎フレーム更新されます。
 
@@ -56,7 +56,7 @@ Simple World Collisionは、近くの物が持つSimple Collisionを集めて、
 
 ### Convex Hullと地面 {#details-convex-hullと地面}
 
-<DocVideo src="/video/sample/simple-world-collision-shapes.mp4" poster="/video/sample/simple-world-collision-shapes.jpg" alt="揺れる3本の鎖が、それぞれ球、円柱、円錐の障害物に当たって押し戻される録画" caption="開発版サンプル展示3.10の実機録画。StaticMeshのSimple Collisionをそのまま使います。左から球、円柱（Convex）、円錐（Convex）で、鎖がそれぞれの形に沿って押し戻されます。" />
+<DocVideo src="/video/sample/simple-world-collision-shapes.mp4" poster="/video/sample/simple-world-collision-shapes.jpg" alt="揺れる3本の鎖が、それぞれ球、円柱、円錐の障害物に当たって押し戻される録画" caption="公式サンプル展示3.10の実機録画。StaticMeshのSimple Collisionをそのまま使います。左から球、円柱（Convex）、円錐（Convex）で、鎖がそれぞれの形に沿って押し戻されます。" />
 
 `Convex Shape` は `Convex Hull`、`Bounding Box`、`Bounding Sphere`、`None` から選びます。既定のConvex Hullは実形状の平面セットを使用します。ハル情報が取れない場合や、Project Settingsの `Max Convex Planes`（既定64）を超える場合はBounding Boxへフォールバックします。
 
@@ -64,13 +64,9 @@ LandscapeやComplex Collisionだけのメッシュは通常の形状収集の対
 
 地面を探す下方向のトレースは、SkeletalMeshを地面にしません。SkeletalMeshComponentに当たったときは、それを無視して引き直します（最大8回）。`Skeletal Mesh Collision` が `None`・`Bounding Box`・`Physics Asset` のどれでも、ほかのキャラクターの上に地面はできません。`Bounding Box` と `Physics Asset` では、SkeletalMeshは地面ではなく、形状として別に集められます。
 
-:::note 開発版での修正
-以前の開発版では、地面のトレースが `Skeletal Mesh Collision` の設定を見ておらず、`None` でも下にいるキャラクターに当たって、肩などの高さに地面のBoxができていました。現在は上記のとおり修正されています。
-:::
-
 周囲のSkeletalMeshに当てる場合は `Skeletal Mesh Collision` を `Bounding Box` または `Physics Asset` にします。
 
-<DocVideo src="/video/sample/simple-world-collision-skeletal-mesh.mp4" poster="/video/sample/simple-world-collision-skeletal-mesh.jpg" alt="キャラクター3体の肩の上から垂れた鎖のうち、Noneの鎖は体をすり抜け、BoundingBoxの鎖は体から離れた箱の位置で止まり、PhysicsAssetの鎖は体に沿う録画" caption="開発版サンプル展示3.11の実機録画。鎖はキャラクターの肩の上から垂らしています。None（左）は当たらずに体をすり抜けます。BoundingBox（中央）はキャラクター全体を1つの箱で近似するので、鎖が体から離れた位置で止まります。PhysicsAsset（右）はボディごとに当たり、鎖が体に沿います。" />
+<DocVideo src="/video/sample/simple-world-collision-skeletal-mesh.mp4" poster="/video/sample/simple-world-collision-skeletal-mesh.jpg" alt="キャラクター3体の肩の上から垂れた鎖のうち、Noneの鎖は体をすり抜け、BoundingBoxの鎖は体から離れた箱の位置で止まり、PhysicsAssetの鎖は体に沿う録画" caption="公式サンプル展示3.11の実機録画。鎖はキャラクターの肩の上から垂らしています。None（左）は当たらずに体をすり抜けます。BoundingBox（中央）はキャラクター全体を1つの箱で近似するので、鎖が体から離れた位置で止まります。PhysicsAsset（右）はボディごとに当たり、鎖が体に沿います。" />
 Physics Assetモードのポーズ情報は1フレーム遅れる場合があり、アニメーション由来のボーンスケールは形状サイズへ反映されません。
 
 ## IKawaiiPhysicsGroundProvider {#ground-provider}
@@ -97,7 +93,7 @@ Physics Assetモードのポーズ情報は1フレーム遅れる場合があり
 
 ジャンプや空中移動で「床なし」と判断できる場合は `bNoGround=true` を返します。「床を調べていない」場合の両方falseとは意味が異なります。LandscapeやComplex-only床も、地面情報のこの別経路で扱えます。
 
-[v1.22予定の機能一覧](/docs/preview) · [正式版のコリジョン設定](/docs/features/collision-setup)
+[v1.22の新機能一覧](/docs/preview) · [コリジョン設定](/docs/features/collision-setup)
 
 ## Local・Shared・Auto {#details-共有と制約}
 

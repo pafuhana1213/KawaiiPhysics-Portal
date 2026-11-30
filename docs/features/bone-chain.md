@@ -21,7 +21,7 @@ KawaiiPhysicsでボーンチェーンを設定する方法を説明します。
 Root Bone自体には物理が適用されません。その子ボーン以下に物理が適用されます。
 :::
 
-<DocVideo src="/video/sample/bone-chain-root.mp4" poster="/video/sample/bone-chain-root.jpg" alt="KawaiiPhysicsなしの鎖と、RootBoneにTorus001を設定して揺れる鎖を並べた録画" caption="開発版サンプル展示1.1の実機録画。左はKawaiiPhysicsなし、右はRoot BoneにTorus001を設定した鎖です。指定したボーンより下のボーンが揺れます。" />
+<DocVideo src="/video/sample/bone-chain-root.mp4" poster="/video/sample/bone-chain-root.jpg" alt="KawaiiPhysicsなしの鎖と、RootBoneにTorus001を設定して揺れる鎖を並べた録画" caption="公式サンプル展示1.1の実機録画。左はKawaiiPhysicsなし、右はRoot BoneにTorus001を設定した鎖です。指定したボーンより下のボーンが揺れます。" />
 
 ## 自動検出
 
@@ -39,7 +39,7 @@ spine_03 (Root Bone - 物理なし)
 
 チェーンの**末端ボーン**は、子ボーンを持たないため回転の基準が定まらず、物理制御が不安定になりがちです。`DummyBoneLength` に 0 より大きい値を設定すると、末端に**見えないダミーボーン**を1本追加し、末端ボーンに「子」を与えて回転・揺れを安定させます。揺れ方に直結する重要なパラメータです。
 
-<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="同じ動きで左右に振られる3本の鎖のうち、DummyBoneLength 0の鎖は一番下のリンクが真下を向いたまま、5の鎖は一番下のリンクが大きく振れ、50の鎖はゆったり付いていく録画" caption="開発版サンプル展示1.2の実機録画。3本の鎖を同じ動きで左右に往復させ、DummyBoneLengthだけを変えています。一番下のリンクを見てください。左の0では真下を向いたまま、中央の5では大きく振れ、右の50ではゆったり付いていきます。鎖本体の動きは3本とも同じです。" />
+<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="同じ動きで左右に振られる3本の鎖のうち、DummyBoneLength 0の鎖は一番下のリンクが真下を向いたまま、5の鎖は一番下のリンクが大きく振れ、50の鎖はゆったり付いていく録画" caption="公式サンプル展示1.2の実機録画。3本の鎖を同じ動きで左右に往復させ、DummyBoneLengthだけを変えています。一番下のリンクを見てください。左の0では真下を向いたまま、中央の5では大きく振れ、右の50ではゆったり付いていきます。鎖本体の動きは3本とも同じです。" />
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -71,7 +71,7 @@ TArray<FBoneReference> ExcludeBones;
 `ExcludeBones` に指定したボーンは、**そのボーン自身とその子孫ボーンすべて** が制御対象から外れます。チェーンの途中のボーンを指定すると、それ以降の末端まで物理が適用されなくなる点に注意してください。
 :::
 
-<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Root BoneをHeadにした2体のうち、顔のボーンだけを除外した左は前髪まで揺れて顔にかかり、前髪と横髪も除外した右はツインテールだけが揺れる録画" caption="開発版サンプル展示1.3の実機録画を、頭が見える距離まで寄せたもの。左右ともRoot BoneをHeadにしています。左は顔のボーン（目・眉・歯など）だけを除外しており、前髪や横髪も揺れて顔にかかります。右は前髪と横髪も除外し、ツインテールだけを揺らしています。Exclude Boneに指定したボーン自身と、その子孫はすべて物理計算から除外されます。" />
+<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Root BoneをHeadにした2体のうち、顔のボーンだけを除外した左は前髪まで揺れて顔にかかり、前髪と横髪も除外した右はツインテールだけが揺れる録画" caption="公式サンプル展示1.3の実機録画を、頭が見える距離まで寄せたもの。左右ともRoot BoneをHeadにしています。左は顔のボーン（目・眉・歯など）だけを除外しており、前髪や横髪も揺れて顔にかかります。右は前髪と横髪も除外し、ツインテールだけを揺らしています。Exclude Boneに指定したボーン自身と、その子孫はすべて物理計算から除外されます。" />
 
 ### 使用例
 
@@ -88,7 +88,7 @@ TArray<FBoneReference> ExcludeBones;
 
 ![AnimGraphでKawaii Physicsノードを4つ直列につないだ画面。各ノードにRootとTagが表示され、TwintailA_LとKawaiiPhysics.Hair、PelvisとKawaiiPhysics.Skirt、A_Breast_LとKawaiiPhysics.Breast、A_Tie_TopとKawaiiPhysics.Accessoryになっている](/img/editor/multiple-nodes-graph-ja.webp)
 
-*開発版サンプル展示1.5のAnimGraph。髪、スカート、胸、アクセサリーを別々のノードにしています。*
+*公式サンプル展示1.5のAnimGraph。髪、スカート、胸、アクセサリーを別々のノードにしています。*
 
 ノードには `KawaiiPhysicsTag`（Detailsの **タグ** カテゴリ）でGameplayTagを付けられます。タグを付けておくと、[AnimNotify](/docs/features/animnotify#gameplaytagによるフィルタリング) やランタイム制御、プリセットの適用で対象のノードを絞り込めます。
 
@@ -112,7 +112,7 @@ v1.17.0で追加
 
 ![Detailsの検索欄にRoot Boneと入力した状態。Root BoneがTwintailA_L、追加Root Boneのインデックス0のRoot BoneがTwintailA_Rになっている](/img/editor/additional-root-bones-details-ja.webp)
 
-*開発版サンプル展示1.4のDetails。左右のツインテールを1つのノードで揺らしています。各要素の **除外Boneを上書き** は、後述の `OverrideExcludeBones` です。*
+*公式サンプル展示1.4のDetails。左右のツインテールを1つのノードで揺らしています。各要素の **除外Boneを上書き** は、後述の `OverrideExcludeBones` です。*
 
 ### FKawaiiPhysicsRootBoneSetting
 

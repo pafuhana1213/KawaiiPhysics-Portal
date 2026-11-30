@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Simple World Collision
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ここでは収集からノードの読み取りまでを説明します。Subsystem の全体構造とロックの規約は [Subsystem と Shared Collision](/docs/internals/shared-collision)、Publisher による共有は [Shared Publisher](/docs/internals/shared-publisher)、使い方は[ユーザー向けページ](/docs/features/simple-world-collision)を参照してください。

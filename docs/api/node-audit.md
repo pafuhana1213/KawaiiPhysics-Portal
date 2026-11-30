@@ -6,8 +6,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # KawaiiPhysicsAudit Commandlet
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 非対話の監査をCommandletまたはEditor APIから実行します。画面での確認手順は[Kawaii Node Audit](/docs/features/node-audit)を参照してください。取得・出力するデータの項目は以下で説明します。

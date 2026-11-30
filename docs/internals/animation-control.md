@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # アニメーション連携（Settings Multiplier / Notify / Sequencer）
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+Settings Multiplier、Trigger Gust、Sequencer との連携は、v1.22.0 で追加された機能です。
 :::
 
 このページでは、駆動モデルと取り込み処理、Notify の実装と中断時の後始末、Sequencer の評価と復元を説明します。要求キューの構造とハンドルは[ランタイム制御と要求キュー](/docs/internals/runtime-control)を参照してください。

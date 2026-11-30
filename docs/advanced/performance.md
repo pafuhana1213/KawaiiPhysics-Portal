@@ -72,7 +72,7 @@ AnimGraphでKawaiiPhysicsノードを選び、DetailsのLOD Thresholdを1に設�
 
 Warm Up機能を使用すると、キャラクター生成時に物理演算を事前に安定させることができます。物理を指定フレーム数だけ空回しし、落ち着いた形から表示します。
 
-<DocVideo src="/video/sample/warm-up.mp4" poster="/video/sample/warm-up.jpg" alt="リセットの直後、Warm Upなしの鎖は水平の参照ポーズから垂れ下がり、Warm Upありの鎖は最初から真下に垂れている録画" caption="開発版サンプル展示2.9の実機録画。参照ポーズが水平の鎖を、Gravity (0, 0, -980)、Stiffness 0で垂らし、4秒ごとにリセットしています。左のWarm Upなしはリセットのたびに水平から落ちます。右はWarm Up Frames 120で、最初から垂れた形で表示されます。" />
+<DocVideo src="/video/sample/warm-up.mp4" poster="/video/sample/warm-up.jpg" alt="リセットの直後、Warm Upなしの鎖は水平の参照ポーズから垂れ下がり、Warm Upありの鎖は最初から真下に垂れている録画" caption="公式サンプル展示2.9の実機録画。参照ポーズが水平の鎖を、Gravity (0, 0, -980)、Stiffness 0で垂らし、4秒ごとにリセットしています。左のWarm Upなしはリセットのたびに水平から落ちます。右はWarm Up Frames 120で、最初から垂れた形で表示されます。" />
 
 [Warm Up機能の紹介動画（YouTube）](https://www.youtube.com/watch?v=stIOjZQh3Qw)
 

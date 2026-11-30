@@ -38,7 +38,7 @@ Added in v1.17.0 (`WindDirectionNoiseAngle` added in v1.21.0)
 
 The strength and direction of the Wind Directional Source are reflected on the KawaiiPhysics bones. Because the same wind source can be shared with Cloth and SpeedTree, it is easy to keep the look consistent.
 
-Development sample exhibit 4.9 places a wind direction arrow on the upwind side and varies the wind source's `Speed` over time with a level sequence to show changes in wind strength.
+Official sample exhibit 4.9 places a wind direction arrow on the upwind side and varies the wind source's `Speed` over time with a level sequence to show changes in wind strength.
 
 ![Wind noise OFF](/img/features/wind-noise-off.webp)
 

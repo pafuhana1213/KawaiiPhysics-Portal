@@ -81,8 +81,8 @@ TArray<FCapsuleLimit> CapsuleLimits;
 
 ## FTaperedCapsuleLimit（テーパードカプセル） {#tapered-capsule}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 `FTaperedCapsuleLimit` は両端で半径が異なるコリジョンです。Simple World Collisionの取り込みに加え、ノードの `Collision > Tapered Capsule Collision`、Limits DataAsset、PhysicsAsset由来の設定でも使えます。通常のCapsuleはv1.21以前からありますが、この端別半径の対応は追加機能です。

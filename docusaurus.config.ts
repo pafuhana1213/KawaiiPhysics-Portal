@@ -228,7 +228,7 @@ const config: Config = {
         },
         {
           to: '/docs/preview',
-          label: 'v1.22予定',
+          label: 'v1.22の新機能',
           position: 'left',
         },
         {

@@ -11,6 +11,77 @@ KawaiiPhysicsの更新履歴です。
 
 最新のリリース情報は [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases) を参照してください。
 
+## v1.22.x (UE 5.3〜5.8対応)
+
+### v1.22.0
+
+機能ごとの一覧は [v1.22の新機能](/docs/preview) を参照してください。
+
+**Simple World Collision**
+
+ボーンごとのトレースを使わずに、周囲のワールドの形状と衝突する機能が追加されました。ConvexHull の実形状（または Bounding Box）に加えて、SkeletalMesh には PhysicsAsset も使えます。
+
+詳細は [Simple World Collision](/docs/features/simple-world-collision) を参照してください。
+
+**Procedural Wind（手続き的な風）**
+
+時間とともに変化する風の外力が追加されました。
+
+- 風の設定を保存する [風プリセット](/docs/features/procedural-wind#wind-presets)
+- 波形を見ながら調整できる [Wind Scope](/docs/features/wind-scope)
+- 重ねて発生させ、ハンドルで停止できる突風（AnimNotify の Trigger Gust、Blueprint）
+
+詳細は [Procedural Wind](/docs/features/procedural-wind) を参照してください。
+
+**Kawaii Physics Shared Publisher（実験的機能）**
+
+Simple World Collision の収集結果と、Procedural Wind（パラメータ、位相、突風）を、複数のノードやコンポーネントで共有するノードが追加されました。実験的な機能（Experimental）のため、次の版で設定や挙動が変わる可能性があります。
+
+詳細は [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) を参照してください。
+
+**設定プリセットと点検ツール**
+
+タグで適用先を決めるノード設定のプリセットが追加されました。Blueprint / Python からも操作できます。プリセットとの違いを調べる Preset Diff と、AnimBP の設定を点検する Node Audit も使えます。
+
+詳細は [設定プリセット](/docs/features/settings-presets) と [Node Audit](/docs/features/node-audit) を参照してください。
+
+**Settings Multiplier（設定の一時的な倍率）**
+
+物理設定に一時的な倍率を掛け、終わると自動で元に戻す機能が追加されました。Blueprint、AnimNotify / AnimNotifyState、Sequencer のトラックから使えます。
+
+詳細は [Settings Multiplier](/docs/features/settings-multipliers) を参照してください。
+
+**その他の新機能**
+
+- 軸ごとの角度制限 [Per Axis LimitAngle](/docs/parameters/physics#peraxislimitangle)（ヒンジや片側だけの曲げ）
+- ノードの物理の時間を遅く・速くする [TimeScale](/docs/parameters/physics#timescale)
+- 両端の太さが違う [Tapered Capsule Collision](/docs/features/collision-setup#tapered-capsule)
+- Mirror Data Table を使った [コリジョンの左右複製](/docs/features/collision-mirroring)
+- コリジョンのデバッグ描画の色、不透明度、輪郭を種類ごとに変えられるエディタの環境設定
+- AI アシスタントからノードの作成や調整、診断を行う [KawaiiPhysicsToolset](/docs/api/mcp)
+
+#### 挙動の変更 {#v1220-behavior-changes}
+
+- Gravity 外力の `bUseCharacterGravityScale` が、上向きではなく下向きにかかるようになりました。Owner が Character でなければワールドの重力を使い、`bUseOverrideGravityDirection` は Character の重力方向より優先されます（[詳細](/docs/features/external-force-presets#gravity-v122)）
+- 衝突専用の Bone Subdivision で、何にも当たっていなくても揺れ方が変わる不具合を直しました（[詳細](/docs/features/bone-subdivision)）
+- 衝突専用のダミーボーンが、実ボーンを押すようになりました
+- ボックスコリジョンの内側に入ったボーンは、最も近い面へ押し出されるようになりました
+
+#### 名前の変更
+
+- コンポーネントのノードをまとめて操作する関数は、末尾が `OnComponent` になりました（`AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent` / `SetAlphaOnComponent` / `GetAlphaOnComponent`）。`ToComponent` / `FromComponent` の古い関数は非推奨で、引き続き動作します
+- "Planer" の綴りを直しました（`bEnableDebugDrawPlanarLimit`）。既存の Animation Blueprint では、平面コリジョンのデバッグ描画が既定（オン）に戻ります。必要に応じてオフにし直してください
+- AnimNotify の "Add ExternalForce" を "Add ExternalForce (Pulse)" に変更しました
+
+#### 不具合の修正と最適化
+
+- BaseBone / World のシミュレーション空間、テレポート、LOD の変更、実行時のプリセット適用、外力に関する多数の修正
+- 各種パフォーマンス最適化
+
+#### サンプル
+
+- 公式サンプルを [7テーマの展示](/docs/getting-started/feature-samples) に作り直しました。UE 5.8 で作られています
+
 ## v1.21.x (UE 5.3〜5.8対応)
 
 ### v1.21.0

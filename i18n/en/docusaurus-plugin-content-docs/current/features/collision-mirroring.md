@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Mirror Data Table for Collision {#mirror-data-table-for-collision}
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 When both arms or legs need matching collisions, changing a radius or placement on one side means adjusting the other side too. If left and right bones have different orientations, copying the same offset values may not put the shapes in matching positions.
@@ -57,7 +57,7 @@ For Tapered Capsules, `Radius0` belongs to the +Z endpoint and `Radius1` to the 
 
 The implementation generates Sphere, Capsule, Tapered Capsule, Box, and Plane shapes. This setting does not arbitrarily mirror gathered Simple World Collision shapes or Convex shapes.
 
-[Official Release Collision Setup](/docs/features/collision-setup) · [v1.22 Preview Overview](/docs/preview)
+[Collision Setup](/docs/features/collision-setup) · [What's New in v1.22](/docs/preview)
 
 ## Related UE documentation {#ue-docs}
 

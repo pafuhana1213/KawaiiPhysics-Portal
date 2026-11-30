@@ -20,7 +20,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 ## コリジョンの種類 {#コリジョンの種類}
 
-<DocVideo src="/video/sample/collision-shapes.mp4" poster="/video/sample/collision-shapes.jpg" alt="鎖が球、カプセル、箱、平面のコリジョンに押される4分割の録画" caption="開発版サンプル展示3.1、3.2、3.4、3.5の実機録画。上段は左からSphere、Capsule、下段は左からBox、Planeです。3.1はコリジョンありの鎖だけを切り出しています。Boxは鎖の右に縦に立てており、鎖は箱の側面に沿って押し出されます。Tapered Capsuleは後述します。" />
+<DocVideo src="/video/sample/collision-shapes.mp4" poster="/video/sample/collision-shapes.jpg" alt="鎖が球、カプセル、箱、平面のコリジョンに押される4分割の録画" caption="公式サンプル展示3.1、3.2、3.4、3.5の実機録画。上段は左からSphere、Capsule、下段は左からBox、Planeです。3.1はコリジョンありの鎖だけを切り出しています。Boxは鎖の右に縦に立てており、鎖は箱の側面に沿って押し出されます。Tapered Capsuleは後述します。" />
 
 ### Sphere（球体） {#sphere球体}
 
@@ -32,10 +32,10 @@ import DocVideo from '@site/src/components/DocVideo';
 
 腕や脚など、円柱形に近い部位に適しています。上記のGIFでカプセルコリジョンの動作例も確認できます。
 
-### Tapered Capsule Collision（v1.22予定） {#tapered-capsule}
+### Tapered Capsule Collision（v1.22.0） {#tapered-capsule}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 脚など、付け根と先端で太さが違う部位に等半径のカプセルを置くと、片側に合わせたときにもう片側の余白が大きくなりがちです。Tapered Capsuleは両端の半径を別々に指定でき、1つの形で太さの変化を表せます。
@@ -48,7 +48,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 <DocFigure src="/img/generated/preview-tapered-shape-ja.svg" alt="両端の半径と、端の中心間のLengthを比較する模式図" caption="模式図。Radius0は形状ローカル+Z側、Radius1は−Z側です。Lengthは端の中心間の距離です。" maxWidth={420} />
 
-<DocVideo src="/video/sample/tapered-capsule.mp4" poster="/video/sample/tapered-capsule.jpg" alt="縦に立てた青いCapsuleとTapered Capsuleが鎖と一緒に左右に動き、Capsuleの鎖はまっすぐ側面に沿い、Tapered Capsuleの鎖は下ほど外へ押し出されて斜めに沿う録画" caption="開発版サンプル展示3.3の実機録画。青いメッシュは実際のコリジョンと同じ形で、吊り下げ位置と一緒に左右に動きます。左の普通のCapsuleでは、鎖は側面に沿ってまっすぐ垂れます。右のTapered Capsuleは上が細く下が太いため、鎖は下ほど外へ押し出され、斜めの表面に沿います。" />
+<DocVideo src="/video/sample/tapered-capsule.mp4" poster="/video/sample/tapered-capsule.jpg" alt="縦に立てた青いCapsuleとTapered Capsuleが鎖と一緒に左右に動き、Capsuleの鎖はまっすぐ側面に沿い、Tapered Capsuleの鎖は下ほど外へ押し出されて斜めに沿う録画" caption="公式サンプル展示3.3の実機録画。青いメッシュは実際のコリジョンと同じ形で、吊り下げ位置と一緒に左右に動きます。左の普通のCapsuleでは、鎖は側面に沿ってまっすぐ垂れます。右のTapered Capsuleは上が細く下が太いため、鎖は下ほど外へ押し出され、斜めの表面に沿います。" />
 
 強いテーパーではChaos形状との完全な接触一致を前提にしません。片側の球がもう片側を含む長さでは、大きい球へ縮退します。正確な条件は[形状リファレンス](/docs/parameters/collision#tapered-capsule)にまとめています。
 
@@ -106,7 +106,7 @@ v1.17.0で追加
 
 ![Detailsの検索欄にコリジョン用と入力した状態。コリジョンカテゴリのコリジョン用Physics AssetにGrayChan_PhysicsAssetが設定されている](/img/editor/physics-asset-for-limits-details-ja.webp)
 
-<DocVideo src="/video/sample/physics-asset-limits.mp4" poster="/video/sample/physics-asset-limits.jpg" alt="走るキャラクターを2体並べ、コリジョンなしでは持ち上げた太ももがスカートの前に突き抜け、PhysicsAssetForLimitsを設定した方はスカートが脚に押されて前に広がる録画" caption="開発版サンプル展示3.7の実機録画を、スカートが見える距離まで寄せて2体を並べたもの。左はコリジョンなしで、持ち上げた太ももがスカートの前に突き抜けます。右は太もも・すねのボディだけを残した `PA_03_07_LegLimits` を設定しており、脚のボディがスカートを前へ押し出します。" />
+<DocVideo src="/video/sample/physics-asset-limits.mp4" poster="/video/sample/physics-asset-limits.jpg" alt="走るキャラクターを2体並べ、コリジョンなしでは持ち上げた太ももがスカートの前に突き抜け、PhysicsAssetForLimitsを設定した方はスカートが脚に押されて前に広がる録画" caption="公式サンプル展示3.7の実機録画を、スカートが見える距離まで寄せて2体を並べたもの。左はコリジョンなしで、持ち上げた太ももがスカートの前に突き抜けます。右は太もも・すねのボディだけを残した `PA_03_07_LegLimits` を設定しており、脚のボディがスカートを前へ押し出します。" />
 
 :::warning 揺れもの自身のボディも取り込まれます
 `PhysicsAssetForLimits` は、このノードが揺らすボーンに付いたボディも区別せずにコリジョンとして取り込みます。そのため、揺れもの自身が押し出されることがあります（例: 腰や背骨、スカートのボーンにもボディがあるPhysicsAssetを、スカートのノードに設定した場合）。その場合は、そのボディを除いたPhysicsAssetを用意して設定してください。展示3.7は、脚のボディだけを残したPhysicsAssetを使っています。
@@ -122,9 +122,9 @@ v1.17.0で追加
 
 `bAllowWorldCollision`（日本語UIでは **World Collisionを許可**）を有効にすると、レベルに置いたメッシュとの当たりをスイープで判定します。正確ですが、物理処理の負荷が大きく上がります。
 
-<DocVideo src="/video/sample/world-collision.mp4" poster="/video/sample/world-collision.jpg" alt="同じ動きで揺れる2本の鎖のうち、World Collisionが無効の鎖はオレンジの箱をすり抜け、有効の鎖は箱に掛かって止まる録画" caption="開発版サンプル展示3.8の実機録画。2本とも吊り下げ位置を往復させています。左の無効の鎖はオレンジの箱をすり抜け、右の有効の鎖は箱に当たって止まります。" />
+<DocVideo src="/video/sample/world-collision.mp4" poster="/video/sample/world-collision.jpg" alt="同じ動きで揺れる2本の鎖のうち、World Collisionが無効の鎖はオレンジの箱をすり抜け、有効の鎖は箱に掛かって止まる録画" caption="公式サンプル展示3.8の実機録画。2本とも吊り下げ位置を往復させています。左の無効の鎖はオレンジの箱をすり抜け、右の有効の鎖は箱に当たって止まります。" />
 
-トレースを使わない軽量な方法として、v1.22予定の [Simple World Collision](/docs/features/simple-world-collision) もあります。開発版サンプルでは、同じ `03_Collision` の展示3.9〜3.12で見比べられます。各項目の詳細は [コリジョンパラメータ](/docs/parameters/collision#world-collision) を参照してください。
+トレースを使わない軽量な方法として、v1.22.0で追加された [Simple World Collision](/docs/features/simple-world-collision) もあります。公式サンプルでは、同じ `03_Collision` の展示3.9〜3.12で見比べられます。各項目の詳細は [コリジョンパラメータ](/docs/parameters/collision#world-collision) を参照してください。
 
 ## コリジョンの追加 {#コリジョンの追加}
 

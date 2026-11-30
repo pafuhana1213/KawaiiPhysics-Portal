@@ -42,7 +42,7 @@ Pick the KawaiiPhysics version that matches your UE version.
 
 | UE Version | KawaiiPhysics |
 |------------|---------------|
-| 5.3–5.8    | 1.21.x (latest) |
+| 5.3–5.8    | 1.22.x (latest) |
 | 5.2        | 1.16.x |
 | 5.0, 5.1   | 1.14.x |
 | 4.27       | 1.11.1 |

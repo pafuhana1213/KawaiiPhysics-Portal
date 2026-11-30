@@ -8,11 +8,11 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Data Asset とプリセット
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+`UKawaiiPhysicsPresetDataAsset` と `UKawaiiPhysicsWindPresetDataAsset` は、v1.22.0 で追加された機能です。
 :::
 
-このページでは、4種類のアセットのデータの持ち方、ノードへ反映されるタイミング、エディタでの同期、旧データとの互換、プリセットの適用対象の決まり方を説明します。未正式リリースの対象は `UKawaiiPhysicsPresetDataAsset` と `UKawaiiPhysicsWindPresetDataAsset` です。
+このページでは、4種類のアセットのデータの持ち方、ノードへ反映されるタイミング、エディタでの同期、旧データとの互換、プリセットの適用対象の決まり方を説明します。
 
 ## このページの要点
 

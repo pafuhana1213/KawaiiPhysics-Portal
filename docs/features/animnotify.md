@@ -25,7 +25,7 @@ v1.21以前では、次の3種類のAnimNotifyを提供しています：
 | UAnimNotifyState_KawaiiPhysicsAddExternalForce | NotifyState | 区間中に外力を適用 |
 | UAnimNotifyState_KawaiiPhysicsSetAlpha | NotifyState | 区間中にAlphaを上書き |
 
-v1.21以前の外力・Alpha Notifyは上記の3種類です。設定倍率・突風の追加Notifyは[後段のv1.22予定セクション](#settings-multiplier-notifies)を参照してください。
+v1.21以前の外力・Alpha Notifyは上記の3種類です。設定倍率・突風の追加Notifyは[後段のv1.22.0で追加されたセクション](#settings-multiplier-notifies)を参照してください。
 
 [ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
 
@@ -34,7 +34,7 @@ v1.21以前の外力・Alpha Notifyは上記の3種類です。設定倍率・�
 - **AnimNotify**: 単一フレームでトリガーされる。瞬間的な衝撃などに使用
 - **AnimNotifyState**: 開始〜終了の区間で動作する。継続的な効果に使用
 
-<DocVideo src="/video/sample/animnotify-external-force.mp4" poster="/video/sample/animnotify-external-force.jpg" alt="待機モーションのキャラクター2体のツインテールが外力で横へ流され、AnimNotifyの方は一瞬はね上がってすぐ戻り、AnimNotifyStateの方は区間のあいだ流れたままになる録画" caption="開発版サンプル展示4.5の実機録画。2体とも待機モーションで、力の向きはどちらも+Y（World）です。左はAnimNotify_KawaiiPhysicsAddExternalForceで、0.5秒の時点で一度だけ×300の力を加えるため、ツインテールが一瞬はね上がってすぐ戻ります。右はAnimNotifyState_KawaiiPhysicsAddExternalForceで、0.5〜1.7秒の区間に×30の力を加え続けるため、そのあいだツインテールが流れたままになります。" />
+<DocVideo src="/video/sample/animnotify-external-force.mp4" poster="/video/sample/animnotify-external-force.jpg" alt="待機モーションのキャラクター2体のツインテールが外力で横へ流され、AnimNotifyの方は一瞬はね上がってすぐ戻り、AnimNotifyStateの方は区間のあいだ流れたままになる録画" caption="公式サンプル展示4.5の実機録画。2体とも待機モーションで、力の向きはどちらも+Y（World）です。左はAnimNotify_KawaiiPhysicsAddExternalForceで、0.5秒の時点で一度だけ×300の力を加えるため、ツインテールが一瞬はね上がってすぐ戻ります。右はAnimNotifyState_KawaiiPhysicsAddExternalForceで、0.5〜1.7秒の区間に×30の力を加え続けるため、そのあいだツインテールが流れたままになります。" />
 
 ![AnimNotifyState External Force](/img/features/animnotify-externalforce.webp)
 
@@ -167,7 +167,7 @@ ConstantAlpha = 0.5f;
 
 ## GameplayTagによるフィルタリング
 
-上記の外力・Alpha NotifyはGameplayTagによるノードのフィルタリングに対応しています。v1.22予定のTrigger Gustは、Nodes宛てとShared Publisher宛てで使うタグが異なります。
+上記の外力・Alpha NotifyはGameplayTagによるノードのフィルタリングに対応しています。v1.22.0で追加されたTrigger Gustは、Nodes宛てとShared Publisher宛てで使うタグが異なります。
 
 ### 設定方法
 
@@ -231,10 +231,10 @@ bFilterExactMatch = true; // 完全一致のみ
 
 ---
 
-## Settings Multiplier / Trigger Gust（v1.22予定） {#settings-multiplier-notifies}
+## Settings Multiplier / Trigger Gust（v1.22.0） {#settings-multiplier-notifies}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ### 概要 {#new-notifies-when-to-use}

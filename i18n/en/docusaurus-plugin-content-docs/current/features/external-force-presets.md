@@ -135,10 +135,18 @@ Gravity is always fixed to WorldSpace. Space selection is not available.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | ForceRateByBoneLengthRate | FRuntimeFloatCurve | - | Force correction curve by bone length ratio |
-| bUseCharacterGravityDirection | bool | false | Use Character's gravity direction (CustomGravityDirection); effective on UE5.3+ |
-| bUseCharacterGravityScale | bool | false | Use Character's GravityScale |
-| bUseOverrideGravityDirection | bool | false | Whether to override gravity direction |
+| bUseCharacterGravityDirection | bool | false | Use Character's gravity direction (CustomGravityDirection); effective on UE5.3+. Not used while `bUseOverrideGravityDirection` is on |
+| bUseCharacterGravityScale | bool | false | Multiply by the magnitude of the Character Movement gravity (including GravityScale). Uses the world gravity when the owner is not a Character |
+| bUseOverrideGravityDirection | bool | false | Whether to override gravity direction. Takes priority over the Character's gravity direction |
 | OverrideGravityDirection | FVector | (0, 0, 0) | Override gravity direction value |
+
+### Behavior Changes in v1.22.0 {#gravity-v122}
+
+:::warning
+- With `bUseCharacterGravityScale` on, the force used to push upward. It now pulls down. To keep the old direction, set `a.AnimNode.KawaiiPhysics.Gravity.LegacyCharacterGravityScaleSign` to `1` (a temporary migration setting that will be removed in a future version).
+- `bUseCharacterGravityScale` now uses the world gravity when the owner is not a Character. Previously the scale was not applied.
+- `bUseOverrideGravityDirection` now takes priority over the Character's gravity direction.
+:::
 
 ### Integration with Character
 
@@ -151,7 +159,7 @@ GravityForce.bUseCharacterGravityDirection = true;
 GravityForce.bUseCharacterGravityScale = true;
 ```
 
-Development sample exhibit 4.8 compares the Character's Gravity Scale at 0.1, 1 and 5.
+Official sample exhibit 4.8 compares the Character's Gravity Scale at 0.1, 1 and 5.
 
 ### Overriding Gravity Direction
 

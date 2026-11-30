@@ -31,7 +31,7 @@ import YouTubeThumbnail from '@site/src/components/YouTubeThumbnail';
 
 | UEバージョン | KawaiiPhysics |
 |-------------|---------------|
-| 5.3〜5.8    | 1.21.x（最新） |
+| 5.3〜5.8    | 1.22.x（最新） |
 | 5.2         | 1.16.x |
 | 5.0, 5.1    | 1.14.x |
 | 4.27        | 1.11.1 |

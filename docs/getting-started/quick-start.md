@@ -34,7 +34,7 @@ AnimGraphで右クリックし、**Kawaii Physics** ノードを追加します�
 
 ![Detailsの検索欄にRoot Boneと入力した状態。ボーンカテゴリのRoot BoneにTorus001が設定され、その下に追加Root Boneがある](/img/editor/root-bone-details-ja.webp)
 
-*開発版サンプル展示1.1のDetails。鎖のRoot BoneにTorus001を設定しています。*
+*公式サンプル展示1.1のDetails。鎖のRoot BoneにTorus001を設定しています。*
 
 :::tip
 例えば髪の毛を揺らしたい場合、髪の根元のボーン（head等）をRoot Boneに設定します。
@@ -54,7 +54,7 @@ AnimGraphで右クリックし、**Kawaii Physics** ノードを追加します�
 
 ![Detailsの検索欄にPhysics Settingsと入力した状態。物理設定カテゴリのPhysics Settingsの中に、Damping 0.1、Stiffness 0.05、World Damping Location 0.8、World Damping Rotation 0.8、Collision Radius 3.0 cm、角度制限モード Cone、Limit Angle 0.0度が並んでいる](/img/editor/physics-settings-details-ja.webp)
 
-*既定値の状態。開発版の画面のため、v1.22予定の **角度制限モード** も表示されています。*
+*既定値の状態。**角度制限モード** はv1.22.0で追加されました。*
 
 各パラメータの効果は [揺れ方の調整](/docs/features/physics-setup) の録画で確認できます。
 

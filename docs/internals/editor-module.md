@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # エディタモジュール
 
-:::note 未リリースの機能を含みます
-このページに登場する Shared Publisher ノード、Wind Scope、Preset Diff、Node Audit の各タブは、v1.22 で予定している未リリースの機能です。
+:::tip バージョン情報
+このページに登場する Shared Publisher ノード、Wind Scope、Preset Diff、Node Audit の各タブは、v1.22.0 で追加された機能です。
 :::
 
 このページはモジュールの中核を扱います。Wind Scope、Node Audit、Preset Diff、`UKawaiiPhysicsEditorLibrary` の設計は[エディタツール](/docs/internals/editor-tools)を参照してください。

@@ -38,7 +38,7 @@ KawaiiPhysicsの問題を調査・解決する方法を説明します。
 
 ![Detailsのデバッグ表示。CommonにBone、Length Rate、Limit Angle、CollisionにSphere、Capsule、Box、Plane、Tapered Capsule、AdvancedにSync Bone、Bone Constraint、External Forceのボタンが並んでいる](/img/editor/debug-display-toggles-ja.webp)
 
-*開発版の画面。Tapered Capsuleのボタンはv1.22予定の機能です。*
+*Tapered Capsuleのボタンはv1.22.0で追加されました。*
 
 | ボタン | 表示する内容 |
 |--------|------------|

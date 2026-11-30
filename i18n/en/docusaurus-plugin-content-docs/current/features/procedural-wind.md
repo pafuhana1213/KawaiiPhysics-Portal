@@ -10,8 +10,8 @@ import DocVideo from '@site/src/components/DocVideo';
 
 # Procedural Wind
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ## Overview {#when-to-use}
@@ -20,7 +20,7 @@ Hair and clothing drifting in a constant direction can look repetitive on an out
 
 Procedural Wind combines steady force with periodic changes, phase changes toward the tips, and random variation. Start with steady wind, then add the changes the scene needs. This makes it easier to see which setting changed the appearance.
 
-<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="Three chains showing ConstantForce, SwayForce and RippleForce" caption="Recorded from development sample exhibit 4.11. Left to right: ConstantForce (steady wind), SwayForce (whole-chain sway), RippleForce (a wave travelling to the tip)." />
+<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="Three chains showing ConstantForce, SwayForce and RippleForce" caption="Recorded from official sample exhibit 4.11. Left to right: ConstantForce (steady wind), SwayForce (whole-chain sway), RippleForce (a wave travelling to the tip)." />
 
 ## Usage {#basic-setup}
 

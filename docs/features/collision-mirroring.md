@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Mirror Data Table for Collision {#mirror-data-table-for-collision}
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 腕や脚の両側に同じ当たり判定を作ると、片側の半径や位置を直すたびに反対側も調整する必要があります。左右ボーンの向きが違うSkeletonでは、Offsetの値をそのままコピーしても同じ位置になりません。
@@ -57,7 +57,7 @@ Tapered Capsuleでは `Radius0` が+Z端、`Radius1` が−Z端です。鏡映�
 
 この実装の左右生成対象はSphere／Capsule／Tapered Capsule／Box／Planeです。Simple World Collisionで収集した周辺形状やConvexを、この設定で任意にミラーする用途には対応していません。
 
-[正式版のコリジョン設定](/docs/features/collision-setup) · [v1.22予定の機能一覧](/docs/preview)
+[コリジョン設定](/docs/features/collision-setup) · [v1.22の新機能一覧](/docs/preview)
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 

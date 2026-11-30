@@ -9,13 +9,13 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Feature Samples
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+The exhibits on this page are included in the official sample for v1.22.0 and later.
 :::
 
 Hair may keep swinging, clothing may pass through the body, or wind may look too uniform. When investigating these problems, a finished Animation Blueprint alone can make it difficult to separate the settings responsible for the motion.
 
-The development sample groups exhibits into seven themes, with dedicated Animation Blueprints you can open from each exhibit. Choose the behavior you want to investigate, inspect its settings and result, then use that as a starting point for your character. This guide is for artists tuning hair or clothing and technical owners examining combinations of settings.
+The official sample groups exhibits into seven themes, with dedicated Animation Blueprints you can open from each exhibit. Choose the behavior you want to investigate, inspect its settings and result, then use that as a starting point for your character. This guide is for artists tuning hair or clothing and technical owners examining combinations of settings.
 
 ## Themes {#artist-start}
 
@@ -28,7 +28,7 @@ The development sample groups exhibits into seven themes, with dedicated Animati
 
 For a finished character, inspect the related part's ABP in `07_Showcase`, then return to a single-feature exhibit to separate the factors involved. The seven themes include existing features; they are not all additions introduced in v1.22. You can also choose from the [Feature Samples Reference](/docs/getting-started/feature-samples#details-topics).
 
-<DocFigure src="/img/sample-level.png" alt="Older sample screenshot with separate Damping and Stiffness rows, collision shape exhibits, and World Collision OFF and ON" caption="Actual sample screenshot reused from the Portal, showing an older exhibit layout. Find the Damping/Stiffness rows to compare one setting at a time; the World Collision panel compares OFF and ON. This is not a v1.22 seven-theme screenshot." />
+<DocFigure src="/img/sample-level.png" alt="Older sample screenshot with separate Damping and Stiffness rows, collision shape exhibits, and World Collision OFF and ON" caption="Actual sample screenshot reused from the Portal, showing an older exhibit layout. Find the Damping/Stiffness rows to compare one setting at a time; the World Collision panel compares OFF and ON. This is not a v1.22.0 seven-theme screenshot." />
 
 ### Themes and Related Pages {#details-topics}
 
@@ -73,15 +73,14 @@ The collision and force themes have many exhibits, so their numbers are listed h
 
 Asset names use two-digit numbers (for example `ABP_02_01_Damping_Default`, `ABP_04_03_BasicExternalForce` and `ABP_07_Kano`), so sorting by name follows the exhibit order.
 
-:::note Changes from earlier development builds
-Earlier development builds had nine themes. For v1.22, the former `07_SimpleWorldCollision` moved into `03_Collision` as 3.9-3.12, the former `08_Wind` moved into the second half of `04_Forces` (4.9-4.14), and the former `09_Showcase` became `07_Showcase`. The numbers in the first half of 04 also changed, and the former 4.10 exhibit for legacy gravity (Use Legacy Gravity) was removed. In 02, 2.8 TeleportRotation and 2.9 WarmUp swapped places. Some recordings and screenshots on this site show the exhibits before these changes.
+:::note Changes from the v1.21.0 sample
+v1.22.0 removed the former sample level `L_KawaiiPhysicsSample` and the `Samples/` folder, and replaced them with exhibits in seven themes. Some recordings and screenshots on this site show exhibits from before v1.22.0.
 :::
 
 ## Levels {#details-levels}
 
 | Purpose | Content location |
 |---|---|
-| Original sample level | `Content/KawaiiPhysicsSample/L_KawaiiPhysicsSample` |
 | Exhibits by theme | `Content/KawaiiPhysicsSample/Examples/` |
 | All themes in one place | `Content/KawaiiPhysicsSample/L_KPS_AllExamples` |
 
@@ -98,7 +97,7 @@ Open `Content/KawaiiPhysicsSample/L_KPS_AllExamples` or a themed level, start Pl
 | H | Open the current exhibit's documentation in the Portal |
 | B | Open the current exhibit's Animation Blueprint in the editor |
 
-In the editor, the sign actor's Details panel also provides **Open Docs** / **Open AnimBP** buttons. Signs show Japanese when the current language is Japanese and English otherwise. The sample configures its own documentation links; these do not necessarily all lead to these preview pages.
+In the editor, the sign actor's Details panel also provides **Open Docs** / **Open AnimBP** buttons. Signs show Japanese when the current language is Japanese and English otherwise. The sample configures its own documentation links; these do not necessarily all lead to this page.
 
 ## Sample Exhibit Examples {#check-result}
 

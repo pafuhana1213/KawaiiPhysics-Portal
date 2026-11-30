@@ -11,6 +11,77 @@ Changelog for KawaiiPhysics.
 
 For the latest release information, see [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases).
 
+## v1.22.x (UE 5.3 - 5.8 Support)
+
+### v1.22.0
+
+See [What's New in v1.22](/docs/preview) for an index by feature.
+
+**Simple World Collision**
+
+Added collision with surrounding world geometry without per-bone traces. It supports actual convex hull shapes (or Bounding Box), and PhysicsAssets for skeletal meshes.
+
+See [Simple World Collision](/docs/features/simple-world-collision) for details.
+
+**Procedural Wind**
+
+Added a time-varying wind external force.
+
+- [Wind presets](/docs/features/procedural-wind#wind-presets) to save wind settings
+- [Wind Scope](/docs/features/wind-scope) to tune settings while viewing the waveform
+- Gusts that stack and can be stopped by handle (Trigger Gust AnimNotify, Blueprint)
+
+See [Procedural Wind](/docs/features/procedural-wind) for details.
+
+**Kawaii Physics Shared Publisher (Experimental)**
+
+Added a node that shares Simple World Collision sources and Procedural Wind (parameters, phase and gusts) across nodes and components. It is experimental, so its settings and behavior may change in the next version.
+
+See [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) for details.
+
+**Settings Presets and Inspection Tools**
+
+Added tag-driven presets for node settings, with Blueprint / Python scripting APIs. Preset Diff shows the differences from a preset, and Node Audit inspects the settings of an AnimBP.
+
+See [Settings Presets](/docs/features/settings-presets) and [Node Audit](/docs/features/node-audit) for details.
+
+**Settings Multiplier**
+
+Added a feature that temporarily scales physics settings and restores them automatically. It is available from Blueprint, AnimNotify / AnimNotifyState, and a Sequencer track.
+
+See [Settings Multiplier](/docs/features/settings-multipliers) for details.
+
+**Other New Features**
+
+- Per Axis LimitAngle for hinges and one-way bends
+- [TimeScale](/docs/parameters/physics#timescale) to run a node's physics slower or faster
+- [Tapered Capsule Collision](/docs/features/collision-setup#tapered-capsule) with a different radius at each end
+- [Mirrored collision generation](/docs/features/collision-mirroring) from a Mirror Data Table
+- Editor Preferences for the color, opacity and outline of collision debug drawing per type
+- [KawaiiPhysicsToolset](/docs/api/mcp) to create, tune and diagnose nodes from an AI assistant
+
+#### Behavior Changes {#v1220-behavior-changes}
+
+- `bUseCharacterGravityScale` of the Gravity external force now pulls down instead of pushing up. It uses the world gravity when the owner is not a Character, and `bUseOverrideGravityDirection` takes priority over the Character's gravity direction ([details](/docs/features/external-force-presets#gravity-v122))
+- Fixed collision-only Bone Subdivision changing the motion even when nothing is touched ([details](/docs/features/bone-subdivision))
+- Collision-only dummy bones now push the real bones
+- A bone inside a box limit is now pushed to the nearest face
+
+#### Renames
+
+- The component-batch functions now use the `OnComponent` suffix (`AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent` / `SetAlphaOnComponent` / `GetAlphaOnComponent`). The old `ToComponent` / `FromComponent` functions are deprecated and still work
+- Fixed the "Planer" typo (`bEnableDebugDrawPlanarLimit`). The Planar Limit debug drawing returns to its default (on) in existing Animation Blueprints; turn it off again if needed
+- Renamed the "Add ExternalForce" notify to "Add ExternalForce (Pulse)"
+
+#### Fixes and Optimization
+
+- Many fixes for BaseBone / World simulation space, teleports, LOD changes, runtime preset application and external forces
+- Performance improvements
+
+#### Sample
+
+- Rebuilt the official sample as [exhibits in seven themes](/docs/getting-started/feature-samples), made in UE 5.8
+
 ## v1.21.x (UE 5.3 - 5.8 Support)
 
 ### v1.21.0

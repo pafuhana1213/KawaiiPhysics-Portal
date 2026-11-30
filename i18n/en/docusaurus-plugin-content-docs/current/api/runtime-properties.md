@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsLibrary — Node Properties and Presets
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 ## Overview {#when-to-use}
@@ -29,7 +29,7 @@ Ordinary property changes do not restore themselves. For effects released when t
 
 Alpha access, external-force add/remove operations, typed/wildcard **external-force** property access, and C++ node collection already exist in v1.21. The additions here include property access on the **node itself** and APIs for the new features. Bone subdivision and fixed substepping are also existing physics features.
 
-| Old name (deprecated, still works) | Recommended development name |
+| Old name (deprecated, still works) | Recommended name since v1.22.0 |
 |---|---|
 | `SetAlphaToComponent` | `SetAlphaOnComponent` |
 | `GetAlphaFromComponent` | `GetAlphaOnComponent` |
@@ -87,7 +87,7 @@ Blueprint-exposed `UKawaiiPhysicsLibrary::ApplyPresetDataAsset` accepts a node r
 
 Application requests ModifyBones and Shared Collision re-initialization. It applies node settings rather than restoring prior values after a duration. Use [Settings Multiplier](/docs/features/settings-multipliers) for temporary effects and [UKawaiiPhysicsLibrary](/docs/api/runtime-properties) for threading and evaluation-context conditions.
 
-[v1.22 Preview Overview](/docs/preview) · [Official Release Physics Setup](/docs/features/physics-setup)
+[What's New in v1.22](/docs/preview) · [Physics Setup](/docs/features/physics-setup)
 
 ## Related UE documentation {#ue-docs}
 

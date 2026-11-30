@@ -48,4 +48,4 @@ Radius = 3.0f;  // 表示名: Collision Radius
 
 v1.21.0の **KawaiiPhysicsLimitsDataAsset** は、球・カプセル・ボックス・平面のコリジョン設定と、編集に使うSkeletonを保存します。Damping、Stiffness、Gravityなどのノード設定は保存しません。
 
-BoneConstraintには [専用のData Asset](/docs/features/data-assets#boneconstraintsdataasset)、ノード設定には [v1.22予定のプリセット](/docs/features/settings-presets)、外力には [外力プリセット](/docs/features/external-force-presets) を使います。
+BoneConstraintには [専用のData Asset](/docs/features/data-assets#boneconstraintsdataasset)、ノード設定には [設定プリセット](/docs/features/settings-presets)、外力には [外力プリセット](/docs/features/external-force-presets) を使います。

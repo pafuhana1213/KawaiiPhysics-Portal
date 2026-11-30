@@ -6,8 +6,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # KawaiiPhysicsAudit Commandlet
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 Run non-interactive audits through the commandlet or Editor API. See [Kawaii Node Audit](/docs/features/node-audit) for the UI workflow. Data fields returned or exported by audits are described below.

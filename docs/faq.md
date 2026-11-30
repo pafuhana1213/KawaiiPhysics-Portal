@@ -6,7 +6,7 @@ description: "KawaiiPhysicsのよくある質問と回答。トラブルシュ�
 
 # FAQ
 
-よくある質問と回答です。最新版（v1.21.0、UE 5.3〜5.8対応）の実装に基づいています。
+よくある質問と回答です。最新版（v1.22.0、UE 5.3〜5.8対応）の実装に基づいています。
 
 ## 一般
 
@@ -34,7 +34,7 @@ description: "KawaiiPhysicsのよくある質問と回答。トラブルシュ�
 
 | UEバージョン | KawaiiPhysics |
 |-------------|---------------|
-| 5.3〜5.8    | v1.21.x（最新） |
+| 5.3〜5.8    | v1.22.x（最新） |
 | 5.2         | v1.16.x |
 | 5.0, 5.1    | v1.14.x |
 | 4.27        | v1.11.1（UE4最終対応） |
@@ -92,6 +92,10 @@ UE 5.2向けのv1.16は、[公開リリースの配布物](https://github.com/pa
 ### Q: フレームレートによって揺れ方が変わります
 
 **A:** v1.21.0で追加された [Fixed Substepping](/docs/advanced/fixed-substepping)（固定タイムステップ）が **デフォルトで有効** です。これによりフレームレートに依存しない安定した挙動になります。もし揺れ方がフレームレートで変わる場合は、**Project Settings > Plugins > Kawaii Physics** の `Use Fixed Substepping` が有効か確認してください。低fpsやヒッチ時の暴走は `Max Substeps`（デフォルト4）で抑えられます。
+
+### Q: v1.22にアップデートしたら揺れ方が変わりました
+
+**A:** v1.22.0には、揺れ方が変わる不具合の修正が含まれています。コリジョン専用のBone Subdivision、Gravity外力の `bUseCharacterGravityScale`、ボックスコリジョンなどを使っている場合は、[更新履歴の「挙動の変更」](/docs/changelog#v1220-behavior-changes)を確認し、必要ならStiffnessなどを調整し直してください。
 
 ### Q: v1.21にアップデートしたら揺れ方が変わりました
 

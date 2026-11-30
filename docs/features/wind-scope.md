@@ -9,8 +9,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Wind Scope
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#強弱の変わり方を数値だけで判断しない}
@@ -50,7 +50,7 @@ Constant、Sway、Ripple、Strength Cycle、Random、Gust、Totalを扱います
 
 ![Wind Scopeウィンドウ。上部にプリセット、テスト突風、コピー、貼り付けと、外力 #0 ProceduralWind、ライブの表示がある。波形はTotalと一斉揺れの成分が重なった正弦波で、下部に表示幅8.0と一時停止がある](/img/editor/wind-scope-ja.webp)
 
-*開発版サンプル展示4.11（SwayForceだけを有効にした風）のWind Scope。Live（日本語UIでは **ライブ**）表示で、一斉揺れ（Sway）の成分だけが波形になっています。*
+*公式サンプル展示4.11（SwayForceだけを有効にした風）のWind Scope。Live（日本語UIでは **ライブ**）表示で、一斉揺れ（Sway）の成分だけが波形になっています。*
 
 ### 起動と共有元の解決 {#details-詳細を調べる}
 

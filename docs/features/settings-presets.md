@@ -9,8 +9,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsPresetDataAsset
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 ## 概要 {#同じ揺れ設定を転記し確認する手間を減らす}
@@ -45,7 +45,7 @@ DetailsのApply Presetは対象のRoot Bone／Exclude Bones／Additional Root Bo
 
 ![KawaiiPhysicsノードのDetails上部。カテゴリフィルタの下のKawaii Physicsツールに、コリジョンをエクスポート、Export BoneConstraints、Export Preset、Apply Preset、Check Preset Diffのボタンが並んでいる](/img/editor/details-tools-ja.webp)
 
-*KawaiiPhysicsノードのDetails上部（開発版）。プリセットの操作は **Kawaii Physics ツール** のボタンから行います。*
+*KawaiiPhysicsノードのDetails上部。プリセットの操作は **Kawaii Physics ツール** のボタンから行います。*
 
 1. 元のKawaii Physicsノードを選びます。
 2. Detailsの `Export Preset` で設定を保存します。
@@ -63,7 +63,7 @@ Skeletonの不一致は警告されますが、適用は停止しません。
 
 ![Kawaii Preset Diffウィンドウ。ABP_05_06_Preset_HairSoftのノードをKPP_Hair_Softと比べて1 properties differと表示され、Physics Settingsの行のNode ValueがDamping=0.35、Preset ValueがDamping=0.10になっている。下にApply Selected、Apply Preset to Node、Update Preset from Nodeのボタンがある](/img/editor/preset-diff-ja.webp)
 
-*開発版サンプル展示5.6のノードで、Dampingだけを0.35に変えて `KPP_Hair_Soft`（Damping 0.10）と比べた画面。差分は `Physics Settings` の1行です。*
+*公式サンプル展示5.6のノードで、Dampingだけを0.35に変えて `KPP_Hair_Soft`（Damping 0.10）と比べた画面。差分は `Physics Settings` の1行です。*
 
 1. 比較したいKawaii Physicsノードを選びます。
 2. Detailsの `Check Preset Diff` を開きます。

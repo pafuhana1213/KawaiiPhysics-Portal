@@ -43,6 +43,19 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'v122-release',
+    date: '2026-11-30',
+    title: 'v1.22.0 のリリースに対応',
+    summary:
+      'v1.22.0 の更新履歴を追加し、各ページの「v1.22予定」の表記を正式リリース版に直しました。「v1.22予定」のページは「v1.22の新機能」に変わりました。公式サンプルの手順は、v1.22.0 のサンプル（UE 5.8）に合わせて書き直しています。Gravity 外力の挙動の変更と、移行用の CVar の説明も追加しました。',
+    items: [
+      {doc: 'changelog', kind: 'updated', note: 'v1.22.0 の更新内容と挙動の変更', hash: 'v1220-behavior-changes'},
+      {doc: 'preview/overview', kind: 'updated', note: 'v1.22 の新機能の一覧'},
+      {doc: 'getting-started/sample-project', kind: 'updated', note: 'v1.22.0 のサンプルの入手と、開発用プラグインを外す手順'},
+      {doc: 'features/external-force-presets', kind: 'updated', note: 'Gravity 外力の v1.22.0 での挙動の変更', hash: 'gravity-v122'},
+    ],
+  },
+  {
     id: 'v122-behavior-fixes',
     date: '2026-11-30',
     title: 'Sync Bone、突風、共有の風などの説明を実装に合わせて修正',

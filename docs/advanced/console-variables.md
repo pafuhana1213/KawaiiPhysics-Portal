@@ -8,7 +8,7 @@ title: "コンソールコマンド / 変数"
 KawaiiPhysics が提供するコンソール変数（CVar）と、デバッグに役立つ統計コマンドの一覧です。すべて `a.AnimNode.KawaiiPhysics.` プレフィックスを持ち、ランタイムの挙動調整やデバッグ表示の切り替えに使用します。
 
 :::note
-このページで扱うのは、すべてコンソール**変数**（値を読み書きするタイプ）です。関数を実行するタイプの「コンソールコマンド」は、v1.22予定の `p.KawaiiPhysics.DumpNodes`（実行中のノードの主な設定をログへ出力。Shipping ビルドでは使えません）だけです。統計表示には UE 標準の `stat` コマンドを利用します。
+このページで扱うのは、すべてコンソール**変数**（値を読み書きするタイプ）です。関数を実行するタイプの「コンソールコマンド」は、v1.22.0で追加された `p.KawaiiPhysics.DumpNodes`（実行中のノードの主な設定をログへ出力。Shipping ビルドでは使えません）だけです。統計表示には UE 標準の `stat` コマンドを利用します。
 :::
 
 ## 使い方
@@ -66,6 +66,12 @@ a.AnimNode.KawaiiPhysics.DebugDrawThickness 2.0
 | CVar | 型 | デフォルト | 説明 |
 |------|----|----------|------|
 | `a.AnimNode.KawaiiPhysics.UseBoneContainerRefSkeletonWhenInit` | bool | `true` | `InitModifyBones` で参照する RefSkeleton の取得元を切り替える。`true` は BoneContainer 側の RefSkeleton を使用（[Issue #174](https://github.com/pafuhana1213/KawaiiPhysics/issues/174) 対応）。旧来の挙動に戻したい場合は `false` |
+
+## 外力の互換用 CVar
+
+| CVar | 型 | デフォルト | 説明 |
+|------|----|----------|------|
+| `a.AnimNode.KawaiiPhysics.Gravity.LegacyCharacterGravityScaleSign` | bool | `false` | v1.22.0で追加。`1` にすると、[Gravity 外力](/docs/features/external-force-presets#gravity-v122)の `bUseCharacterGravityScale` が上向きにかかっていた v1.21 以前の挙動に戻す。移行用の一時的な設定で、将来のバージョンで削除予定 |
 
 ## Shared Collision 系 CVar
 

@@ -21,7 +21,7 @@ This page is a setup **guide**. For full details of the `RootBone` / `ExcludeBon
 Physics is not applied to the Root Bone itself. Physics is applied to its child bones and below.
 :::
 
-<DocVideo src="/video/sample/bone-chain-root.mp4" poster="/video/sample/bone-chain-root.jpg" alt="A chain without KawaiiPhysics next to a chain with RootBone set to Torus001, which sways" caption="Recorded from development sample exhibit 1.1. Left: no KawaiiPhysics. Right: Root Bone set to Torus001, so the bones below it sway." />
+<DocVideo src="/video/sample/bone-chain-root.mp4" poster="/video/sample/bone-chain-root.jpg" alt="A chain without KawaiiPhysics next to a chain with RootBone set to Torus001, which sways" caption="Recorded from official sample exhibit 1.1. Left: no KawaiiPhysics. Right: Root Bone set to Torus001, so the bones below it sway." />
 
 ## Auto-detection
 
@@ -39,7 +39,7 @@ spine_03 (Root Bone - no physics)
 
 The **end bone** of a chain has no child bone, so it lacks a reference for its rotation and its physics tends to be unstable. Setting `DummyBoneLength` to a value greater than 0 adds one **invisible dummy bone** at the tip, giving the end bone a "child" and stabilizing its rotation and sway. It is an important parameter that directly affects how things sway.
 
-<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="Three chains swing left and right with the same motion; at DummyBoneLength 0 the bottom link keeps pointing straight down, at 5 it swings widely, and at 50 it follows gently" caption="Recorded from development sample exhibit 1.2. The three chains move left and right with the same motion, and only DummyBoneLength differs. Watch the bottom link: at 0 (left) it keeps pointing straight down, at 5 (center) it swings widely, and at 50 (right) it follows gently. The rest of each chain moves the same way." />
+<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="Three chains swing left and right with the same motion; at DummyBoneLength 0 the bottom link keeps pointing straight down, at 5 it swings widely, and at 50 it follows gently" caption="Recorded from official sample exhibit 1.2. The three chains move left and right with the same motion, and only DummyBoneLength differs. Watch the bottom link: at 0 (left) it keeps pointing straight down, at 5 (center) it swings widely, and at 50 (right) it follows gently. The rest of each chain moves the same way." />
 
 | Property | Value |
 |----------|-------|
@@ -71,7 +71,7 @@ TArray<FBoneReference> ExcludeBones;
 A bone listed in `ExcludeBones` removes **that bone and all of its descendants** from physics control. If you specify a bone in the middle of a chain, physics will no longer be applied to anything down to the tip from there.
 :::
 
-<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Two characters with Root Bone set to Head: excluding only the face bones lets the fringe sway over the face on the left, and also excluding the fringe and side bangs leaves only the twin tails swaying on the right" caption="Recorded from development sample exhibit 1.3, framed close enough to see the heads. Both sides use Head as the Root Bone. The left excludes only the face bones (eyes, brows, teeth and so on), so the fringe and side bangs also sway and fall over the face. The right also excludes the fringe and side bangs, so only the twin tails sway. A bone listed in Exclude Bones and all of its descendants are removed from the physics calculation." />
+<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Two characters with Root Bone set to Head: excluding only the face bones lets the fringe sway over the face on the left, and also excluding the fringe and side bangs leaves only the twin tails swaying on the right" caption="Recorded from official sample exhibit 1.3, framed close enough to see the heads. Both sides use Head as the Root Bone. The left excludes only the face bones (eyes, brows, teeth and so on), so the fringe and side bangs also sway and fall over the face. The right also excludes the fringe and side bangs, so only the twin tails sway. A bone listed in Exclude Bones and all of its descendants are removed from the physics calculation." />
 
 ### Use Cases
 

@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # ローカルコリジョン
 
-:::warning 未正式リリース
-このページで扱う Tapered Capsule、Collision Mirror、Simple World Collision は、KawaiiPhysics v1.22でリリース予定の機能です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+このページで扱う Tapered Capsule、Collision Mirror、Simple World Collision は、v1.22.0 で追加された機能です。
 :::
 
 このページでは、形状の型、データソースの統合、押し出し計算、World Collision、デバッグ描画、設定変更時の再構築を説明します。Bone Constraint の解法は [拘束と制限](/docs/internals/constraints-and-limits)、Subsystem 側の処理は [Subsystem と Shared Collision](/docs/internals/shared-collision) と [Simple World Collision](/docs/internals/simple-world-collision) で扱います。

@@ -1,19 +1,15 @@
 ---
 sidebar_position: 1
 slug: /preview
-title: "v1.22 Preview (In Development)"
-description: "Experimental documentation for unreleased features planned for KawaiiPhysics v1.22."
+title: "What's New in v1.22"
+description: "An index of the main features added in KawaiiPhysics v1.22."
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-# v1.22 Preview (In Development)
+# What's New in v1.22
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
-:::
-
-These experimental pages introduce features planned for v1.22 based on the development implementation. They are separate from the features available when installing the official v1.21 release.
+This page lists the main features added in v1.22.0 so you can find them by goal. For behavior changes and bug fixes in existing features, see the [Changelog](/docs/changelog).
 
 ## Feature Usage Examples {#artist-start}
 
@@ -45,11 +41,11 @@ These experimental pages introduce features planned for v1.22 based on the devel
 | 16 | [UKawaiiPhysicsEditorLibrary](/docs/api/editor-library) | Edit and compare nodes through editor tools |
 | 17 | [Kawaii Node Audit](/docs/features/node-audit) | Inspect settings throughout an AnimBP |
 
-This index lists the documented features. It does not cover all v1.22 changes or final release contents. The samples and API guides also explain existing functionality where needed.
+This index lists the documented features. It does not cover all v1.22 changes. The samples and API guides also explain existing functionality where needed.
 
 <LegacyReference targets={{"implementation-snapshot": "/en/docs/preview#official-release-documentation"}} to="/en/docs/preview#official-release-documentation" label="Read Related Documentation" />
 
-## Official Release Documentation
+## Related Documentation {#official-release-documentation}
 
 - [Introduction and Supported Versions](/docs/)
 - [Installation](/docs/getting-started/installation)

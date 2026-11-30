@@ -8,8 +8,8 @@ import SharedPublisherComparison from '@site/src/components/SharedPublisherCompa
 
 # Kawaii Physics Shared Publisher
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 :::warning 実験的機能
@@ -20,7 +20,7 @@ Kawaii Physics Shared Publisherは、v1.22では実験的な機能（Experimenta
 
 ![AnimGraphのShared Publisherノード。タイトルはKawaii Physics Shared Publisher (Experimental)で、その下に共有グループタグのKawaiiPhysics.Shared.Defaultが表示され、ノードの下端に青いNOTEの帯がある。出力はOutput Poseにつながっている](/img/editor/shared-publisher-node-ja.webp)
 
-*開発版サンプル展示4.14の `ABP_04_14_Publisher`。Output Poseの直前に置いたShared Publisherノードです。青い帯は、実験的な機能であることを知らせるコンパイル時の通知です。*
+*公式サンプル展示4.14の `ABP_04_14_Publisher`。Output Poseの直前に置いたShared Publisherノードです。青い帯は、実験的な機能であることを知らせるコンパイル時の通知です。*
 
 ## 概要 {#when-to-use}
 
@@ -50,7 +50,7 @@ PublisherのDetailsにあるプレビュー状態（`Preview Status`）の「Sim
 
 ![Shared PublisherノードのDetails。プレビュー状態はpublish 中: KawaiiPhysics.Shared.Default / シリアル 2,140 / Simple World Collision の受け手 0で、消費側を検索ボタン、有効、共有グループタグ、シンプルワールドコリジョン、Wind Scopeボタン、共有Wind、風プリセットDataAsset、風プリセットタグが並び、警告カテゴリに実験段階のクラスを使用と表示されている](/img/editor/shared-publisher-details-ja.webp)
 
-*開発版サンプル展示4.14の `ABP_04_14_Publisher` のDetails。風だけを共有しているので、Simple World Collisionの受け手は0です。シリアルは配信のたびに増えます。*
+*公式サンプル展示4.14の `ABP_04_14_Publisher` のDetails。風だけを共有しているので、Simple World Collisionの受け手は0です。シリアルは配信のたびに増えます。*
 
 ### タグの役割 {#tags}
 
@@ -66,11 +66,11 @@ PublisherのDetailsにあるプレビュー状態（`Preview Status`）の「Sim
 
 ![Kawaii PhysicsノードのDetailsの検索欄に(Experimental)と入力した状態。コリジョン > シンプルワールドコリジョンに収集元 (Experimental)と共有タグ (Experimental)、External ForcesのProcedural Windに風の計算元 (Experimental)がShared、共有Windタグ (Experimental)がKawaiiPhysics.Shared.Defaultで並んでいる](/img/editor/shared-publisher-consumer-details-ja.webp)
 
-*開発版サンプル展示4.14の `ABP_04_14_Consumer` のDetails。風の計算元を `Shared` にして、Publisherの共有グループタグと同じタグを設定しています。Simple World Collisionは使っていないので、収集元と共有タグはグレー表示です。*
+*公式サンプル展示4.14の `ABP_04_14_Consumer` のDetails。風の計算元を `Shared` にして、Publisherの共有グループタグと同じタグを設定しています。Simple World Collisionは使っていないので、収集元と共有タグはグレー表示です。*
 
 ### サンプル {#sample}
 
-開発版サンプルの展示4.14（`04_Forces`）が、Shared Publisherの例です。`ABP_04_14_Publisher` がPublisher、`ABP_04_14_Consumer` が風を受け取る消費側です。Publisherの風向きを変えると、消費側の風向きも変わります。この展示では風だけを共有し、PublisherのSimple World Collisionの収集は無効にしています。
+公式サンプルの展示4.14（`04_Forces`）が、Shared Publisherの例です。`ABP_04_14_Publisher` がPublisher、`ABP_04_14_Consumer` が風を受け取る消費側です。Publisherの風向きを変えると、消費側の風向きも変わります。この展示では風だけを共有し、PublisherのSimple World Collisionの収集は無効にしています。
 
 ## 共有設定とノードごとの設定 {#tuning}
 
@@ -103,7 +103,7 @@ Publisherの `Shared Wind` は、風方向から `Random Force Period` までの
 
 共有中の風の時計は、Publisherの `Shared Wind` の `Time Scale` で進みます。消費側のProcedural Windの `Time Scale` は共有中は使われず、Publisherがなくローカルで動く間だけ効きます。Publisherの `Enabled`、または `Shared Wind` の `Enabled` が無効な間は、消費側の風は0になり、風の時計も止まります。
 
-共有中の風の位相は、Publisherと揃えるためワールドのゲーム時刻で進みます。消費側ノードの [TimeScale](/docs/parameters/physics#timescale)（v1.22予定）を変えても、風の位相の進み方は変わりません。風の力を骨へ加える処理は、ほかの外力と同じくノードの物理の時間で進みます。
+共有中の風の位相は、Publisherと揃えるためワールドのゲーム時刻で進みます。消費側ノードの [TimeScale](/docs/parameters/physics#timescale)を変えても、風の位相の進み方は変わりません。風の力を骨へ加える処理は、ほかの外力と同じくノードの物理の時間で進みます。
 
 `Wind Preset Data Asset` と `Wind Preset Tag` を設定すると、初期化・再初期化時に選んだプリセットをShared Windへ適用します。Publisher側の適用に成功すると、プリセットの11項目に加えてShared Windの`Enabled=true`、`TimeScale=1`も設定します。ここで設定するEnabled／TimeScaleはPublisher自身のShared Windの値で、消費側の同名プロパティを書き換える操作ではありません。ただし、共有中の風の有効状態と位相クロックにはPublisher側の値が使われます。この2値を保持する通常のランタイム風プリセットAPIとは範囲が異なります。詳細は[風プリセット](/docs/features/procedural-wind#wind-presets)を参照してください。
 

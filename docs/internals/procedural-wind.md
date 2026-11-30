@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # Procedural Wind
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 このページでは波形の合成、時刻、状態の持ち方を説明します。外力としての呼び出し回数と `ExternalForceSpace` の扱いは[外力](/docs/internals/external-forces)、Publisher 側の処理は [Shared Publisher](/docs/internals/shared-publisher) を参照してください。
@@ -176,7 +176,7 @@ Gust の経路は3つあります。
 
 一時 Gust は、`ConstantForce` などが 0 の Procedural Wind に `RequestLocalGust` で突風だけを持たせたものです。元の風の `Gusts` は変わらず、別の外力として加算されます。そのため元の風の `ScopeBuffer` には記録されません。
 
-継承元の風があれば、一時 Gust の時計は継承元に合わせます。`SimulateModifyBones` が評価ごとに継承元の `Time`、`UnscaledTime`、`ClockGeneration` を一時 Gust の `Inherited...` へ写し、一時 Gust の `PreApply` は自分で時刻を進める代わりにこの値を使います。最初の評価だけは取り込んだときの継承元の時刻から始めるので、ここでも最初の経過時間は1フレーム分です。継承元が無効になるか、削除や配列の変更で `ExternalForces` の同じ位置の風と一致しなくなると、以後は自分の時計で進みます。キューと継承の処理、項目の寿命は[ランタイム制御と要求キュー](/docs/internals/runtime-control)を参照してください。
+継承元の風があれば、一時 Gust の時計は継承元に合わせます。`SimulateModifyBones` が評価ごとに継承元の `Time`、`UnscaledTime`、`ClockGeneration` を一時 Gust の `Inherited...` へ写し、一時 Gust の `PreApply` は自分で時刻を進める代わりにこの値を使います。最初の評価だけは取り込んだときの継承元の時刻から始めるので、ここでも最初の経過時間は1フレーム分です。次のどれかになると、継承元から切り離され、以後は自分の時計で進みます。継承元が無効になる、削除や配列の変更で `ExternalForces` の同じ位置の風と一致しなくなる、継承元が使う Publisher の風が無効になる（`bPublisherWindDisabled`）、継承元の時計が前回写した時刻より戻る（float の丸めによる微小な戻りは除きます）。無効な Publisher では時計が止まり、戻った時計では追いつくまで突風が止まるので、写し続けると突風が終わらなかったり、吹き直したりするためです。最初の評価より前に継承元の時計が戻ったときは切り離さず、戻った後の時計から始めます。キューと継承の処理、項目の寿命は[ランタイム制御と要求キュー](/docs/internals/runtime-control)を参照してください。
 
 ## ランタイム更新
 

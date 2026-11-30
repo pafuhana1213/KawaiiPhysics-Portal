@@ -6,7 +6,7 @@ description: "Frequently asked questions about KawaiiPhysics. Troubleshooting, p
 
 # FAQ
 
-Frequently asked questions and answers. Based on the latest version (v1.21.0, supporting UE 5.3–5.8).
+Frequently asked questions and answers. Based on the latest version (v1.22.0, supporting UE 5.3–5.8).
 
 ## General
 
@@ -34,7 +34,7 @@ See [Installation](/docs/getting-started/installation) for setup instructions.
 
 | UE Version | KawaiiPhysics |
 |------------|---------------|
-| 5.3–5.8    | v1.21.x (latest) |
+| 5.3–5.8    | v1.22.x (latest) |
 | 5.2        | v1.16.x |
 | 5.0, 5.1   | v1.14.x |
 | 4.27       | v1.11.1 (final UE4 support) |
@@ -92,6 +92,10 @@ The UE 5.2 row (v1.16) reflects the UE 5.2 / 5.3 / 5.4 binaries in the [publishe
 ### Q: The motion changes depending on frame rate
 
 **A:** [Fixed Substepping](/docs/advanced/fixed-substepping), added in v1.21.0, is **enabled by default**, which produces stable, frame-rate-independent behavior. If the motion still changes with frame rate, check that `Use Fixed Substepping` is enabled under **Project Settings > Plugins > Kawaii Physics**. Runaway at low fps or during hitches can be capped with `Max Substeps` (default 4).
+
+### Q: The motion changed after updating to v1.22
+
+**A:** v1.22.0 includes bug fixes that change the motion. If you use collision-only Bone Subdivision, `bUseCharacterGravityScale` of the Gravity external force, or box collision, check ["Behavior changes" in the changelog](/docs/changelog#v1220-behavior-changes) and readjust settings such as Stiffness if needed.
 
 ### Q: The motion changed after updating to v1.21
 

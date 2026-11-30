@@ -6,8 +6,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsLibrary — Transient Effects and Wind
 
-:::warning Not Officially Released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 Control temporary settings multipliers, gusts, wind parameters, and the Shared Publisher from Blueprint and C++. See [Settings Multiplier](/docs/features/settings-multipliers) and [Procedural Wind](/docs/features/procedural-wind) for effect setup.
@@ -56,7 +56,7 @@ Use the handle-based APIs in `UKawaiiPhysicsLibrary` to add a short burst for a 
 
 When `RiseTime + DecayTime` exceeds `Duration`, both are shortened by the same ratio so that their sum fits in `Duration`, and the hold time becomes 0. Specify a positive, finite Duration. At zero or below, or with a non-finite value, no gust is started: the node API returns `NotValid`, the component API returns 0, the shared gust API returns false, and the handle stays unset.
 
-A gust's `Duration` and a generic transient force's `LifetimeSeconds` advance in the node's physics time. With the node's [TimeScale](/docs/parameters/physics#timescale) at 0.5, they last twice as long in real time. However, while the wind a gust inherits from is using the publisher's wind, the gust also advances with that wind's clock and does not follow the node's `TimeScale`.
+A gust's `Duration` and a generic transient force's `LifetimeSeconds` advance in the node's physics time. With the node's [TimeScale](/docs/parameters/physics#timescale) at 0.5, they last twice as long in real time. However, while the wind a gust inherits from is using the publisher's wind, the gust also advances with that wind's clock and does not follow the node's `TimeScale`. If the publisher's wind is disabled or the clock of the inherited wind rewinds, the gust then finishes on its own clock (the node's physics time).
 
 `bRealTimeEnvelope` defaults to true and ignores the ProceduralWind `TimeScale` (the wind's own time multiplier); it still follows the node's `TimeScale`. With false, the inherited wind's Time Scale also affects progress. Both depend on animation evaluation: URO / LOD suspension can extend the elapsed real duration.
 
@@ -91,7 +91,7 @@ Use `FKawaiiProceduralWindDynamicParams` with `SetProceduralWindParameters` / `S
 
 `GetProceduralWindParameters` includes pending updates issued earlier in the same frame and returns all overrides as true. You can edit and submit that snapshot, or create a new struct with only the intended overrides enabled. [Wind Scope](/docs/features/wind-scope) helps compare waveforms and presets.
 
-[v1.22 Preview Overview](/docs/preview) · [Official Release External Force Presets](/docs/features/external-force-presets)
+[What's New in v1.22](/docs/preview) · [External Force Presets](/docs/features/external-force-presets)
 
 ## Runtime Control {#publisher-runtime-control}
 
@@ -103,7 +103,7 @@ Kawaii Physics Shared Publisher is an experimental feature in v1.22. Its setting
 
 See [UKawaiiPhysicsLibrary](/docs/api/runtime-properties) for related operations and [GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics) for inspection data.
 
-[v1.22 Preview Overview](/docs/preview)
+[What's New in v1.22](/docs/preview)
 
 The publisher also shares 13 wind parameters and active gust state. Use `SetProceduralWindParametersOnSharedPublisher` to update shared values, and `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` to start or stop a shared gust. These differ from handle-based APIs that add transient forces to individual nodes. Up to 8 shared gusts overlap and add up; beyond that, the oldest gust is dropped. Stopping affects every shared gust running at that point. See [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) for targets and persistence.
 

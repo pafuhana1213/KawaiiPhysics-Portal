@@ -8,8 +8,8 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # エディタツール
 
-:::warning 未正式リリース
-この機能はまだ正式リリースされていません。KawaiiPhysics v1.22でリリース予定です。開発中のため仕様が変更される場合があります。
+:::tip バージョン情報
+v1.22.0で追加
 :::
 
 このページは各ツールの構成と、ノードの情報をどの経路で読み書きするかを説明します。タブの登録やプレビューとの同期は[エディタモジュール](/docs/internals/editor-module)を参照してください。

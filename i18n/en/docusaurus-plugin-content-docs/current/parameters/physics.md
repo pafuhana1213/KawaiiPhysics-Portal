@@ -155,8 +155,8 @@ Only enabled when SimulationSpace is BaseBoneSpace.
 
 ### TimeScale {#timescale}
 
-:::warning Not officially released
-This feature has not been officially released yet. It is planned for KawaiiPhysics v1.22. Specifications may change during development.
+:::tip Version Info
+Added in v1.22.0
 :::
 
 **Physics time multiplier** - Slows down or speeds up only this node's physics, separately from world or actor time. `0.5` runs at half speed and `2` at double speed.
@@ -174,7 +174,7 @@ This feature has not been officially released yet. It is planned for KawaiiPhysi
 
 When only the animation is slowed down (a slow-motion version of the animation, or a sequence's `RateScale`), KawaiiPhysics still sways in real time, so only the sway looks fast. Set `TimeScale` to the animation's speed and the sway runs at the same speed.
 
-<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="Both characters play the run animation at 0.25x; the twin tails at TimeScale 0.25 sway as slowly as the animation, and at 1 they flutter at real-time speed" caption="Recorded from development sample exhibit 2.12. Both characters play the run animation at 0.25x (A_KPS_Run_RateScale_0_25, RateScale 0.25). On the left, at TimeScale 0.25, the sway matches the animation; on the right, at 1 (default), only the twin tails move at real-time speed." />
+<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="Both characters play the run animation at 0.25x; the twin tails at TimeScale 0.25 sway as slowly as the animation, and at 1 they flutter at real-time speed" caption="Recorded from official sample exhibit 2.12. Both characters play the run animation at 0.25x (A_KPS_Run_RateScale_0_25, RateScale 0.25). On the left, at TimeScale 0.25, the sway matches the animation; on the right, at 1 (default), only the twin tails move at real-time speed." />
 
 You can also match them with the actor's `CustomTimeDilation`, but it slows down the AnimBP playback as well, so an animation you have already slowed down becomes even slower.
 
@@ -238,7 +238,7 @@ Connect the pin to an AnimBP variable, or write it through the node property API
 | Type | float |
 | Default | 10.0 |
 
-:::note Movement used for the check (planned for v1.22)
+:::note Movement used for the check (since v1.22.0)
 Both thresholds are compared with the component's movement and rotation since the previous frame. Even when some frames run no physics step (a small `TimeScale`, or a frame rate above `TargetFramerate`), the movement accumulated over those frames is not used for the check.
 
 With fixed substepping in v1.21, the accumulated movement was compared, so an ordinary turn could be treated as a teleport.

@@ -8,7 +8,7 @@ title: "Console Commands / Variables"
 A reference of the console variables (CVars) provided by KawaiiPhysics, plus the stat commands useful for debugging. All CVars share the `a.AnimNode.KawaiiPhysics.` prefix and are used to tune runtime behavior or toggle debug visualization.
 
 :::note
-Everything on this page is a console **variable** (a value you read or write). The only function-style "console command" is `p.KawaiiPhysics.DumpNodes`, planned for v1.22, which logs the main settings of running nodes (not available in Shipping builds). For profiling, use UE's standard `stat` commands.
+Everything on this page is a console **variable** (a value you read or write). The only function-style "console command" is `p.KawaiiPhysics.DumpNodes`, added in v1.22.0, which logs the main settings of running nodes (not available in Shipping builds). For profiling, use UE's standard `stat` commands.
 :::
 
 ## Usage
@@ -66,6 +66,12 @@ Debug drawing can be filtered by GameplayTag. See [Debugging](/docs/advanced/deb
 | CVar | Type | Default | Description |
 |------|------|---------|-------------|
 | `a.AnimNode.KawaiiPhysics.UseBoneContainerRefSkeletonWhenInit` | bool | `true` | Selects which RefSkeleton `InitModifyBones` reads from. `true` uses the BoneContainer's RefSkeleton (fix for [Issue #174](https://github.com/pafuhana1213/KawaiiPhysics/issues/174)). Set to `false` to revert to the previous behavior |
+
+## External Force Compatibility CVars
+
+| CVar | Type | Default | Description |
+|------|------|---------|-------------|
+| `a.AnimNode.KawaiiPhysics.Gravity.LegacyCharacterGravityScaleSign` | bool | `false` | Added in v1.22.0. `1` restores the behavior of v1.21 and earlier, where `bUseCharacterGravityScale` of the [Gravity external force](/docs/features/external-force-presets#gravity-v122) pushed upward. A temporary migration setting that will be removed in a future version |
 
 ## Shared Collision CVars
 
