@@ -298,13 +298,13 @@ function VersionInfoSection() {
             <div className={styles.versionLabel}>
               {translate({id: 'homepage.version.latest', message: '最新バージョン'})}
             </div>
-            <div className={styles.versionValue}>1.22.0</div>
+            <div className={styles.versionValue}>1.22.1</div>
           </div>
           <div className={styles.versionCard}>
             <div className={styles.versionLabel}>
               {translate({id: 'homepage.version.ue', message: '対応UEバージョン'})}
             </div>
-            <div className={styles.versionValue}>5.3 - 5.8</div>
+            <div className={styles.versionValue}>5.3 - 5.9</div>
           </div>
           <div className={styles.versionCard}>
             <div className={styles.versionLabel}>

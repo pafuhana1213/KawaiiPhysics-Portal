@@ -43,6 +43,18 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'v1221-release',
+    date: '2026-12-13',
+    title: 'v1.22.1 のリリースに対応',
+    summary:
+      'v1.22.1 の更新履歴を追加し、対応UEバージョンを 5.3〜5.9 に更新しました。v1.22.1 では UE 5.9 に対応し、AnimBP エディタのプレビューを一時停止中にノードを選択するとクラッシュする不具合を修正しています。',
+    items: [
+      {doc: 'changelog', kind: 'updated', note: 'v1.22.1 の更新内容'},
+      {doc: 'intro', kind: 'updated', note: '対応UEバージョンを 5.3〜5.9 に更新'},
+      {doc: 'faq', kind: 'updated', note: '対応UEバージョンを 5.3〜5.9 に更新'},
+    ],
+  },
+  {
     id: 'v122-release',
     date: '2026-11-30',
     title: 'v1.22.0 のリリースに対応',

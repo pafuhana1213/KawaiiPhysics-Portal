@@ -52,7 +52,7 @@ KawaiiPhysics の中心は `FAnimNode_KawaiiPhysics` という1つの AnimGraph 
 
 <DocFigure src="/img/generated/internals-modules-ja.svg" alt="KawaiiPhysics、KawaiiPhysicsSequencer、KawaiiPhysicsEd、KawaiiPhysicsTests の Type、役割、6本の依存関係" caption="矢印を依存元から依存先へたどると、4モジュールの関係を確認できます。" maxWidth={960} />
 
-対応エンジンは UE 5.3 から 5.8 です。バージョン差は `UE_VERSION_OLDER_THAN` で分岐しています。
+対応エンジンは UE 5.3 から 5.9 です。バージョン差は `UE_VERSION_OLDER_THAN` で分岐しています。
 
 ## 中心となるデータ
 
