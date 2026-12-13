@@ -11,7 +11,12 @@ KawaiiPhysicsの更新履歴です。
 
 最新のリリース情報は [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases) を参照してください。
 
-## v1.22.x (UE 5.3〜5.8対応)
+## v1.22.x (UE 5.3〜5.9対応)
+
+### v1.22.1
+
+- UE 5.9 に対応しました
+- AnimBP エディタのプレビューを一時停止した状態で、Root Bone を設定した Kawaii Physics ノードを選択するとクラッシュする不具合を修正しました
 
 ### v1.22.0
 

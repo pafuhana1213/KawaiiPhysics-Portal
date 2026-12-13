@@ -11,7 +11,12 @@ Changelog for KawaiiPhysics.
 
 For the latest release information, see [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases).
 
-## v1.22.x (UE 5.3 - 5.8 Support)
+## v1.22.x (UE 5.3 - 5.9 Support)
+
+### v1.22.1
+
+- Added support for UE 5.9.
+- Fixed a crash when selecting a Kawaii Physics node with a Root Bone while the Animation Blueprint editor preview is paused.
 
 ### v1.22.0
 

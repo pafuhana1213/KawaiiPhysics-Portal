@@ -9,7 +9,7 @@ description: "How to run the official KawaiiPhysics sample project (KawaiiPhysic
 Use the official sample to try out hair and clothing physics. For your first run, choose the latest v1.22.0 release. To try it in UE 5.3–5.7, use the v1.21.0 sample.
 
 :::note
-The v1.22.0 sample was made in **UE 5.8**. The plugin itself supports UE 5.3–5.8, but the sample's assets do not open in 5.7 or earlier.
+The v1.22.0 sample was made in **UE 5.8**. The plugin itself supports UE 5.3–5.9 (5.9 from v1.22.1), but the sample's assets do not open in 5.7 or earlier.
 :::
 
 ## What the Sample Contains
@@ -36,7 +36,7 @@ KawaiiPhysics/
 |------|---------|
 | Project file | `KawaiiPhysicsSample.uproject` |
 | Sample level | `Content/KawaiiPhysicsSample/L_KPS_AllExamples` |
-| UE versions supported by the v1.22.0 plugin | 5.3–5.8 (see the [compatibility table](/docs/#supported-versions) for details) |
+| UE versions supported by the v1.22.x plugin | 5.3–5.9 (5.9 from v1.22.1; see the [compatibility table](/docs/#supported-versions) for details) |
 
 The UE versions in this table describe the plugin's supported range. They do not guarantee that the sample's assets and levels will open in a different UE version.
 

@@ -130,7 +130,7 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 ## エンジンバージョンの互換
 
-対応範囲は UE 5.3 から 5.8 です。API の差は `UE_VERSION_OLDER_THAN` で分岐します。`KawaiiPhysicsTests` と Editor 系のモジュールも同じ範囲をビルドします。対応バージョンの表記は `Tools/check_version_consistency.py` と CI が確認します。
+対応範囲は UE 5.3 から 5.9 です。API の差は `UE_VERSION_OLDER_THAN` で分岐します。`KawaiiPhysicsTests` と Editor 系のモジュールも同じ範囲をビルドします。対応バージョンの表記は `Tools/check_version_consistency.py` と CI が確認します。
 
 ## 変更後の確認
 
