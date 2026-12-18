@@ -7,8 +7,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "if": "Bash(git commit *)",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && npm run build || exit 2",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/build-before-commit.mjs\"",
             "timeout": 300,
             "statusMessage": "Running npm run build before commit..."
           }
