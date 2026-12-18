@@ -50,6 +50,7 @@ function VideoCard({game, onPlay}: {game: GameTitle; onPlay: (videoId: string) =
       </div>
       <div className={styles.videoInfo}>
         <div className={styles.gameName}>{game.name}</div>
+        {game.releaseNote && <div className={styles.gameCompany}>{game.releaseNote}</div>}
         {game.company && <div className={styles.gameCompany}>{game.company}</div>}
       </div>
     </div>
@@ -171,9 +172,9 @@ export default function AdoptionPage(): ReactNode {
             <p>
               {translate({
                 id: 'adoption.rs3du.sourceNote',
-                message: 'ロマンシング サガ3 デスティニーユナイテッドは2027年発売予定です。公式PCライセンスに Kawaii Physics の記載があります。',
+                message: 'ロマンシング サガ3 デスティニーユナイテッドは2027年2月4日発売予定です（Steam版は2月5日）。公式PCライセンスに Kawaii Physics の記載があります。',
               })}{' '}
-              <a href="https://www.square-enix.com/saga/en-us/games/romancing-saga-3-destinies-united/" target="_blank" rel="noopener noreferrer">
+              <a href={translate({id: 'adoption.rs3du.officialSiteUrl', message: 'https://www.jp.square-enix.com/rs3r/', description: 'Official site URL for the current locale'})} target="_blank" rel="noopener noreferrer">
                 {translate({id: 'adoption.rs3du.officialSite', message: '公式サイト'})}
               </a>{' / '}
               <a href="https://store.jp.square-enix.com/estore/pages/sp_romasaga3_du.aspx" target="_blank" rel="noopener noreferrer">
@@ -209,7 +210,19 @@ export default function AdoptionPage(): ReactNode {
               <p>© SQUARE ENIX</p>
               <p>© Netmarble Corp. All Rights Reserved.</p>
               <p>© Hotta Studio, a Perfect World company. All Rights Reserved.</p>
+              <p>©2026 ELEMENTA</p>
+              <p>©GPTRACK50 Inc. ALL RIGHTS RESERVED.</p>
+              <p>© 2026 YerkDiff</p>
+              <p>© NetEase Interactive Entertainment Pte. Ltd.</p>
               <p>©SEGA. All rights reserved.</p>
+              <p>© GungHo Online Entertainment, Inc.</p>
+              <p>
+                DUNE: AWAKENING TM &amp; © 2025 Legendary. DUNE, DUNE: AWAKENING, LEGENDARY, and the Knot logo are registered trademarks of Legendary. Used with permission by Funcom. All Rights Reserved.
+                <br />
+                Funcom and the Funcom logo are trademarks of Funcom Oslo AS.
+              </p>
+              <p>Mandragora: Whispers of the Witch Tree © 2025 All rights reserved. Developed by Primal Game Studio Ltd. Published by Knights Peak Interactive — a division of MY.GAMES Holdings LTD.</p>
+              <p>©2026 Nacon. Dragonkin: The Banished ©2026 Published by Nacon and developed by EKO Software. All Rights Reserved</p>
               <p>©Konami Digital Entertainment</p>
               <p>© SNK CORPORATION ALL RIGHTS RESERVED.</p>
               <p>©Nitroplus</p>
@@ -220,6 +233,7 @@ export default function AdoptionPage(): ReactNode {
               <p>©ATLUS ©SEGA All rights reserved.</p>
               <p>©KURO GAMES. ALL RIGHTS RESERVED.</p>
               <p>©2024 SHIFT UP Corporation</p>
+              <p>©Pocketpair, Inc.</p>
               <p>©バード・スタジオ／集英社 ©Bandai Namco Entertainment Inc.</p>
               <p>©Nintendo</p>
               <p>©Bandai Namco Entertainment Inc.</p>
