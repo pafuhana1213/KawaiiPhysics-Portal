@@ -138,23 +138,6 @@
     "message": "Planned for February 4, 2027",
     "description": "Planned release date for Romancing SaGa 3: Destinies United"
   },
-  "adoption.rs3du.sourceNote": {
-    "message": "Romancing SaGa 3: Destinies United is planned for release on February 4, 2027 (February 5 on Steam). Its official PC license disclosure lists Kawaii Physics.",
-    "description": "Source note for the announced adoption"
-  },
-  "adoption.rs3du.officialSite": {
-    "message": "Official site"
-  },
-  "adoption.rs3du.officialSiteUrl": {
-    "message": "https://www.square-enix.com/saga/en-us/games/romancing-saga-3-destinies-united/",
-    "description": "Official site URL for the current locale"
-  },
-  "adoption.rs3du.releaseInfo": {
-    "message": "Release information"
-  },
-  "adoption.rs3du.pcLicense": {
-    "message": "Official PC license disclosure"
-  },
   "adoption.game.whereTheSeedsFall": {
     "message": "Where the Seeds Fall",
     "description": "Game title"
@@ -182,6 +165,10 @@
   "adoption.game.mongil": {
     "message": "MonGil: STAR DIVE",
     "description": "Game title"
+  },
+  "adoption.company.zukunCover": {
+    "message": "Toei Zukun Lab / COVER",
+    "description": "Company name"
   },
   "adoption.company.tarkHotaruika": {
     "message": "TARK / Hotaruika Museum",
