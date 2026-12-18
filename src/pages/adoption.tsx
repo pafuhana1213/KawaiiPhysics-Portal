@@ -171,21 +171,6 @@ export default function AdoptionPage(): ReactNode {
           <div className={styles.note}>
             <p>
               {translate({
-                id: 'adoption.rs3du.sourceNote',
-                message: 'ロマンシング サガ3 デスティニーユナイテッドは2027年2月4日発売予定です（Steam版は2月5日）。公式PCライセンスに Kawaii Physics の記載があります。',
-              })}{' '}
-              <a href={translate({id: 'adoption.rs3du.officialSiteUrl', message: 'https://www.jp.square-enix.com/rs3r/', description: 'Official site URL for the current locale'})} target="_blank" rel="noopener noreferrer">
-                {translate({id: 'adoption.rs3du.officialSite', message: '公式サイト'})}
-              </a>{' / '}
-              <a href="https://store.jp.square-enix.com/estore/pages/sp_romasaga3_du.aspx" target="_blank" rel="noopener noreferrer">
-                {translate({id: 'adoption.rs3du.releaseInfo', message: '発売情報'})}
-              </a>{' / '}
-              <a href="https://www.square-enix-games.com/en_GB/documents/romancing-saga-3-destinies-united-pc-installer-software-and-associated-plug-ins-content-protection-disclosure" target="_blank" rel="noopener noreferrer">
-                {translate({id: 'adoption.rs3du.pcLicense', message: '公式PCライセンス'})}
-              </a>
-            </p>
-            <p>
-              {translate({
                 id: 'adoption.note',
                 message:
                   '※ 公開情報をもとに作成しています。掲載内容に問題がある場合はお知らせください。',
@@ -221,6 +206,7 @@ export default function AdoptionPage(): ReactNode {
                 <br />
                 Funcom and the Funcom logo are trademarks of Funcom Oslo AS.
               </p>
+              <p>© COVER Corp.</p>
               <p>Mandragora: Whispers of the Witch Tree © 2025 All rights reserved. Developed by Primal Game Studio Ltd. Published by Knights Peak Interactive — a division of MY.GAMES Holdings LTD.</p>
               <p>©2026 Nacon. Dragonkin: The Banished ©2026 Published by Nacon and developed by EKO Software. All Rights Reserved</p>
               <p>©Konami Digital Entertainment</p>

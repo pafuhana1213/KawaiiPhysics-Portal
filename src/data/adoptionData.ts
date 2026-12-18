@@ -46,6 +46,7 @@ export const adoptionData: YearData[] = [
         {name: translate({id: 'adoption.game.sonicRacing', message: 'ソニックレーシング クロスワールド'}), company: 'SEGA', videoId: 'Ks_Uxuhz6nc'},
         {name: 'METAL GEAR SOLID Δ: SNAKE EATER', company: 'KONAMI', videoId: '6WuqxGg0yek'},
         {name: 'Dune: Awakening', company: 'Funcom', videoId: 'ztdVjiRpYfo'},
+        {name: 'Die For You / Mori Calliope', company: translate({id: 'adoption.company.zukunCover', message: '東映ツークン研究所 / カバー'}), videoId: 'ykuVlT8Yi4g'},
         {name: translate({id: 'adoption.game.fatalFury', message: '餓狼伝説 City of the Wolves'}), company: 'SNK CORPORATION', videoId: 'uBBsQiifm5w'},
         {name: 'Dolls Nest', company: translate({id: 'adoption.company.nitroplus', message: 'ニトロプラス'}), videoId: 'XJZ-VX4QSw8'},
         {name: 'Clair Obscur: Expedition 33', company: 'Sandfall Interactive / Kepler Interactive', videoId: 'ejgW-upPMgk'},
