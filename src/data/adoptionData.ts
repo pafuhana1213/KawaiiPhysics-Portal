@@ -27,6 +27,7 @@ export const adoptionData: YearData[] = [
         {name: translate({id: 'adoption.game.dqm4', message: 'ドラゴンクエストモンスターズ4 枯れ木の国のビアンカ・フローラ'}), company: 'SQUARE ENIX', videoId: 'd3pGz7nXMxo'},
         {name: translate({id: 'adoption.game.whereTheSeedsFall', message: '崩落の国'}), company: translate({id: 'adoption.company.cygamesEdgeZereo', message: 'CygamesEdge / ゼレオ'}), videoId: '1K9JOa0--bM'},
         {name: 'Stupid Never Dies', company: 'GPTRACK50 / SEGA', videoId: 'OV0uchJoqM8'},
+        {name: translate({id: 'adoption.game.dw2Remastered', message: '真・三國無双２ with 猛将伝 Remastered'}), company: 'KOEI TECMO', videoId: 'nNfwe314QJY'},
         {name: 'Scarlet Skips', company: 'Yerk Games', videoId: '3ev2bVpMtiw'},
         {name: 'MARVEL Tokon: Fighting Souls', company: 'ARC SYSTEM WORKS / SIE', videoId: '2sXxUOqoAGA'},
         {name: 'BEAST OF REINCARNATION', company: 'Game Freak / Fictions', videoId: 'zPAv3JEvtCs'},

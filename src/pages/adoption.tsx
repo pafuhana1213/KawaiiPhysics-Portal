@@ -219,6 +219,7 @@ export default function AdoptionPage(): ReactNode {
               <p>©Nitroplus</p>
               <p>©2025 Sandfall Interactive SAS - Published by Kepler Interactive Limited.</p>
               <p>©KOEI TECMO GAMES. All rights reserved.</p>
+              <p>©コーエーテクモゲームス All rights reserved.</p>
               <p>©2025 YUKE'S ©2025 D3PUBLISHER</p>
               <p>©2024 Kadokawa Games / Dragami Games</p>
               <p>©ATLUS ©SEGA All rights reserved.</p>
