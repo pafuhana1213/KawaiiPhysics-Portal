@@ -16,6 +16,7 @@ export const adoptionData: YearData[] = [
     {
       year: 2027,
       titles: [
+        {name: 'Fate/EXTRA Record', company: 'TYPE-MOON / Meteorise / Aniplex', videoId: 'fx1tWpvpagA', releaseNote: translate({id: 'adoption.release.fateExtraRecord', message: '2027年1月28日発売予定'})},
         {name: translate({id: 'adoption.game.rs3du', message: 'ロマンシング サガ3 デスティニーユナイテッド'}), company: 'SQUARE ENIX', videoId: 'ltcuGGKR8aU', releaseNote: translate({id: 'adoption.release.rs3du', message: '2027年2月4日発売予定'})},
       ],
     },
