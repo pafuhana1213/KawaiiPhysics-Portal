@@ -135,15 +135,19 @@
     "description": "Game title"
   },
   "adoption.release.rs3du": {
-    "message": "Planned for 2027",
-    "description": "Planned release year for Romancing SaGa 3: Destinies United"
+    "message": "Planned for February 4, 2027",
+    "description": "Planned release date for Romancing SaGa 3: Destinies United"
   },
   "adoption.rs3du.sourceNote": {
-    "message": "Romancing SaGa 3: Destinies United is planned for release in 2027. Its official PC license disclosure lists Kawaii Physics.",
+    "message": "Romancing SaGa 3: Destinies United is planned for release on February 4, 2027 (February 5 on Steam). Its official PC license disclosure lists Kawaii Physics.",
     "description": "Source note for the announced adoption"
   },
   "adoption.rs3du.officialSite": {
     "message": "Official site"
+  },
+  "adoption.rs3du.officialSiteUrl": {
+    "message": "https://www.square-enix.com/saga/en-us/games/romancing-saga-3-destinies-united/",
+    "description": "Official site URL for the current locale"
   },
   "adoption.rs3du.releaseInfo": {
     "message": "Release information"
@@ -158,6 +162,10 @@
   "adoption.company.cygamesEdgeZereo": {
     "message": "CygamesEdge / ZEREO",
     "description": "Company name"
+  },
+  "adoption.game.silverPalace": {
+    "message": "Silver Palace",
+    "description": "Game title"
   },
   "adoption.game.dq7": {
     "message": "DRAGON QUEST VII Reimagined",
@@ -225,6 +233,10 @@
   },
   "adoption.game.persona3r": {
     "message": "Persona 3 Reload",
+    "description": "Game title"
+  },
+  "adoption.game.palworld": {
+    "message": "Palworld",
     "description": "Game title"
   },
   "adoption.game.jjk": {
