@@ -134,6 +134,10 @@
     "message": "Romancing SaGa 3: Destinies United",
     "description": "Game title"
   },
+  "adoption.release.fateExtraRecord": {
+    "message": "Planned for January 28, 2027",
+    "description": "Planned release date for Fate/EXTRA Record"
+  },
   "adoption.release.rs3du": {
     "message": "Planned for February 4, 2027",
     "description": "Planned release date for Romancing SaGa 3: Destinies United"

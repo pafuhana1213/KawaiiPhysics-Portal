@@ -183,6 +183,7 @@ export default function AdoptionPage(): ReactNode {
               {translate({id: 'adoption.copyrights', message: '著作権表示'})}
             </Heading>
             <div className={styles.copyrightsList}>
+              <p>©TYPE-MOON All Rights Reserved.</p>
               <p>© Cygames, Inc.</p>
               <p>
                 (C) 2026 MARVEL
