@@ -6,7 +6,7 @@ description: "Frequently asked questions about KawaiiPhysics. Troubleshooting, p
 
 # FAQ
 
-Frequently asked questions and answers. Based on the latest version (v1.22.1, supporting UE 5.3–5.9).
+Frequently asked questions and answers. Based on the latest version (v1.22.2, supporting UE 5.3–5.9).
 
 ## General
 

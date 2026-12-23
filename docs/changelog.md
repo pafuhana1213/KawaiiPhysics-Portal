@@ -13,6 +13,12 @@ KawaiiPhysicsの更新履歴です。
 
 ## v1.22.x (UE 5.3〜5.9対応)
 
+### v1.22.2
+
+- UE 5.9 で、Kawaii Physics ノードと Shared Publisher ノードの Details から、サブカテゴリ（ワールドコリジョン、外力、カーブなど）が表示されなくなる不具合を修正しました
+- サブカテゴリの見出しの区切りを ` > ` に統一しました（例: `Shared Publisher > 風`）。Preset DataAsset の Details では、サブカテゴリが親カテゴリの直後に並びます。設定値と実行時の挙動は変わりません
+- AnimGraph の編集モードで、LimitAngle（Cone）のデバッグ表示をボーンの長さに合わせて描くようにしました
+
 ### v1.22.1
 
 - UE 5.9 に対応しました

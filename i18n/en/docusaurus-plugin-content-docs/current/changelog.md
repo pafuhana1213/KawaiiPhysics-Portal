@@ -13,6 +13,12 @@ For the latest release information, see [GitHub Releases](https://github.com/paf
 
 ## v1.22.x (UE 5.3 - 5.9 Support)
 
+### v1.22.2
+
+- Fixed the sub-categories (World Collision, External Force, curves and others) missing from the Details panel of the Kawaii Physics and Shared Publisher nodes in UE 5.9.
+- Sub-category headings now consistently use ` > ` as the separator (for example, `Shared Publisher > Wind`). In the Details panel of a Preset DataAsset, sub-categories are listed right after their parent category. Setting values and runtime behavior are unchanged.
+- The LimitAngle (Cone) debug display in the AnimGraph edit mode is now drawn at bone length.
+
 ### v1.22.1
 
 - Added support for UE 5.9.
