@@ -298,7 +298,7 @@ function VersionInfoSection() {
             <div className={styles.versionLabel}>
               {translate({id: 'homepage.version.latest', message: '最新バージョン'})}
             </div>
-            <div className={styles.versionValue}>1.22.1</div>
+            <div className={styles.versionValue}>1.22.2</div>
           </div>
           <div className={styles.versionCard}>
             <div className={styles.versionLabel}>

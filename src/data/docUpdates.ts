@@ -43,6 +43,14 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'v1222-release',
+    date: '2026-12-24',
+    title: 'v1.22.2 のリリースに対応',
+    summary:
+      'v1.22.2 の更新履歴を追加しました。v1.22.2 では、UE 5.9 で Kawaii Physics ノードの Details からサブカテゴリが表示されなくなる不具合を修正しています。',
+    items: [{doc: 'changelog', kind: 'updated', note: 'v1.22.2 の更新内容'}],
+  },
+  {
     id: 'v1221-release',
     date: '2026-12-13',
     title: 'v1.22.1 のリリースに対応',
