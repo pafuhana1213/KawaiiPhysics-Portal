@@ -52,7 +52,7 @@ const channels: ContactChannel[] = [
     titleId: 'contact.form.title',
     titleDefault: 'お問い合わせフォーム',
     descriptionId: 'contact.form.description',
-    descriptionDefault: '採用報告やプライベートなお問い合わせはこちら',
+    descriptionDefault: '採用報告や非公開でのお問い合わせはこちら',
     linkTextId: 'contact.form.linkText',
     linkTextDefault: 'フォームを開く',
     href: 'https://forms.gle/74S7mDvakPpaH9BUA',

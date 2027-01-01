@@ -9,7 +9,7 @@ import DocFigure from '@site/src/components/DocFigure';
 # エディタツール
 
 :::tip バージョン情報
-v1.22.0で追加
+v1.22.0 で追加
 :::
 
 このページは各ツールの構成と、ノードの情報をどの経路で読み書きするかを説明します。タブの登録やプレビューとの同期は[エディタモジュール](/docs/internals/editor-module)を参照してください。
@@ -60,7 +60,7 @@ KawaiiPhysics のエディタツールは、ノードの設定の確認、比較
 | Wind Scope（Live 値） | 実行中ノードの ProceduralWind の `UPROPERTY` 値 | `UpdateLiveEditValuesFromRuntime` | なし。表示専用で torn-read を許容 |
 | Wind Scope（書き込み） | 実行中ノードの `PendingParams`、`PendingGusts` | `RequestDynamicParams`、`RequestGust` | `RuntimeState->Mutex` |
 | Node Audit | グラフノードの `Node` | `CollectKawaiiPhysicsGraphNodes`。AnimBlueprint をロードする | なし |
-| Preset Diff | グラフノードの `Node` と `Preset.Node` | `FProperty` の反射で比較 | なし |
+| Preset Diff | グラフノードの `Node` と `Preset.Node` | `FProperty` のリフレクションで比較 | なし |
 | Editor Library | グラフノードの `Node` | `FKawaiiPhysicsGraphNodeHandle` の弱参照 | なし |
 | Toolset（編集系） | グラフノードの `Node` | `unreal.KawaiiPhysicsEditorLibrary` | なし |
 | Toolset（実行時診断） | 直近の評価で使われた値 | `unreal.KawaiiPhysicsLibrary.get_runtime_node_infos_on_component` | Game Thread 専用。評価中には呼ばず、コンポーネントの Tick 後に呼ぶ |
@@ -90,16 +90,16 @@ Wind Scope は ProceduralWind の波形を表示し、その場でパラメー�
 
 タブは `RegisterActiveTimer(1.0f / 60.0f, ...)` で `TickWindScope` を実行します。処理順は次のとおりです。
 
-1. ドラッグ中なのにマウスキャプチャが無ければ、`FinalizeAbandonedWindDrag` でドラッグを確定します。
+1. ドラッグ中なのにマウスキャプチャがなければ、`FinalizeAbandonedWindDrag` でドラッグを確定します。
 2. `TryResolvePendingReconnect` で再接続を試みます。
 3. `TryGetPreviewForceCopy` でグラフ側の ProceduralWind をコピーし、編集パネルの表示値を更新します。
 4. `UpdateLiveEditValuesFromRuntime` で実行中の値を読みます。
-5. Pause 中でなければ、`TryUpdateFromLiveRuntime` で Live のサンプルを取得します。Live の対象が無いときだけ `RebuildPreviewSamples` を実行します。
+5. Pause 中でなければ、`TryUpdateFromLiveRuntime` で Live のサンプルを取得します。Live の対象がないときだけ `RebuildPreviewSamples` を実行します。
 6. グラフへサンプルと表示設定を渡します。
 
-Live のサンプルは、`RecordScopeSample` が Worker から書くリングバッファです。バッファの長さは `ScopeBufferSize`（512）で、`#if WITH_EDITOR` の中にあります。`TryUpdateFromLiveRuntime` は Mutex の中でスナップショットへコピーするだけにして、`ScopeSampleCount` が増えていなければ何もしません。新しいサンプルが無い tick でも Live の対象が解決できていれば、Preview に切り替えません。
+Live のサンプルは、`RecordScopeSample` が Worker から書くリングバッファです。バッファの長さは `ScopeBufferSize`（512）で、`#if WITH_EDITOR` の中にあります。`TryUpdateFromLiveRuntime` は Mutex の中でスナップショットへコピーするだけにして、`ScopeSampleCount` が増えていなければ何もしません。新しいサンプルがない Tick でも Live の対象が解決できていれば、Preview に切り替えません。
 
-Preview は `ComputeWindSample(SampleTime, 0.0f)` で 240 点を計算します。`LengthRate` が 0 なのは、Live のサンプルも `PreApply` で同じ `LengthRate` で計算されているためです。これで2つの波形は同じ基準で比較できます。`ComputeWindSample` は `PreApply` と共有の関数なので、合成式の変更は両方の表示に影響します。
+Preview は `ComputeWindSample(SampleTime, 0.0f)` で 240点を計算します。`LengthRate` が 0 なのは、Live のサンプルも `PreApply` で同じ `LengthRate` で計算されているためです。これで2つの波形は同じ基準で比較できます。`ComputeWindSample` は `PreApply` と共有の関数なので、合成式の変更は両方の表示に影響します。
 
 プリセットのボタンにマウスを乗せると、`OnPresetButtonHovered` がコピーした ProceduralWind へプリセットを適用し、`Total` のゴースト波形を作ります。
 
@@ -112,16 +112,16 @@ Wind Scope はノードへ値を書いても `PostEditChangeProperty` を呼び�
 | ドラッグ開始（Begin） | `DragStartWind` に現在値を保存 | なし | なし |
 | ドラッグ中（Interactive） | 値を直接書く | 対応項目を送る | なし |
 | ドラッグ確定（Committed） | 開始時の値へ戻してから `Modify` し、新しい値を書く | 対応項目を送る | あり |
-| 既定値へ戻す | `ResetWindParamToDefault` | 対応項目を送る | あり |
+| デフォルト値へ戻す | `ResetWindParamToDefault` | 対応項目を送る | あり |
 | プリセットの適用 | `ApplyDynamicParams`。`bIsEnabled` と `TimeScale` も上書き | 同じ `Params` を送る | あり |
 | 貼り付け | `*Wind = PastedWind` | `BuildDynamicParamsSnapshot` を送る | あり |
 | Test Gust | なし | `RequestGust` | なし |
 
 ドラッグの確定で値を一度戻すのは、`Modify` の時点でノードがドラッグ前の値を持つようにするためです。確定の値が開始時と同じなら、トランザクションを作りません。AnimBlueprint の変更状態は `MarkWindScopeGraphNodeModified` が付けます。
 
-ノードへ値を書いた経路は `SyncEditValuesAfterWrite` を通します。編集パネルの `SSpinBox` は `CachedEditValues` にバインドされており、Slate はテキスト確定の直後に同じコールスタックでバインド値を読み直します。次の tick を待つと旧値が読まれて入力欄が戻り、フォーカスを外したときに旧値がノードへ書き戻されます。
+ノードへ値を書いた経路は `SyncEditValuesAfterWrite` を通します。編集パネルの `SSpinBox` は `CachedEditValues` にバインドされており、Slate はテキスト確定の直後に同じコールスタックでバインド値を読み直します。次の Tick を待つと旧値が読まれて入力欄が戻り、フォーカスを外したときに旧値がノードへ書き戻されます。
 
-例外は `ApplyWindParamEdit` の中断の経路です。ドラッグの確定で開始時の値へ戻した後に `CanEditWindProperty` が false なら、同期せずに終了します。表示値は次の `TickWindScope` で更新されます。
+例外は `ApplyWindParamEdit` が途中で中断される経路です。ドラッグ確定時に開始時の値へ戻した直後に `CanEditWindProperty` が `false` となった場合は、同期を行わずに終了します（表示値は次の `TickWindScope` で更新されます）。
 
 ### 編集パネルのパラメータ定義
 
@@ -129,23 +129,23 @@ Wind Scope はノードへ値を書いても `PostEditChangeProperty` を呼び�
 
 | フィールド | 意味 |
 |---|---|
-| `bDynamicParamsSupported` | `BuildDynamicParamsForProperty` で実行中ノードへ送れる項目。`ParameterMode` と `Seed` は false |
+| `bDynamicParamsSupported` | `BuildDynamicParamsForProperty` で実行中ノードへ送れる項目。`ParameterMode` と `Seed` は `false` |
 | `bAdvancedOnly` | Advanced モードでだけ表示 |
-| `bVisibleForSharedPublisher` | Publisher を対象にしたときの表示。`*PhaseOffset` と `Seed` は false |
+| `bVisibleForSharedPublisher` | Publisher を対象にしたときの表示。`*PhaseOffset` と `Seed` は `false` |
 
-対象が消費側のノードのままで `IsRedirectedToShared` が true のとき（Publisher から元のノードへ戻った場合や、Publisher が別の AnimBlueprint にある場合）は、`IsSharedWindPublisherParameter` の13項目を編集できません。プリセットの適用と貼り付けも無効になります。
+対象が受け取り側ノードのままで `IsRedirectedToShared` が `true` のとき（Publisher から元のノードへ戻った場合や、Publisher が別の AnimBlueprint にある場合）は、`IsSharedWindPublisherParameter` の13項目を編集できません。プリセットの適用と貼り付けも無効になります。
 
 実行中の値と編集値の差が `LiveValueTolerance`（0.01）を超えた行には、実行中の値を表示します。
 
 ### プリセットの保存先
 
-プリセット一覧は `UKawaiiPhysicsDeveloperSettings::WindScopePresetDataAsset` の `Presets` を使い、未設定か空なら `UKawaiiPhysicsWindPresetDataAsset::GetDefaultPresets` を使います。`SaveCurrentWindAsPreset` は設定されたアセットにだけ書き込みます。上書きの前に、対象のインデックスの名前と Tag が `CachedPresets` の同じ位置と一致することを確認し、違っていれば中止します。ほかの行やパラメータの値の変更は確認しません。
+プリセット一覧は `UKawaiiPhysicsDeveloperSettings::WindScopePresetDataAsset` の `Presets` を使い、未設定か空なら `UKawaiiPhysicsWindPresetDataAsset::GetDefaultPresets` を使います。`SaveCurrentWindAsPreset` は設定されたアセットにだけ書き込みます。上書きの前に、対象インデックスにあるプリセットの名前と Tag が `CachedPresets` の同じ位置と一致することを確認し、異なっていれば中止します。なお、ほかの行やパラメータ値の変更までは検証しません。
 
 ### タブの状態と再接続
 
 タブを開くと `SaveLastTargetArgs` が AnimBlueprint のパス、`NodeGuid`、種類、インデックスを `GEditorPerProjectIni` の `[KawaiiPhysicsEd]` へ保存します。エディタのレイアウト復元のように引数なしでタブが作られた場合は、`LoadPendingReconnectFromConfig` がこの値を読みます。
 
-再接続は `TryResolvePendingReconnect` が毎 tick 確認します。AnimBlueprint がロード済みなら `SetArgs` します。`WindScopeReconnectTryLoadDelay`（5 秒）経ってもロードされていなければ `RequestAsyncLoad` を開始します。`OpenWindow` で明示的に開かれたら、待機中の再接続は破棄します。
+再接続は `TryResolvePendingReconnect` が毎 Tick 確認します。AnimBlueprint がロード済みなら `SetArgs` します。`WindScopeReconnectTryLoadDelay`（5秒）経ってもロードされていなければ `RequestAsyncLoad` を開始します。`OpenWindow` で明示的に開かれたら、待機中の再接続は破棄します。
 
 `SetArgs` はサンプル、`PreviewTime`、`LastLiveSampleCount`、ドラッグの状態をリセットします。
 
@@ -157,9 +157,9 @@ Preset Diff はグラフノードとプリセットの差分を表示し、片�
 
 `KawaiiPhysicsPresetDiff::BuildSnapshot` は `Preset.MatchesNode` を実行し、比較対象のプロパティごとに `FKawaiiPhysicsPresetDiffPropertyRow` を作ります。値の文字列は `ExportText` で作ります。差分の有無は文字列でなく `MatchesNode` の結果で決まります。
 
-比較の対象は `ClassifyNodeProperty` の分類で決まります。`ShouldApplyNodeProperty` が true のプロパティだけを比較するので、既定のオプションではボーン割り当てと `KawaiiPhysicsTag` は差分になりません。比較には `PPF_DeepComparison | PPF_DeepCompareInstances` を使います。分類の詳細は [Data Asset とプリセット](/docs/internals/presets-and-data-assets) を参照してください。
+比較の対象は `ClassifyNodeProperty` の分類で決まります。`ShouldApplyNodeProperty` が `true` のプロパティだけを比較するので、デフォルトのオプションではボーン割り当てと `KawaiiPhysicsTag` は差分になりません。比較には `PPF_DeepComparison | PPF_DeepCompareInstances` を使います。分類の詳細は [Data Asset とプリセット](/docs/internals/presets-and-data-assets) を参照してください。
 
-`BuildSnapshotsForNode` は `FindAllPresetAssetData` で全プリセットをロードし、`TargetsNodeTag` が true のプリセットについてスナップショットを作ります。
+`BuildSnapshotsForNode` は `FindAllPresetAssetData` で全プリセットをロードし、`TargetsNodeTag` が `true` のプリセットについてスナップショットを作ります。
 
 ### タブの操作
 
@@ -172,7 +172,7 @@ Preset Diff はグラフノードとプリセットの差分を表示し、片�
 | Update Preset from Node | `OnUpdatePresetFromNodeClicked` | 確認の後、選択または差分のプロパティをプリセットへコピー |
 | Refresh | `OnRefreshClicked` | `BuildSnapshotsForNode` で作り直し、選択中のプリセットを維持 |
 
-ノードへ書く2つの操作は、適用の前に `BuildSnapshot` で最新の状態を作り、`SnapshotRowsMatch` で表示中の値と比較します。比較の範囲は、Apply Selected では選択したプロパティだけ、Apply Preset to Node では比較対象の全プロパティです。値が変わっていれば適用せず、一覧を更新して中止します。`CustomExternalForces` は `DuplicateCustomExternalForces` で複製し、Outer を書き込み先のオブジェクトにします。
+ノードへ書く2つの操作は、適用の前に `BuildSnapshot` で最新の状態を作り、`SnapshotRowsMatch` で表示中の値と比較します。比較の範囲は、Apply Selected では選択したプロパティだけ、Apply Preset to Node では比較対象の全プロパティです。値が変わっていれば適用を取りやめ、一覧を最新状態に更新して中止します。なお、`CustomExternalForces` は `DuplicateCustomExternalForces` で複製し、書き込み先のオブジェクトを Outer に設定します。
 
 プリセットの Details には `FKawaiiPhysicsPresetDataAssetDetails` が Find Target Nodes と Apply to Project (Dry Run) のボタンを追加します。どちらも結果を Node Audit のタブへ渡します。
 
@@ -184,7 +184,7 @@ Node Audit はプロジェクトの KawaiiPhysics ノードを一覧にするツ
 
 ### 監査エントリ
 
-`MakeAuditEntry` はノードの設定を `FKawaiiPhysicsNodeAuditEntry` にコピーし、渡されたプリセットを順に照合します。`TargetsNodeTag` が true のプリセットを数えて `MatchedPresetCount` に入れ、最初に一致したプリセットとだけ `MatchesNode` で比較します。プリセットの順序はパスのソート順です。`DiffValues` は `bIncludeDiffValues` が true のときだけ計算します。
+`MakeAuditEntry` はノードの設定を `FKawaiiPhysicsNodeAuditEntry` にコピーし、渡されたプリセットを順に照合します。`TargetsNodeTag` が `true` のプリセットを数えて `MatchedPresetCount` に入れ、最初に一致したプリセットとだけ `MatchesNode` で比較します。プリセットの順序はパスのソート順です。`DiffValues` は `bIncludeDiffValues` が `true` のときだけ計算します。
 
 対象の AnimBlueprint は `FindAnimBlueprintAssetDataReferencingTags` で、ロードせずに絞り込みます。
 
@@ -193,7 +193,7 @@ Node Audit はプロジェクトの KawaiiPhysics ノードを一覧にするツ
 3. ロード済みなら、メモリ上のノードのタグで判定します。保存直後は AssetRegistry の依存情報がディスクの再スキャンまで更新されないためです。
 4. それ以外は AssetRegistry の `SearchableName` 依存から GameplayTag の名前を調べます。非 Exact では保存されたタグ名の前方一致で子タグも拾います。
 
-ヘッダのコメントが既知の限界として挙げているのは、UE 4.15 より前に保存された非常に古いパッケージです。
+既知の制限として、UE 4.15 より前に保存された非常に古いパッケージは対象外です。
 
 ### コマンドレット
 
@@ -214,20 +214,20 @@ Node Audit はプロジェクトの KawaiiPhysics ノードを一覧にするツ
 | コード | 意味 |
 |---|---|
 | 0 | プリセットとの差分なし |
-| 1 | `MatchedPresetPath` が有効で `bMatchesPreset` が false のノードがある |
+| 1 | `MatchedPresetPath` が有効で `bMatchesPreset` が `false` のノードがある |
 | 2 | 監査の失敗、または JSON の書き込み失敗 |
 
-一致するプリセットが無いノードは差分に数えません。
+一致するプリセットがないノードは差分に数えません。
 
 ### タブ
 
-`SKawaiiPhysicsNodeAuditWindow` は引数の `bShowDiffColumns` で Matches、DiffProperties、ViewDiff の列を切り替えます。Find Target Nodes は false、Dry Run は true で開きます。JSON の Export は `KawaiiPhysicsAuditJson::MakeAuditJsonObject` を使い、コマンドレットとスキーマを共有します。`TotalAnimBlueprints` だけは意味が異なり、タブでは一覧に含まれる AnimBlueprint の数を入れます。
+`SKawaiiPhysicsNodeAuditWindow` は引数の `bShowDiffColumns` で Matches、DiffProperties、ViewDiff の列を切り替えます。Find Target Nodes では `false`、Dry Run では `true` を指定して開きます。JSON の Export は `KawaiiPhysicsAuditJson::MakeAuditJsonObject` を使い、コマンドレットとスキーマを共有します。`TotalAnimBlueprints` だけは意味が異なり、タブでは一覧に含まれる AnimBlueprint の数を入れます。
 
 Apply to Project は確認のダイアログの後で `ApplyPresetToProject(Preset, false, bCheckOutFiles, Report)` を呼び、返された `Report` で一覧を置き換えます。`Report` のエントリは適用の前に作られます。
 
 ## UKawaiiPhysicsEditorLibrary
 
-`UKawaiiPhysicsEditorLibrary` は `UBlueprintFunctionLibrary` で、グラフノードの操作を Blueprint と Python へ公開します。`UFUNCTION` は 46 個あります。Wind Scope を除くツールはこのクラスを共通の実装として使います。
+`UKawaiiPhysicsEditorLibrary` は `UBlueprintFunctionLibrary` で、グラフノードの操作を Blueprint と Python へ公開します。`UFUNCTION` は 46個あります。Wind Scope を除くツールはこのクラスを共通の実装として使います。
 
 ### API の分類
 
@@ -273,7 +273,7 @@ return NotifyGraphNodePropertyChanged(GraphNode, ChangedProperty);
 |---|---|
 | `AddKawaiiPhysicsNodes` | 全リクエストで1つ。何も変更しなければ `Cancel` |
 | `ApplyPresetToGraphNode` | ノードごとに1つ |
-| `ApplyPresetToProject` | 全体をまとめるトランザクションは無く、ノードごとの `ApplyPresetToGraphNode` が開く |
+| `ApplyPresetToProject` | 全体をまとめるトランザクションはなく、ノードごとの `ApplyPresetToGraphNode` が開く |
 | `SetPresetNodePropertyFromString`、`SetPresetTargetTags`、`SetPresetDescription` | トランザクションなし。`Modify` と `MarkPackageDirty` だけを呼ぶ |
 
 `AddKawaiiPhysicsNodes` は変更の種類で通知を分けます。ノードや変換ノードを追加したら `MarkBlueprintAsStructurallyModified`、既存ノードの更新や接続だけなら `MarkBlueprintAsModified` です。
@@ -282,18 +282,18 @@ return NotifyGraphNodePropertyChanged(GraphNode, ChangedProperty);
 
 ### ApplyPresetToProject
 
-`TargetTags` が空のプリセットは何もしません。`TargetsNodeTag` のコメントにあるとおり、全ノードの書き換え事故を避けるためです。処理は AnimBlueprint ごとに次の順で進みます。
+`TargetTags` が空のプリセットは何もしません。全ノードを誤って書き換える事故を避けるためです。処理は AnimBlueprint ごとに次の順で進みます。
 
 1. `CollectKawaiiPhysicsGraphNodes` で対象のノードを集めます。
 2. ノードごとに `MakeAuditEntry` で適用前の状態を `OutReport` へ追加します。`bDryRun` ならここで次のノードへ進みます。
 3. アセットごとに1回だけ `CheckOutPackageIfNeeded` を試みます。失敗したら、そのアセットの残りのノードをスキップします。
 4. `ApplyPresetToGraphNode` を呼びます。
 
-この関数は保存もコンパイルもしません。アセット 20 個ごとに `CollectGarbage` を実行するので、変更済みの AnimBlueprint は `TStrongObjectPtr` の配列で保持します。`AuditKawaiiPhysicsNodes` も同じ間隔で GC します。
+この関数は保存もコンパイルもしません。アセット 20個ごとに `CollectGarbage` を実行するので、変更済みの AnimBlueprint は `TStrongObjectPtr` の配列で保持します。`AuditKawaiiPhysicsNodes` も同じ間隔で GC します。
 
 ### 配置
 
-`AddKawaiiPhysicsNodes` はリクエストを `ResolvePlacementRequest` で解決し、`ValidateResolvedPlacementRequest` を通ったものだけを処理します。`MatchKey` で既存ノードが見つかれば更新し、無ければ `FGraphNodeCreator` で作成します。ノードの値は `ApplyResolvedPlacementToGraphNode` が設定します。プリセットを適用した後で、リクエストの RootBone、ExcludeBones、AdditionalRootBones、Tag で上書きします。
+`AddKawaiiPhysicsNodes` はリクエストを `ResolvePlacementRequest` で解決し、`ValidateResolvedPlacementRequest` を通ったものだけを処理します。`MatchKey` で既存ノードが見つかれば更新し、なければ `FGraphNodeCreator` で作成します。ノードの値は `ApplyResolvedPlacementToGraphNode` が設定します。プリセットを適用した後で、リクエストの RootBone、ExcludeBones、AdditionalRootBones、Tag で上書きします。
 
 `bAutoConnect` は `ConnectGraphNodeBeforeResult` で Result の直前へ接続し、必要なら空間変換ノードを追加します。`Comment` を指定すると `FindOrAddMcpCommentNode` がコメント枠を追加します。UE 5.5 以上では `UKawaiiPhysicsMcpCommentNode`、それ未満では `UEdGraphNode_Comment` を使います。配置の間隔と方向は `UKawaiiPhysicsDeveloperSettings` の `McpNodePlacement*` で設定します。
 
@@ -305,7 +305,7 @@ return NotifyGraphNodePropertyChanged(GraphNode, ChangedProperty);
 |---|---|
 | `Content/Python/init_unreal.py` | 登録の入口 |
 | `kawaii_physics_toolset/registration.py` | `toolset_registry.registration.Registration` への登録 |
-| `kawaii_physics_toolset/toolset.py` | `KawaiiPhysicsToolset`（`unreal.ToolsetDefinition` の派生）。`@toolset_registry.tool_call` のメソッドが 73 個 |
+| `kawaii_physics_toolset/toolset.py` | `KawaiiPhysicsToolset`（`unreal.ToolsetDefinition` の派生）。`@toolset_registry.tool_call` のメソッドが 73個 |
 | `kawaii_physics_toolset/skills/kawaii_physics_setup.py` | `KawaiiPhysicsSetupSkill`（`unreal.AgentSkill` の派生） |
 | `kawaii_physics_toolset/motion_metrics.py` | 動きの記録の分析。`unreal` を import しない |
 | `kawaii_physics_toolset/tests/` | `test_toolset.py`、`test_motion_metrics.py` |
@@ -320,18 +320,18 @@ UE 5.8 の MCP は省略可能なリスト引数（`list[...] | None`）への�
 
 ### Editor Library との関係
 
-編集系のツールは、引数を検証して例外へ変換し、`unreal.KawaiiPhysicsEditorLibrary` を呼ぶ薄い層です。たとえば `set_graph_node_property` は `set_graph_node_property_from_string` が false を返すと `RuntimeError` を送出します。実行時の操作は `unreal.KawaiiPhysicsLibrary` を呼びます。
+編集系のツールは、引数を検証して例外へ変換し、`unreal.KawaiiPhysicsEditorLibrary` を呼ぶ薄い層です。たとえば `set_graph_node_property` は `set_graph_node_property_from_string` が `false` を返すと `RuntimeError` を送出します。実行時の操作は `unreal.KawaiiPhysicsLibrary` を呼びます。
 
 Toolset にだけ実装がある処理もあります。
 
 | 機能 | 実装 |
 |---|---|
 | ボーンとコリジョンの隙間の確認 | `toolset.py` の `_geom_*`。`get_runtime_node_infos_on_component` の結果から計算 |
-| 貫通とボーンのサンプラー | `unreal.register_slate_post_tick_callback` で毎 tick 記録 |
+| 貫通とボーンのサンプラー | `unreal.register_slate_post_tick_callback` で毎 Tick 記録 |
 | 動きの分析 | `motion_metrics.py` |
 | 環状のボーン拘束の作成 | `build_ring_bone_constraints` |
 
-対象のワールドは `_resolve_world(prefer_pie)` が決めます。`prefer_pie` が true なら `get_game_world()` を先に使い、無ければ `GetEditorWorldIgnoringPlayMode` でエディタのワールドを取得します。`UnrealEditorSubsystem.get_editor_world()` は PIE 中にエラーを出して None を返すため、C++ 側に専用の関数を用意しています。
+対象のワールドは `_resolve_world(prefer_pie)` が決めます。`prefer_pie` が `true` なら `get_game_world()` を先に使い、なければ `GetEditorWorldIgnoringPlayMode` でエディタのワールドを取得します。`UnrealEditorSubsystem.get_editor_world()` は PIE 中にエラーを出して None を返すため、C++ 側に専用の関数を用意しています。
 
 ## 状態とライフサイクル
 
@@ -350,14 +350,14 @@ Preset Diff と Node Audit の一覧はスナップショットなので、ノ�
 - **Procedural Wind**: Wind Scope は `FKawaiiProceduralWindRuntimeState` の Mutex と `ScopeBuffer` に依存します。`BuildDynamicParamsForProperty` の対応項目を変えたら、編集パネルの表も合わせます。
 - **Shared Publisher**: Wind Scope の転送と編集制限は `WindSource` と `SharedGroupTag` で決まります。転送先の検索は同じ AnimBlueprint の中だけです。
 - **プリセット**: Preset Diff、Node Audit、`ApplyPresetToGraphNode` はすべて `ClassifyNodeProperty` の分類に従います。`Unknown` のプロパティはコピーも比較もされません。
-- **タグ**: Node Audit の対象は `KawaiiPhysicsTag` で決まります。タグの無いノードは `TargetsNodeTag` に一致しません。
+- **タグ**: Node Audit の対象は `KawaiiPhysicsTag` で決まります。タグのないノードは `TargetsNodeTag` に一致しません。
 
 ## 変更するときの注意
 
 - ProceduralWind に編集できるプロパティを追加したら、`GetWindScopeParamGroups` の表を更新します。表の `bDynamicParamsSupported` と `BuildDynamicParamsForProperty` の一致は `KawaiiPhysics.Editor.WindScopeEditPanel.Definitions` が確認します。
 - Wind Scope の書き込み経路を追加するときは `SyncEditValuesAfterWrite` を通します。
 - Wind Scope の対象解決は `KawaiiPhysics.Editor.WindScope.SharedTargetResolve` が確認します。
-- `FKawaiiPhysicsNodeAuditEntry` にフィールドを追加したら、`MakeAuditEntry` と `FindTargetNodes` の両方で設定します。`FindTargetNodes` はエントリを自前で作り、`bUseSimpleWorldCollision` と `SimpleWorldCollisionSkeletalMeshCollision` は設定しないので、この2つは既定値のままです。JSON は `UStructToJsonObject` なので自動で増えますが、CSV の列は `ExportEntriesToCsv` に手書きです。
+- `FKawaiiPhysicsNodeAuditEntry` にフィールドを追加したら、`MakeAuditEntry` と `FindTargetNodes` の両方で設定します。`FindTargetNodes` はエントリを自前で作り、`bUseSimpleWorldCollision` と `SimpleWorldCollisionSkeletalMeshCollision` は設定しないので、この2つはデフォルト値のままです。JSON は `UStructToJsonObject` なので自動で増えますが、CSV の列は `ExportEntriesToCsv` に手書きです。
 - スナップショットの動作は `KawaiiPhysics.Editor.PresetDiffSnapshot.Matches` と `KawaiiPhysics.Editor.PresetDiffSnapshot.PhysicsSettingsDiff` が確認します。
 - Editor Library の変更は `KawaiiPhysics.EditorScripting.*` で確認します。Python のツールを変更したら `tests/test_toolset.py` も実行します。
 - `UFUNCTION` の名前や引数を変えると、`toolset.py` の呼び出しも直す必要があります。C++ のコンパイルでは検出できません。

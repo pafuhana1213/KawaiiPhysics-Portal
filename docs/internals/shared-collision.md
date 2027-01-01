@@ -54,9 +54,9 @@ Subsystem を使う機能は、次のページに分かれています。
 
 | レジストリ | キー | Entry | ロック |
 |---|---|---|---|
-| `Registry` | `(ファミリー root Actor, Tag)` | `FKawaiiPhysicsSharedCollisionEntry` | `RegistryLock` |
-| `SimpleWorldRegistry` | `FKawaiiPhysicsSimpleWorldRegistryKey`。Local は `(SkelComp, 無効な Tag)`、Shared は `(ファミリー root Actor, Tag)` | `FKawaiiPhysicsSimpleWorldCollisionEntry` | `SimpleWorldRegistryLock` |
-| `SharedPublisherRegistry` | `(ファミリー root Actor, Tag)` | `FKawaiiPhysicsSharedPublisherEntry` | `SharedPublisherRegistryLock` |
+| `Registry` | `(ファミリーのルート Actor, Tag)` | `FKawaiiPhysicsSharedCollisionEntry` | `RegistryLock` |
+| `SimpleWorldRegistry` | `FKawaiiPhysicsSimpleWorldRegistryKey`。Local は `(SkelComp, 無効な Tag)`、Shared は `(ファミリーのルート Actor, Tag)` | `FKawaiiPhysicsSimpleWorldCollisionEntry` | `SimpleWorldRegistryLock` |
+| `SharedPublisherRegistry` | `(ファミリーのルート Actor, Tag)` | `FKawaiiPhysicsSharedPublisherEntry` | `SharedPublisherRegistryLock` |
 
 3つのレジストリは独立しています。`SharedCollisionGroupTag` と Publisher の `SharedGroupTag` に同じ Tag を指定しても、別のレジストリに入るため干渉しません。キーの UObject は弱参照で保持します。
 
@@ -64,9 +64,9 @@ Subsystem を使う機能は、次のページに分かれています。
 
 ### Actor ファミリー
 
-`GetFamilyRoot` は `GetAttachParentActor()` を辿り、親が無ければ `GetParentActor()` で ChildActor の親へ進み、どちらも無くなった Actor を root として返します。同じ root に到達する Actor の集まりがファミリーです。`TryResolveRegistryKey` はこの root と Tag からキーを作り、Actor が null、Tag が無効、root が取れない場合は失敗します。
+`GetFamilyRoot` は `GetAttachParentActor()` をたどり、親がなければ `GetParentActor()` で ChildActor の親へ進み、どちらもなくなった Actor をルートとして返します。同じルートに到達する Actor の集まりがファミリーです。`TryResolveRegistryKey` はこのルートと Tag からキーを作り、Actor が null、Tag が無効、またはルートが取得できない場合は失敗します。
 
-`GetFamilyRoot` はポインタを辿るだけの処理で、任意のスレッドから呼びます。宣言のコメントには、並列評価中にアタッチが変わらないことが前提と書かれています。
+`GetFamilyRoot` はポインタをたどるだけの処理で、任意のスレッドから呼び出されます。並列評価中にアタッチ先が変化しないことが前提の設計です。
 
 Shared Collision のノードがこの解決を行うのは Entry を取得するときだけです。接続済みのノードは、アタッチ先が変わっても Entry が retire するか再初期化が要求されるまで、元の Entry を使い続けます。毎フレームのチェックで追従するのは Publisher だけです（[Shared Publisher](/docs/internals/shared-publisher)）。
 
@@ -78,7 +78,7 @@ Shared Collision のノードがこの解決を行うのは Entry を取得す�
 | `EvaluateSkeletalControl_AnyThread` | Worker または Game | キャッシュを使って Entry の取得、Publish、読み取りを行う |
 | `Tick` | Game | Simple World Collision の収集と Publish、期限切れの除去 |
 
-登録と接続を `PreUpdate` に置かず評価側で行うのは、コードコメントによれば、Blueprint の setter でランタイムに有効化した場合も全ビルド構成で動かすためです。そのため Registry は Worker からも変更され、`IsTickable` の空判定にもロックが必要になっています。
+登録と接続を `PreUpdate` に置かず評価側で行うのは、Blueprint の setter でランタイムに有効化した場合でも全ビルド構成で確実に動かすためです。そのため、Registry は Worker からも変更され、`IsTickable` の空判定にもロックが必要になっています。
 
 ### ロックの粒度と順序
 
@@ -124,7 +124,7 @@ Entry は `TSharedPtr` でレジストリとノードの両方が保持し、Slo
 | Retired | Shared Collision Entry | `Retire`、`RetireIfEmpty` | `GetOrCreateSlot` が null を返し、検索でも返らない | 不可。`FindOrCreateEntry` が新しい Entry を作る |
 | Retired | SimpleWorld Entry | `MarkRetired`、`MarkRetiredIfEmpty` | Desc 登録と heartbeat をすべて拒否する。Slot は retire しない | 不可。保持側が取り直す |
 | Expired（印あり） | Publisher Entry | `MarkExpired`、`MarkExpiredIfProvider` | `PublishState` を拒否する | 不可。`FindOrCreateSharedPublisherEntry` が置き換える |
-| Expired（経過） | Publisher Entry | `IsExpired` が経過フレームで真 | 別の Publisher が所有権を取れる | 次の `PublishState` で復帰する |
+| Expired（経過） | Publisher Entry | `IsExpired` が経過フレームで `true` | 別の Publisher が所有権を取れる | 次の `PublishState` で復帰する |
 
 `MarkExpired` は `LastPublishFrame` を 0 にするだけなので、Slot に対しては一時的な状態です。`RetireIfExpired` と `RetireIfEmpty` が判定と遷移を同じロック区間で行うのは、並行する `Publish` や `GetOrCreateSlot` の結果を捨てないためです。
 
@@ -134,11 +134,11 @@ Entry は `TSharedPtr` でレジストリとノードの両方が保持し、Slo
 
 `EvaluateSkeletalControl_AnyThread` の中で Shared Collision は次の順に動きます。全体の順序は[ノードのライフサイクルと1フレームの処理順](/docs/internals/frame-lifecycle)を参照してください。
 
-1. 関数の先頭で `bSharedCollisionNeedsReinit` を処理する。ルートボーンの検証より前に実行する
-2. ローカル形状を更新した後、`bSharedCollisionSource` か `bUseSharedCollision` が真で Tag が有効なら `UpdateSharedCollisionRegistration` を呼ぶ
-3. Target は `UpdateSharedCollisionLimits` で共有形状を読む
-4. `SimulateModifyBones` を実行する。WorldSpace の `TeleportPhysics` では省略する
-5. Source は `WriteSharedCollisionToSubsystem` で形状を書き込む。手順4を省略した評価でも書き込む
+1. 関数の先頭で `bSharedCollisionNeedsReinit` を処理します。この処理はルートボーンの検証より前に実行します。
+2. ローカル形状を更新した後、`bSharedCollisionSource` か `bUseSharedCollision` が `true` で Tag が有効なら `UpdateSharedCollisionRegistration` を呼びます。
+3. Target は `UpdateSharedCollisionLimits` で共有形状を読み取ります。
+4. `SimulateModifyBones` を実行します（`WorldSpace` の `TeleportPhysics` では省略します）。
+5. Source は `WriteSharedCollisionToSubsystem` で形状を書き込みます。手順 4 を省略した評価でも書き込みます。
 
 Source の書き込みが物理計算の後にあるのに対し、Target の読み取りは物理計算の前にあります。
 
@@ -155,11 +155,11 @@ Source の書き込みが物理計算の後にあるのに対し、Target の読
 | Source | `FindOrCreateEntry` と `GetOrCreateSlot(SourceID)` | 無条件 |
 | Target | `FindEntry` | Entry が見つかったとき |
 
-Target が Entry を見つけられない間は、毎評価で再試行します。`InitRetryThreshold` 回を超えると警告を1回出し、以後は `InitRetryThrottleInterval` 回に1回まで間引きます。コードコメントでは、誤設定の Tag で毎フレーム family root の探索と Registry のロックを行わないためと説明されています。Source が後から現れても、最大でその間隔だけ遅れて接続します。
+Target が Entry を見つけられない間は毎評価で再試行します。`InitRetryThreshold` 回を超えると警告を1回出力し、以後は `InitRetryThrottleInterval` 回に1回まで間引きます。これは、Tag の誤設定時に毎フレームのファミリールート探索と Registry のロックが走り続けるのを防ぐためです。Source が後から現れた場合は、最大でこの間隔分だけ遅れて接続します。
 
 ### Source の書き込み
 
-`WriteSharedCollisionToSubsystem` はノード直持ちの `XxxLimits` と Data Asset 由来の `XxxLimitsData` を走査し、`bEnable` が真の形状を `SimulationSpace` からワールド空間へ変換して `SharedCollisionPublishScratch` に集めます。平面は変換後に `Plane` を計算し直します。
+`WriteSharedCollisionToSubsystem` はノード直持ちの `XxxLimits` と Data Asset 由来の `XxxLimitsData` を走査し、`bEnable` が `true` の形状を `SimulationSpace` からワールド空間へ変換して `SharedCollisionPublishScratch` に集めます。平面は変換後に `Plane` を計算し直します。
 
 `Publish` は呼び出し側の配列と `Buffer` を `Swap` するだけなので、ロック区間内でディープコピーが起きません。戻ってきた旧バッファは次のフレームの一時バッファとして再利用され、毎フレームのメモリ確保を避けます。
 
@@ -181,34 +181,34 @@ Target が Entry を見つけられない間は、毎評価で再試行します
 
 `Registry` の掃除は書き込みロックをループ全体で保持します。各レジストリの統計（`KawaiiPhysics_SharedCollision_NumEntries` など）もこの区間で更新します。
 
-`IsTickable` はいずれかのレジストリが空でないときに真を返します。`IsTickableInEditor` は真で、`IsTickableWhenPaused` は override していないのでエンジンの既定動作に従います。
+`IsTickable` はいずれかのレジストリが空でないときに `true` を返します。`IsTickableInEditor` は `true` で、`IsTickableWhenPaused` は override していないのでエンジンのデフォルト動作に従います。
 
 ## 鮮度判定
 
 鮮度は `GFrameCounter` との差で判定します。フレーム数の比較なので、同じ設定でも実時間はフレームレートで変わります。
 
-| CVar | 既定値 | 用途 |
+| CVar | デフォルト値 | 用途 |
 |---|---|---|
-| `a.AnimNode.KawaiiPhysics.SharedCollision.ReadMaxAge` | `10` | `ReadMerged` が Slot を読む上限フレーム数。コメントによれば URO / LOD の間引きを考慮した値 |
+| `a.AnimNode.KawaiiPhysics.SharedCollision.ReadMaxAge` | `10` | `ReadMerged` が Slot を読む上限フレーム数。URO / LOD の間引きを考慮した値 |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupMaxAge` | `60` | `Tick` が Slot を除去するまでのフレーム数。Publisher Entry の除去にも使う |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.CleanupInterval` | `1.0` | 掃除の間隔（秒） |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThreshold` | `60` | 警告を出すまでの再試行回数 |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.InitRetryThrottleInterval` | `60` | 警告後の再試行間隔 |
 | `a.AnimNode.KawaiiPhysics.SharedCollision.EnableInPreviewWorld` | `1` | EditorPreview ワールドで Subsystem を作成するか |
 
-Simple World の Reader も `InitRetryThreshold` と `InitRetryThrottleInterval` を共用します。SimpleWorld の Desc の期限には `a.AnimNode.KawaiiPhysics.SimpleWorldCollision.CleanupMaxAge`（既定 `60`）を使い、Publisher の所有権の期限には `a.AnimNode.KawaiiPhysics.SharedPublisher.ReaderReleaseMaxAge`（既定 `60`）を使います。
+Simple World の Reader も `InitRetryThreshold` と `InitRetryThrottleInterval` を共用します。SimpleWorld の Desc の期限には `a.AnimNode.KawaiiPhysics.SimpleWorldCollision.CleanupMaxAge`（デフォルト `60`）を使い、Publisher の所有権の期限には `a.AnimNode.KawaiiPhysics.SharedPublisher.ReaderReleaseMaxAge`（デフォルト `60`）を使います。
 
 Source が Publish を止めた後の経過は次のようになります。`IsExpired` の境界は含まれるので、ちょうど MaxAge フレーム後までは読めます。
 
-1. 10フレームまでは Target が直前のデータを読み続ける
-2. 11フレーム目以降、`ReadMerged` がその Slot を飛ばす。読み取り結果が空なら Target の `SharedXxxLimits` も空になる
-3. 61フレーム以降の最初の掃除で Slot を retire して除去する。Slot が残っていなければ Entry も retire する
+1. 10フレーム目までは Target が直前のデータを読み続けます。
+2. 11フレーム目以降は `ReadMerged` がその Slot をスキップします。読み取り結果が空なら Target の `SharedXxxLimits` も空になります。
+3. 61フレーム目以降の最初の掃除で Slot を retire して除去します。Slot が残っていなければ Entry も retire します。
 
 ## プレビューワールドでの作成条件
 
-`DoesSupportWorldType` は `EWorldType::EditorPreview` のときだけ `EnableInPreviewWorld` を読みます。それ以外は基底クラスの判定に従い、コメントによれば Game、Editor、PIE が対象で、GamePreview と Inactive は対象外です。Persona のプレビューで Shared Collision と Simple World Collision を確認できるのはこの分岐によります。CVar は Subsystem の作成判定で読むだけなので、すでに作成済みのワールドには影響しません。
+`DoesSupportWorldType` は `EWorldType::EditorPreview` のときだけ `EnableInPreviewWorld` を読みます。それ以外は基底クラスの判定に従い、Game、Editor、PIE が対象で、GamePreview と Inactive は対象外です。Persona のプレビューで Shared Collision と Simple World Collision を確認できるのはこの分岐によります。CVar は Subsystem の作成判定で読むだけなので、すでに作成済みのワールドには影響しません。
 
-プレビューワールドに Subsystem が無い場合、`GetSubsystem` が null を返すので、ノードは接続しません。
+プレビューワールドに Subsystem がない場合、`GetSubsystem` が null を返すので、ノードは接続しません。
 
 ## 状態とライフサイクル
 
@@ -223,33 +223,28 @@ Source が Publish を止めた後の経過は次のようになります。`IsE
 | Actor の破棄 | キーの弱参照が無効になり、次の掃除で Entry を `Retire` する |
 | World の破棄 | `Deinitialize` が全 Entry を `Retire`、`MarkRetired`、`MarkExpired` してレジストリを空にする |
 
-`bSharedCollisionNeedsReinit` の処理を早期 return より前に置いているのは、コメントによれば、無効化や Tag のクリアの後は `UpdateSharedCollisionLimits` が呼ばれず、残った形状がシミュレーションで使われ続けるためです。Slot を `MarkExpired` するのは、無効化した Source の形状を Target が次フレームに読まないようにするためです。
+`bSharedCollisionNeedsReinit` の処理を早期 return より前に置いているのは、無効化や Tag のクリア後は `UpdateSharedCollisionLimits` が呼ばれなくなり、配列に残った形状がシミュレーションで使われ続けるのを防ぐためです。Slot を `MarkExpired` するのは、無効化した Source の形状を Target が次フレームに読まないようにするためです。
 
 retire の検知では `SharedXxxLimits` を消しません。Entry を取得できない間は `UpdateSharedCollisionLimits` が呼ばれず、`SimulateOnce` の適用条件は `bUseSharedCollision` と `bSharedCollisionSource` だけを見るので、配列に残った形状はそのまま適用されます。Target が評価され続けていれば、Slot が `ReadMaxAge` を超えた時点で読み取り結果が空になり、配列も空になります。形状が残るのは、Target も評価されないまま Entry が retire した場合などです。再接続して `UpdateSharedCollisionLimits` が走ると配列は置き換わります。
 
 ## 他機能との関係
 
-**評価順。** Target は物理計算の前に読み、Source は物理計算の後に書きます。`bUseSharedCollision` のコメントのとおり、同じ AnimGraph で同一フレームの結果を使うには Source を Target より先に評価される位置に置く必要があります。そうでなければ Target は1フレーム前の形状を読みます。別の AnimInstance のノードとの順序は、このコードでは決めていません。
-
-**公開される形状。** Publish の対象はノード自身の `XxxLimits` と `XxxLimitsData` です。Target が受け取った共有形状と Simple World Collision の形状は再公開しません。`bEnable` が偽の形状も除外します。
-
-**役割の排他。** Source と Target は同時に成立しません。`bSharedCollisionSource` が真のノードは `UpdateSharedCollisionLimits` を呼ばず、`SimulateOnce` も共有形状を適用しません。
-
-**スケールと空間変換。** 書き込みと読み取りの両方で `ApplyScaledLimitDimensions` が形状の寸法を変換します。Component に非一様スケールがある場合の扱いは[ローカルコリジョン](/docs/internals/collision)を参照してください。
-
-**形状のランタイムキャッシュ。** `auto Converted = Limit` のコピーは古いキャッシュ値も運びます。`PrepareCollisionShapeCaches` が `SharedCapsuleLimits` などを含めて `AdjustBy*` の前に計算し直します。
-
-**適用順。** `SimulateOnce` はローカル形状、共有形状、Simple World Collision、World Collision の順に押し出します。
+- **評価順**: Target は物理計算の前に読み、Source は物理計算の後に書きます。同じ AnimGraph で同一フレームの結果を使うには、Source を Target より先に評価される位置に置く必要があります。そうでなければ Target は1フレーム前の形状を読みます。別の AnimInstance 上のノードとの評価順は、このコードでは制御していません。
+- **公開される形状**: Publish の対象はノード自身の `XxxLimits` と `XxxLimitsData` です。Target が受け取った共有形状や Simple World Collision の形状は再公開しません。`bEnable` が `false` の形状も除外します。
+- **役割の排他**: Source と Target は同時に成立しません。`bSharedCollisionSource` が `true` のノードは `UpdateSharedCollisionLimits` を呼ばず、`SimulateOnce` でも共有形状を適用しません。
+- **スケールと空間変換**: 書き込みと読み取りの両方で `ApplyScaledLimitDimensions` が形状の寸法を変換します。Component に非一様スケールがある場合の扱いは[ローカルコリジョン](/docs/internals/collision)を参照してください。
+- **形状のランタイムキャッシュ**: `auto Converted = Limit` によるコピーでは古いキャッシュ値もそのままコピーされるため、`PrepareCollisionShapeCaches` が `SharedCapsuleLimits` などを含めて `AdjustBy*` の前に再計算します。
+- **適用順**: `SimulateOnce` はローカル形状、共有形状、Simple World Collision、World Collision の順に押し出します。
 
 ## 変更するときの注意
 
-- `FKawaiiPhysicsSharedCollisionData` に形状の種類を足すときは、`Reset`、`IsEmpty`、`FKawaiiPhysicsSharedCollisionSourceSlot::AppendTo`、`FKawaiiPhysicsCollisionBufferWriter` のコンストラクタと `Append`、`WriteSharedCollisionToSubsystem`、`AppendSharedCollisionDataToSimulationSpace`、`RefreshSimulationSpaceLimitsInPlace`、`PrepareCollisionShapeCaches`、`SimulateOnce` を同時に直します。
-- レジストリを増やすときは、`Tick` の掃除、`IsTickable`、`Deinitialize` の3か所に追加します。
+- `FKawaiiPhysicsSharedCollisionData` に形状の種類を足すときは、`Reset`、`IsEmpty`、`FKawaiiPhysicsSharedCollisionSourceSlot::AppendTo`、`FKawaiiPhysicsCollisionBufferWriter` のコンストラクタと `Append`、`WriteSharedCollisionToSubsystem`、`AppendSharedCollisionDataToSimulationSpace`、`RefreshSimulationSpaceLimitsInPlace`、`PrepareCollisionShapeCaches`、`SimulateOnce` を同時に修正します。
+- レジストリを増やすときは、`Tick` の掃除、`IsTickable`、`Deinitialize` の3箇所に追加します。
 - レジストリロックを保持したまま別の系統のロックを取らないでください。追加のロックが必要なら、上の図の順序に組み込みます。
-- `Publish` の後、呼び出し側のバッファは旧データです。内容を再利用しないでください。Convex の内部配列は確保量の再利用を前提に `FKawaiiPhysicsCollisionBufferWriter` が管理します。
-- `PublishSerial` は読み取りの前に取得します。後で読むと、割り込んだ Publish の新しい serial と古いデータが結び付き、更新を取りこぼします。
-- `ReadMaxAge` を `CleanupMaxAge` より大きくしても、掃除で Slot が除去された時点で読めなくなります。2つの値は組で調整します。
-- Worker から呼ぶ API で弱参照の UObject を扱うときは、Simple World の API と同じくデリファレンスしない形に揃えます。`GetFamilyRoot` は Actor を辿りますが、並列評価中にアタッチが変わらない前提に依存しています。
+- `Publish` の後、呼び出し側のバッファには旧データが返るため、その内容を再利用しないでください。Convex の内部配列は、確保量の再利用を前提に `FKawaiiPhysicsCollisionBufferWriter` が管理します。
+- `PublishSerial` はデータ読み取りの前に取得します。後で読むと、割り込んだ `Publish` の新しいシリアルと古いデータが結び付き、更新を取りこぼします。
+- `ReadMaxAge` を `CleanupMaxAge` より大きくしても、掃除で Slot が除去された時点で読めなくなります。2つの値は組で調整してください。
+- Worker から呼ぶ API で弱参照の UObject を扱うときは、Simple World の API と同じくデリファレンスしない形に揃えます。`GetFamilyRoot` は Actor をたどりますが、並列評価中にアタッチ先が変わらない前提に依存しています。
 
 | テスト | 守る内容 |
 |---|---|

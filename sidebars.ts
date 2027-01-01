@@ -34,7 +34,7 @@ const docsSidebar = [
       link: {
         type: 'generated-index',
         slug: 'guides',
-        description: 'ボーンチェーン、揺れ方、コリジョン、カーブ、外部力、Data Asset、AnimNotifyなど基本的な設定手順を目的別に解説します。',
+        description: 'ボーンチェーン、揺れ方、コリジョン、カーブ、外力、Data Asset、AnimNotifyなど基本的な設定手順を目的別に解説します。',
       },
       items: [
         'features/bone-chain',
@@ -46,7 +46,7 @@ const docsSidebar = [
         },
         'features/curve-editor',
         {
-          type: 'category', label: '外部力',
+          type: 'category', label: '外力',
           link: {type: 'doc', id: 'features/wind-and-forces'},
           items: ['features/procedural-wind', 'features/wind-scope'],
         },
@@ -70,7 +70,7 @@ const docsSidebar = [
       link: {
         type: 'generated-index',
         slug: 'advanced-features',
-        description: 'ボーン間拘束（Bone Constraint）、ボーン細分化、共有コリジョン、Sync Bone、外部力プリセット、カスタム重力、固定サブステップ、ランタイム制御など応用機能を解説します。',
+        description: 'ボーン間拘束（Bone Constraint）、ボーン細分化、共有コリジョン、Sync Bone、外力プリセット、カスタム重力、固定サブステップ、ランタイム制御など応用機能を解説します。',
       },
       items: [
         'features/bone-constraint',

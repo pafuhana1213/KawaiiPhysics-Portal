@@ -15,16 +15,17 @@ title: "コリジョンパラメータ"
 
 ## コリジョンタイプ
 
-KawaiiPhysicsでは以下の4種類のコリジョン形状をサポートしています。
+KawaiiPhysicsでは以下の5種類のコリジョン形状をサポートしています。
 
 | タイプ | 説明 |
 |-------|------|
 | Spherical | 球体コリジョン |
 | Capsule | カプセルコリジョン |
+| Tapered Capsule | テーパードカプセルコリジョン（v1.22.0で追加） |
 | Box | ボックスコリジョン |
 | Planar | 平面コリジョン |
 
-形状ごとの当たり方は [コリジョン設定](/docs/features/collision-setup#コリジョンの種類) の録画で確認できます。テーパードカプセルは[後述](#tapered-capsule)します。
+形状ごとの当たり方は [コリジョン設定](/docs/features/collision-setup#コリジョンの種類) の録画で確認できます。テーパードカプセルの詳細は[後述](#tapered-capsule)します。
 
 ## FCollisionLimitBase（共通プロパティ）
 
@@ -34,7 +35,7 @@ KawaiiPhysicsでは以下の4種類のコリジョン形状をサポートして
 |-----------|-----|------|
 | DrivingBone | FBoneReference | コリジョンを追従させるボーン |
 | OffsetLocation | FVector | ボーンからのオフセット位置（デフォルト: ZeroVector） |
-| OffsetRotation | FRotator | ボーンからのオフセット回転（デフォルト: ZeroRotator、範囲: -360 ~ 360） |
+| OffsetRotation | FRotator | ボーンからのオフセット回転（デフォルト: ZeroRotator、範囲: -360〜360） |
 
 ## FSphericalLimit（球体コリジョン）
 
@@ -61,7 +62,7 @@ TArray<FSphericalLimit> SphericalLimits;
 
 ![Limit Typeの比較](/img/generated/collision-limit-type.svg)
 
-*Inner（内側制限）とOuter（外側制限）の違い*
+*Inner（内側制限）とOuter（外側制限）の違いです。*
 
 ## FCapsuleLimit（カプセルコリジョン）
 
@@ -85,19 +86,21 @@ TArray<FCapsuleLimit> CapsuleLimits;
 v1.22.0で追加
 :::
 
-`FTaperedCapsuleLimit` は両端で半径が異なるコリジョンです。Simple World Collisionの取り込みに加え、ノードの `Collision > Tapered Capsule Collision`、Limits DataAsset、PhysicsAsset由来の設定でも使えます。通常のCapsuleはv1.21以前からありますが、この端別半径の対応は追加機能です。
+両端で半径が異なるカプセル形状の衝突判定を追加します。Simple World Collision の取り込みに加え、ノードの `Collision > Tapered Capsule Collision`、Limits DataAsset、PhysicsAsset 由来の設定でも使えます。
 
-| 設定 | 既定値 | 意味 |
-|---|---|---|
-| Radius0 | 5cm | 形状ローカル+Z端の半径 |
-| Radius1 | 5cm | 形状ローカル−Z端の半径 |
-| Length | 10cm | 端球の中心間距離。全長ではない |
+### プロパティ
 
-`Driving Bone` と位置・回転Offsetで配置します。`Radius0=Radius1` なら等半径のカプセルとして扱えます。半径・長さは非負へクランプされ、`Length <= abs(Radius0 - Radius1)`（実装では微小許容差を加算）では小さい端球が包含されるため、大きい端球1つへ縮退します。衝突・編集表示・デバッグ表示はこの同じ条件を使います。
+| 名前 | 型 | デフォルト | 説明 |
+|-----|-----|-----------|------|
+| Radius0 | float | 5.0 | 形状ローカル +Z 端の半径（cm、0以上） |
+| Radius1 | float | 5.0 | 形状ローカル -Z 端の半径（cm、0以上） |
+| Length | float | 10.0 | 両端の球の中心間距離（cm、0以上。全長ではない） |
 
-通常ケースの押し出し判定は軸線分上の最近点で半径を線形補間します。Chaosの形状との完全な接触一致は保証する説明ではないため、強いテーパーや細い部位では実際の接触を確認してください。Simple World Collisionへの変換ではQuery対応形状を使い、Cloth用のWidth／片面衝突属性は扱いません。[Mirror Data Table for Collision](/docs/features/collision-mirroring)では端点の意味に合わせて半径が必要に応じて交換されます。
+他のコリジョンと同様に、`DrivingBone` とオフセット位置・回転で配置します。`Radius0` と `Radius1` が等しい場合は通常のカプセルとして扱われます。半径・長さは 0 以上にクランプされ、`Length <= abs(Radius0 - Radius1)`（実装上は微小な許容差を加算）のときは小さい端球が大きい端球に包含されるため、大きい端球1つとして扱われます。衝突判定・編集表示・デバッグ表示のすべてでこの同じ条件が使われます。
 
-[配置手順と図](/docs/features/collision-setup#tapered-capsule)
+通常の押し出し判定では、軸線分上の最近点で半径を線形補間します。Chaos の形状との完全な接触の一致は保証されないため、強いテーパーや細い部位では実際の当たり方を確認してください。Simple World Collision への変換では Query 対応形状を使用し、Cloth 用の Width / 片面衝突属性は扱いません。[Mirror Data Table for Collision](/docs/features/collision-mirroring) では、端点の意味に合わせて必要に応じて `Radius0` と `Radius1` が交換されます。
+
+詳しい配置手順や図解は [コリジョン設定（テーパードカプセル）](/docs/features/collision-setup#tapered-capsule) を参照してください。
 
 ## FBoxLimit（ボックスコリジョン）
 
@@ -157,7 +160,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### bAllowWorldCollision
 
-**ワールドコリジョン** - レベル上の各コリジョンとの判定を行うフラグ。エディタ上の表示名は **World Collisionを許可** です。録画は [コリジョン設定](/docs/features/collision-setup#world-collision) を参照してください。
+**ワールドコリジョン** - レベル上の各コリジョンとの判定を行うフラグです。エディタ上の表示名は **World Collisionを許可** です。録画は [コリジョン設定](/docs/features/collision-setup#world-collision) を参照してください。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -170,7 +173,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### bIgnoreSelfComponent
 
-**自己コリジョン無視** - WorldCollisionにて、SkeletalMeshComponentが持つコリジョン(PhysicsAsset)を無視するフラグ。
+**自己コリジョン無視** - World Collision で、自身の SkeletalMeshComponent が持つコリジョン（PhysicsAsset）を無視するフラグです。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -180,7 +183,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### IgnoreBones
 
-**無視ボーン** - WorldCollisionにて、SkeletalMeshComponentが持つコリジョン(PhysicsAsset)を無視する設定（ボーン指定）。
+**無視ボーン** - World Collision で、自身の SkeletalMeshComponent が持つコリジョン（PhysicsAsset）から無視するボーンを指定します。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -189,7 +192,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### IgnoreBoneNamePrefix
 
-**無視ボーン名プリフィックス** - WorldCollisionにて、SkeletalMeshComponentが持つコリジョン(PhysicsAsset)を無視する設定（ボーン名のプリフィックス指定）。
+**無視ボーン名プレフィックス** - World Collision で、自身の SkeletalMeshComponent が持つコリジョン（PhysicsAsset）から無視するボーン名のプレフィックスを指定します。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -198,7 +201,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### bOverrideCollisionParams
 
-**コリジョンパラメータオーバーライド** - SkeletalMeshComponentが持つコリジョン設定ではなく、独自のコリジョン設定をWorldCollisionで使用する際に設定。
+**コリジョンパラメータオーバーライド** - SkeletalMeshComponent が持つコリジョン設定の代わりに、独自のコリジョン設定を World Collision で使用する場合に有効にします。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -232,7 +235,7 @@ TObjectPtr<UPhysicsAsset> PhysicsAssetForLimits;
 
 ### SharedCollisionGroupTag
 
-**グループタグ** - 共有コリジョンのグループを識別する GameplayTag。Source / Target 両方で同じタグを使用します。
+**グループタグ** - 共有コリジョンのグループを識別する GameplayTag です。Source / Target 両方で同じタグを使用します。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -266,4 +269,4 @@ Data Assetを使用することで、複数のAnimNodeやAnimation Blueprint間�
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [Physics Asset Editor](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/physics-asset-editor-in-unreal-engine) — Skeletal Meshに使うPhysicsAssetと形状編集の入口を確認できます。 (UE 5.8)
+- [Physics Asset Editor](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/physics-asset-editor-in-unreal-engine) — Skeletal Meshに使うPhysicsAssetと形状編集の入口を確認できます（UE 5.8）。

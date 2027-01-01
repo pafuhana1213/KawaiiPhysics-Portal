@@ -18,11 +18,11 @@ import DocFigure from '@site/src/components/DocFigure';
 
 **概要**
 
-`UKawaiiPhysicsLibrary` は、Blueprint、C++、Thread Safe な AnimBP 関数から KawaiiPhysics ノードを操作する入口です。設定の読み書き、一時外力や設定倍率の要求、診断用のランタイム情報の取得を提供します。
+`UKawaiiPhysicsLibrary` は、Blueprint、C++、Thread Safe な AnimBP 関数から KawaiiPhysics ノードを操作するための API 群です。設定の読み書き、一時外力や設定倍率の要求、診断用のランタイム情報の取得を提供します。
 
 **設計**
 
-ノードの評価は Worker で走るため、API はノードのメンバへ直接書くものと、キューへ要求を積むものに分かれています。直接書く経路は同期を持たず、呼び出してよい文脈を呼び出し側が守ります。キューの経路では要求を Mutex の内側の Pending 配列へ積み、評価の中で Worker が取り込みます。実行中の項目はノードの `TransientForceStore` が持ち、Worker だけが触ります。
+ノードの評価は Worker で走るため、API はノードのメンバーへ直接書くものと、キューへ要求を積むものに分かれています。直接書く経路は同期を持たず、安全な呼び出しタイミング（コンテキスト）を呼び出し側が保証します。キューの経路では要求を Mutex の内側の Pending 配列へ積み、評価の中で Worker が取り込みます。実行中の項目はノードの `TransientForceStore` が持ち、Worker だけが触ります。
 
 **理解のポイント**
 
@@ -79,9 +79,9 @@ import DocFigure from '@site/src/components/DocFigure';
 
 ## 書き込みの経路と同期 {#write-paths}
 
-Library の大半の関数は `KawaiiPhysics.CallAnimNodeFunction<FAnimNode_KawaiiPhysics>` のラムダでノードへ触れます。ヘッダのスレッド契約のとおり、`CallAnimNodeFunction` はノードへ即時に関数を実行するだけで、評価との同期は行いません。`meta=(BlueprintThreadSafe)` も AnimGraph の Thread Safe な文脈から呼べることを示す指定で、実行時の排他は伴いません。
+Library の大半の関数は `KawaiiPhysics.CallAnimNodeFunction<FAnimNode_KawaiiPhysics>` のラムダでノードへアクセスします。`CallAnimNodeFunction` はノードに対して関数を即時実行するだけで、評価との同期は行いません。`meta=(BlueprintThreadSafe)` も AnimGraph の Thread Safe な文脈から呼べることを示す指定で、実行時の排他は伴いません。
 
-このため、ノードのメンバを読み書きする API の呼び出し元は、次のどちらかに限られます。
+このため、ノードのメンバーを読み書きする API の呼び出し元は、次のどちらかに限られます。
 
 - 対象ノード自身の AnimGraph の Thread Safe な文脈
 - 対象ノードが評価されていないタイミングの Game Thread
@@ -106,24 +106,24 @@ Library の大半の関数は `KawaiiPhysics.CallAnimNodeFunction<FAnimNode_Kawa
 
 `FKawaiiPhysicsTransientForceQueue` は `FCriticalSection Mutex` と、要求の種類ごとの Pending 配列6本を持ちます。配列は一時外力の `PendingForces`、`PendingGusts`、`PendingStops` と、設定倍率の `PendingSettingsMultipliers`、`PendingSettingsMultiplierPushes`、`PendingSettingsMultiplierStops` です。
 
-`FAnimNode_KawaiiPhysics` のメンバは `FKawaiiPhysicsTransientForceStore TransientForceStore` です。`Items` と `SettingsMultiplierItems` は Worker だけが触る実行中の状態で、`Consuming...` の6本は Pending 配列と容量を交換するための配列です。`Queue` は `TSharedPtr<FKawaiiPhysicsTransientForceQueue, ESPMode::ThreadSafe>` で持ちます。
+`FAnimNode_KawaiiPhysics` のメンバーは `FKawaiiPhysicsTransientForceStore TransientForceStore` です。`Items` と `SettingsMultiplierItems` は Worker だけが触る実行中の状態で、`Consuming...` の6本は Pending 配列と容量を交換するための配列です。`Queue` は `TSharedPtr<FKawaiiPhysicsTransientForceQueue, ESPMode::ThreadSafe>` で持ちます。
 
 取り込みでは、ロックの中で Pending と Consuming を `Swap` するだけで、要素の処理はロックの外で行います。処理後に `Consuming...` を `Reset` すると要素は破棄され、確保済みのメモリは残ります。次の評価でこの空の配列が Pending 側へ渡るため、定常状態では再確保が起きません。`KawaiiPhysics.TransientForce.QueueBufferReuse` は、数フレームの後に保持バイト数が一定になることを確認しています。
 
-`TransientForceStore` は UPROPERTY ではありません。GC の追跡対象にならないため、キューへ入れる外力は `KawaiiPhysics::CanQueueTransientExternalForce` で検査します。条件は、`FInstancedStruct` が有効、`FKawaiiPhysics_ExternalForce` の派生、live な UObject 参照を含まないことです。参照の検出（`StructMemoryHasLiveObjectReference`）は構造体、`FInstancedStruct` の中身、配列、Set、Map を再帰的に見ます。Soft / Weak / Lazy 参照は対象外で、`TScriptInterface` は対象です。`RequestTransientExternalForce` 自体は検査を行わないため、C++ から直接呼ぶ場合は参照の生存を呼び出し側が保証します。
+`TransientForceStore` は UPROPERTY ではありません。GC の追跡対象にならないため、キューへ入れる外力は `KawaiiPhysics::CanQueueTransientExternalForce` で検査します。条件は、`FInstancedStruct` が有効、`FKawaiiPhysics_ExternalForce` の派生、有効な（非 null の）UObject 参照を含まないことです。参照の検出（`StructMemoryHasLiveObjectReference`）は構造体、`FInstancedStruct` の中身、配列、Set、Map を再帰的に見ます。Soft / Weak / Lazy 参照は対象外で、`TScriptInterface` は対象です。`RequestTransientExternalForce` 自体は検査を行わないため、C++ から直接呼ぶ場合は参照の生存を呼び出し側が保証します。
 
 一時外力の `Initialize(Context)` は、取り込みのときではなく、`SimulateModifyBones` の中で最初の `PreApply` の直前に1回呼ばれます。`RequestTransientExternalForce` は受付のときに `ResetRuntimeInitialized` で初期化済みの印を消すので、別のノードで使った外力を渡しても初期化し直します。WorldSpace の Teleport などで `SimulateModifyBones` が外力の処理まで進まない評価では、`Initialize` は次に `PreApply` が走る評価まで遅れます。
 
 ### ノードのコピー
 
-Store のコピーコンストラクタは既定コンストラクタへ委譲するため、コピー先は新しいキューを持つ空の Store になります。代入演算子は何もしません。コードのコメントはこの理由を二重消費の回避としています。`Queue` は `TSharedPtr` ですが、ノード間で共有されることはありません。`KawaiiPhysics.TransientForce.StoreCopyIsIndependent` と `QueueBufferReuse` がこの性質を確認しています。
+Store のコピーコンストラクタはデフォルトコンストラクタへ委譲するため、コピー先は新しいキューを持つ空の Store になります。代入演算子は何もしません。これは、キュー内の要求が二重に消費されるのを防ぐためです。`Queue` は `TSharedPtr` ですが、ノード間で共有されることはありません。`KawaiiPhysics.TransientForce.StoreCopyIsIndependent` と `QueueBufferReuse` がこの性質を確認しています。
 
 ## 取り込みの流れ
 
 評価の中で取り込み関数が2回呼ばれます。どちらも `RootBone` の検証より後にあります。
 
 1. `ConsumeAndAdvancePhysicsSettingsMultipliers(DeltaTime)` は `UpdatePhysicsSettingsOfModifyBones` の前に呼ばれます。詳細は[設定倍率の取り込み](/docs/internals/animation-control#consume)を参照してください。
-2. `ConsumeAndRemoveExpiredTransientExternalForces(DeltaTime)` は `UpdateSkelCompMove` の後、`WarmUp` と `SimulateModifyBones` の前に呼ばれます。コードのコメントのとおり、1評価に1回だけ取り込むことで、WarmUp の反復や Teleport による `Simulate` のスキップの影響を受けません。
+2. `ConsumeAndRemoveExpiredTransientExternalForces(DeltaTime)` は `UpdateSkelCompMove` の後、`WarmUp` と `SimulateModifyBones` の前に呼ばれます。1評価に1回だけ取り込むことで、WarmUp の反復や Teleport による `Simulate` のスキップの影響を受けないようにしています。
 
 一時外力の取り込みは次の順で進みます。
 
@@ -134,29 +134,29 @@ Store のコピーコンストラクタは既定コンストラクタへ委譲�
 5. `ConsumingStops` を処理します。同じ評価で積まれた開始要求にも停止が届きます。
 6. `MaxTransientExternalForces` を超えた分を先頭から削除し、`Consuming...` を `Reset` します。
 
-要求段階の突風はパラメータだけで、`FInstancedStruct` は Worker が作ります。`InheritForceIndex` に有効な ProceduralWind の添字があればそれを方向やフィルタの継承元にし、無ければ `bIsEnabled` が真の最初の ProceduralWind を使います。`OnComponent` 版は `TransientGustInheritAllWinds`（`-2`）を渡し、有効な ProceduralWind ごとに1項目へ展開します。有効な ProceduralWind が無ければ、継承元なしの突風を1項目作ります。有限でない値を含む要求は、`RequestTransientGust` がキューへ積みません。
+要求段階の突風はパラメータだけで、`FInstancedStruct` は Worker が作ります。`InheritForceIndex` に有効な ProceduralWind の添字があればそれを方向やフィルタの継承元にし、なければ `bIsEnabled` が `true` の最初の ProceduralWind を使います。`OnComponent` 版は `TransientGustInheritAllWinds`（`-2`）を渡し、有効な ProceduralWind ごとに1項目へ展開します。有効な ProceduralWind がなければ、継承元なしの突風を1項目作ります。有限でない値を含む要求は、`RequestTransientGust` がキューへ積みません。
 
-突風の長さは項目の寿命でなく、中の突風の時計で決まります。継承元があれば継承元の風の時計、無ければ項目自身の時計です（[Procedural Wind](/docs/internals/procedural-wind#gust) を参照）。`PreApply` を一度通り、中の突風（`RuntimeState->Gusts`）が空になった評価で `RemainingLifetime` を `TransientGustLifetimeMargin`（`0.2` 秒）に置き、そこから物理の時間で減らして削除します。
+突風の長さは項目の寿命でなく、内部の突風クロックで決まります。継承元があれば継承元の風のクロック、なければ項目自身のクロックです（[Procedural Wind](/docs/internals/procedural-wind#gust) を参照）。`PreApply` を一度経由し、中の突風（`RuntimeState->Gusts`）が空になった評価で `RemainingLifetime` を `TransientGustLifetimeMargin`（`0.2` 秒）に設定し、そこから物理経過時間で減算して削除します。
 
-停止要求は、`BlendOutTime` が `KINDA_SMALL_NUMBER` 以下か有限でなければ対象の項目を削除します。それ以外では、ProceduralWind は `RequestGustStop` を呼び、次の `PreApply` で現在の値からのフェードに置き換わります。寿命は書き換えないので、フェードが終わると上と同じ規則で項目が消えます。開始要求と同じ評価で取り込んだ停止要求は、開始の直後に処理されるため、立ち上がりのある突風は吹きません。汎用の外力はフェードせず、寿命を `min(残り寿命, BlendOutTime)` に短縮するだけです。
+停止要求は、`BlendOutTime` が `KINDA_SMALL_NUMBER` 以下または非有限値であれば対象の項目を即時削除します。それ以外の場合、ProceduralWind では `RequestGustStop` を呼び出し、次の `PreApply` で現在の値からのフェードアウトへ切り替えます。寿命は書き換えないため、フェードアウトが完了すると前述と同じ規則で項目が削除されます。開始要求と同じ評価で取り込んだ停止要求は開始直後に処理されるため、立ち上がりのある突風は発生しません。汎用の外力はフェードせず、残り寿命を `min(残り寿命, BlendOutTime)` に短縮するだけです。
 
 ## ハンドル
 
-`FKawaiiPhysicsTransientHandle` は `int64 Id` だけを持つ構造体で、`Id == 0` が未設定を表します。発行元の `GenerateTransientHandleId` は `static std::atomic<int64>` の `fetch_add(1, memory_order_relaxed)` で、値は 1 から始まり、プロセス全体で一意です。コメントのとおり、ID は同期データを運ばず、実データは Mutex で保護されるため relaxed で足ります。
+`FKawaiiPhysicsTransientHandle` は `int64 Id` だけを持つ構造体で、`Id == 0` が未設定を表します。発行元の `GenerateTransientHandleId` は `static std::atomic<int64>` の `fetch_add(1, memory_order_relaxed)` で、値は 1 から始まり、プロセス全体で一意です。ID 自体はメモリ同期を担わず、実データは Mutex で保護されるため relaxed で十分です。
 
 `OnComponent` 版は1つのハンドルを全ノードで共有します。`OutHandle` は呼び出しの最初に `0` へ戻され、1ノード以上へ積めたときだけ設定されます。`QueueTransientExternalForceToNodes` も同じ規則です。
 
-ハンドルはノード側の状態を持たない値です。`IsTransientHandleSet` は `Id != 0` だけを返します。上限超過やノードの再初期化で項目が消えた後も値は残り、停止要求は一致する項目が無いため何もしません。一時外力と設定倍率は同じ発行元を使いますが、停止要求は別の配列（`PendingStops` と `PendingSettingsMultiplierStops`）へ入るため、種類をまたいで効くことはありません。
+ハンドルはノード側の状態を持たない値です。`IsTransientHandleSet` は `Id != 0` だけを返します。上限超過やノードの再初期化で項目が消えた後も値は残り、停止要求は一致する項目がないため何もしません。一時外力と設定倍率は同じ発行元を使いますが、停止要求は別の配列（`PendingStops` と `PendingSettingsMultiplierStops`）へ入るため、種類をまたいで効くことはありません。
 
-`GenerateTransientHandle` は C++ 専用で、`BlueprintPure` にしていません。ヘッダのコメントによると、Pure ノードではピンを参照するたびに別のハンドルが発行され、Stop や同一項目の更新が成立しないためです。
+`GenerateTransientHandle` は C++ 専用で、`BlueprintPure` にしていません。Pure ノードにするとピンが参照されるたびに別のハンドルが発行されてしまい、Stop や同一項目の更新が成立しなくなるためです。
 
 ## 上限と破棄の方針
 
-`MaxTransientExternalForces` と `MaxPhysicsSettingsMultipliers` はどちらも `8` です。実行中の配列だけでなく Pending 配列にも上限があります。コードのコメントによると、評価が走らないノードへ要求が連続して積まれても、配列が増え続けないようにするためです。
+`MaxTransientExternalForces` と `MaxPhysicsSettingsMultipliers` はどちらも `8` です。実行中の配列だけでなく Pending 配列にも上限があります。これは、評価が走らないノードへ要求が連続して積まれても、配列が際限なく増加するのを防ぐためです。
 
 | 配列 | 上限 | 満杯または重複のときの動作 |
 |---|---|---|
-| `PendingForces` + `PendingGusts` | 合計 8 | `DropOldestPendingTransientForceIfFull` が、追加する種類の最古を破棄する。その種類が無ければ、もう一方の最古を破棄する |
+| `PendingForces` + `PendingGusts` | 合計 8 | `DropOldestPendingTransientForceIfFull` が、追加する種類の最古を破棄する。その種類がなければ、もう一方の最古を破棄する |
 | `PendingStops` | 8 | 同じハンドルは `BlendOutTime` の短い方を残す（どちらかが有限でなければ 0）。別のハンドルなら最古を破棄する |
 | `PendingSettingsMultipliers` | 8 | 最古を破棄する |
 | `PendingSettingsMultiplierPushes` | 8 | 同じハンドルは最新の要求で上書きする。別のハンドルなら最古を破棄する |
@@ -174,11 +174,11 @@ Store のコピーコンストラクタは既定コンストラクタへ委譲�
 
 | 要求 | 実体 | 処理の位置 |
 |---|---|---|
-| `RequestModifyBonesReinit` | `bModifyBonesNeedsReinit = true` | `ShouldReinitModifyBones` が真なら `ModifyBones` を空にし、同じ評価の `InitModifyBones` で作り直す |
+| `RequestModifyBonesReinit` | `bModifyBonesNeedsReinit = true` | `ShouldReinitModifyBones` が `true` なら `ModifyBones` を空にし、同じ評価の `InitModifyBones` で作り直す |
 | `RequestSharedCollisionReinit` | `bSharedCollisionNeedsReinit = true` | `EvaluateSkeletalControl_AnyThread` の冒頭。旧 Slot の期限切れ処理と共有配列の破棄を、無効なルートボーンによる早期 return より前に行う |
 | `RequestSimpleWorldCollisionReinit` | 関数内で状態を戻し、`CachedSimpleWorldEntry` から離脱して手放す | 呼び出した時点。機能が有効なら次の評価で `InitializeSimpleWorldCollision` が走る |
 
-`ShouldReinitModifyBones` は `bModifyBonesNeedsReinit` に加えて、`LastInitialized...` と現在値の差も見ます。対象は Subdivision の各数、`bBoneSubdivisionDensifyByRadius`、Densify 有効時の `PhysicsSettings.Radius`、`DummyBoneLength` です。これらは Library を通らない書き込みでも検出されます。`ModifyBones` が空のときは判定を通らず、`InitModifyBones` の後でフラグが落ちます。`TeleportType == ETeleportType::ResetPhysics` の処理でも `ModifyBones` が空になるため、同じくフラグが落ちます。
+`ShouldReinitModifyBones` は `bModifyBonesNeedsReinit` に加えて、`LastInitialized...` と現在値の差も見ます。対象は Subdivision の各数、`bBoneSubdivisionDensifyByRadius`、Densify 有効時の `PhysicsSettings.Radius`、`DummyBoneLength` です。これらは Library を通らない書き込みでも検出されます。`ModifyBones` が空のときは判定を通らず、`InitModifyBones` の後にフラグは `false` に戻ります。`TeleportType == ETeleportType::ResetPhysics` の処理でも `ModifyBones` が空になるため、同様にフラグがクリアされます。
 
 個別の Setter は、`SetDummyBoneLength`、`SetBoneSubdivisionCount`、`SetRootBoneName` のように構造に関わる項目だけが要求を出します。`SetBoneConstraintSubdivisionFeedbackScale` のようなスカラーは値を書くだけです。
 
@@ -190,7 +190,7 @@ Store のコピーコンストラクタは既定コンストラクタへ委譲�
 | `GetNodeSharedCollisionReinitPropertyNames` | `bSharedCollisionSource`、`bUseSharedCollision`、`SharedCollisionGroupTag` |
 | `GetNodeSimpleWorldCollisionReinitPropertyNames` | `bUseSimpleWorldCollision`、`SimpleWorldCollisionSource`、`SimpleWorldCollisionSharedTag` |
 
-Simple World の収集設定の多くが3つ目の集合に無いのは、`UpdateSimpleWorldCollisionLimits` の Desc 差分検知が毎フレーム追従するためです。コードのコメントに対象の一覧があります。3つ目の集合は、`CopyNodeDataToPreviewNode` のプレビュー同期からも `DoesNodePropertyRequireSimpleWorldCollisionReinit` 経由で参照されます。
+Simple World の収集設定の多くが3つ目の集合にないのは、`UpdateSimpleWorldCollisionLimits` の Desc 差分検知が毎フレーム追従するためです。3つ目の集合は、`CopyNodeDataToPreviewNode` のプレビュー同期からも `DoesNodePropertyRequireSimpleWorldCollisionReinit` 経由で参照されます。
 
 再初期化は、Data Asset の再取り込みとボーン参照の解決を含みません。`ApplyLimitsDataAsset`、`ApplyPhysicsAsset`、`ApplyMirrorLimits`、`ApplyBoneConstraintDataAsset` の呼び出し元は `Initialize_AnyThread` と、`WITH_EDITOR` の評価ループだけです。`SetRootBoneName` と `SetExcludeBoneNames` は `FBoneReference(Name)` を代入して要求を出すだけで、`InitializeBoneReferences` は呼びません。ボーン参照の解決は `CacheBones_AnyThread` 経由と、PIE 外のエディタ評価で行われます。
 
@@ -203,7 +203,7 @@ Simple World の収集設定の多くが3つ目の集合に無いのは、`Updat
 3. `ExternalForces`、`CustomExternalForces` ではないこと（`IsDeniedRuntimeNodePropertyName`）。
 4. `UKawaiiPhysicsPresetDataAsset::ClassifyNodeProperty` が `Deny` でも `Unknown` でもないこと。
 
-4番目のとおり、プリセットの分類表がプロパティアクセスの許可リストを兼ねています。分類の詳細は[Data Asset とプリセット](/docs/internals/presets-and-data-assets)を参照してください。
+4番目のとおり、プリセットの分類表がプロパティアクセスの許可リストを兼ねています。分類の詳細は [Data Asset とプリセット](/docs/internals/presets-and-data-assets) を参照してください。
 
 書き込みの実体は3系統です。`SetNodePropertyValue` は `FindFProperty<PropertyType>` で型を確認します。`SetNodeStructPropertyValue` は `FVector`、`FRotator`、`FTransform`、`FGameplayTag` だけを受け付けます。ワイルドカード版は `CustomThunk` で `Stack.StepCompiledIn` から入力ピンのプロパティとアドレスを取り、`SameType` が一致したときだけ `CopyCompleteValue` します。
 
@@ -213,29 +213,29 @@ Simple World の収集設定の多くが3つ目の集合に無いのは、`Updat
 
 ## ランタイム情報
 
-`GetRuntimeNodeInfosOnComponent` は、直近の評価で使われたボーン、コリジョン、拘束をコンポーネント空間で返す診断用の API です。ノードごとに `KawaiiPhysics::BuildRuntimeNodeInfo` を呼び、`AnimInstanceClassName` と `NodeIndex` を呼び出し側で埋めます。`BuildRuntimeNodeInfo` はコンポーネント無しでテストできるよう公開されています。
+`GetRuntimeNodeInfosOnComponent` は、直近の評価で使われたボーン、コリジョン、拘束をコンポーネント空間で返す診断用の API です。ノードごとに `KawaiiPhysics::BuildRuntimeNodeInfo` を呼び、`AnimInstanceClassName` と `NodeIndex` を呼び出し側で埋めます。`BuildRuntimeNodeInfo` はコンポーネントなしでテストできるよう公開されています。
 
-ヘッダの契約では Game Thread 専用で、評価中には呼ばず、コンポーネントの Tick の後に呼びます。`ModifyBones` と各コリジョン配列をロック無しで読むため、この契約が前提です。コード上のスレッド判定はありません。`MeshComp` が `nullptr` なら `-1` を返し、`OutError` に理由を入れます。
+この API は Game Thread 専用であり、評価中には呼ばず、コンポーネントの Tick 完了後に呼び出す契約になっています。`ModifyBones` と各コリジョン配列をロックなしで読むため、この呼び出し条件が前提です。コード上のスレッド判定はありません。`MeshComp` が `nullptr` なら `-1` を返し、`OutError` に理由を入れます。
 
 変換の基準は `GetSimulationSpace2ComponentSpace` が返す `CurrentEvalSimSpaceCache.TargetSpaceToComponent` です。
 
-- `bEvaluated` は `bHasCurrentEvalSimSpaceCache` の値です。偽なら変換は Identity で、`Bones` と `Limits` の位置は意味を持ちません。
+- `bEvaluated` は `bHasCurrentEvalSimSpaceCache` の値です。`false` なら変換は Identity となり、`Bones` と `Limits` の位置は意味を持ちません。
 - 半径と寸法のスケールは `SimulationToComponent` のスケール絶対値の最大成分です。`X` と `Y`、または `X` と `Z` の差が `1e-3` を超えると `bNonUniformScale` が立ち、これらの値は近似になります。`Y` と `Z` の差は比較しません。
 - `Bones[].Radius` は `Bone.PhysicsSettings.Radius` を元にするため、設定倍率が反映された値です。
 - `Limits` はノード直持ち、Data Asset などの `XxxLimitsData`、Shared、Simple World の順に並びます。Convex は含めず、`NumConvexLimits` に件数だけを返します。
-- `Limits[].bEnabled` は `IsRuntimeLimitEnabled` で判定します。コメントのとおり、この関数は `AdjustBySphereCollision` など衝突処理のスキップ条件を写したものです。Shared は `bUseSharedCollision && !bSharedCollisionSource`、Simple World は `bUseSimpleWorldCollision` と `CVarSimpleWorldCollisionEnable` も条件に含みます。
-- `Constraints` は `GetMergedBoneConstraints` から、`IsValid()` が真で両端のインデックスが有効なものだけを返します。出どころは `bIsDummy` なら `AutoDummy`、配列の添字が `BoneConstraints.Num()` 未満なら `AnimNode`、それ以外は `DataAsset` です。
+- `Limits[].bEnabled` は `IsRuntimeLimitEnabled` で判定します。この関数は `AdjustBySphereCollision` など衝突処理側のスキップ条件と一致するように実装されています。Shared は `bUseSharedCollision && !bSharedCollisionSource`、Simple World は `bUseSimpleWorldCollision` と `CVarSimpleWorldCollisionEnable` も条件に含みます。
+- `Constraints` は `GetMergedBoneConstraints` から、`IsValid()` が `true` で両端のインデックスが有効なものだけを返します。出どころは `bIsDummy` なら `AutoDummy`、配列の添字が `BoneConstraints.Num()` 未満なら `AnimNode`、それ以外は `DataAsset` です。
 
 ## 状態とライフサイクル
 
 | イベント | `Items` / `SettingsMultiplierItems` | Pending 配列 | 補足 |
 |---|---|---|---|
 | `Initialize_AnyThread` | 破棄 | 破棄 | `ResetTransientRuntimeState` が実行する。`bPhysicsSettingsMultiplierAppliedLastUpdate` も戻す |
-| BP の再コンパイル | 失われる | 失われる | ヘッダのコメントに明記。ハンドルの値は残り、停止は何もしない |
+| BP の再コンパイル | 失われる | 失われる | ハンドルの値は残り、停止は何もしない |
 | Library の `ResetDynamics` | 保持 | 保持 | `ResetPhysics` を渡すため次の評価で `ModifyBones` が作り直されるが、Store には触らない |
 | `ResetDynamics(TeleportPhysics)` | 保持 | 保持 | ノードの関数は Teleport 種別を保存するだけで、この種別では `ModifyBones` を空にしない |
 | Teleport | 保持 | 取り込まれる | WorldSpace の Teleport で `Simulate` をスキップしても、取り込みと、汎用の外力の寿命の減算は実行される。評価前や吹いている途中の一時突風の寿命は減らない |
-| `ModifyBones` の再構築 | 保持 | 保持 | `bInitPhysicsSettings` が倒れ、次の更新で倍率も含めて計算される |
+| `ModifyBones` の再構築 | 保持 | 保持 | `bInitPhysicsSettings` が `false` に戻り、次の更新で倍率も含めて計算される |
 | ルートボーンが無効で早期 return | 時間が進まない | 残る | 取り込み関数まで到達しない。Pending は上限の範囲で積まれ続ける |
 | URO / LOD で評価されないフレーム | 時間が進まない | 残る | 取り込みは評価の中だけで行う。`DeltaTime` は `UpdateInternal` で上書きされ、積算されない |
 | ノードのコピー | コピーされない | コピーされない | コピー先は新しいキューを持つ |
@@ -244,17 +244,11 @@ WarmUp は取り込みの後で実行されるため、同じ評価で取り込�
 
 ## 他機能との関係
 
-**Procedural Wind**: 一時突風は要求時ではなく取り込み時に `ExternalForces` を参照し、方向やフィルタをコピーします。時刻は、その後も評価ごとに継承元の風へ合わせます。その間に配列を変更すると、`InheritForceIndex` の指す要素も変わります。コピーするのは外力の現在のメンバで、`PendingParams` は含みません。`PendingParams` は取り込みの後に走る `SimulateModifyBones` の `PreApply` で反映されるため、同じ評価で `SetProceduralWindParameters` と突風を要求すると、突風は更新前の値を継承します。
-
-`SetProceduralWindParameters` 系と `ApplyProceduralWindPreset` 系が更新するのは `ExternalForces` の要素だけで、`TransientForceStore` の項目には届きません。Shared または Auto で Publisher に接続している外力では、`PendingParams` を取り込んだ後、新しい共有状態があれば `ApplySharedWindState` が共有13項目を上書きします。`PendingParams` は Publisher へ転送されません。共有中の値を変えるには `SetProceduralWindParametersOnSharedPublisher` を使います。詳細は[Procedural Wind](/docs/internals/procedural-wind)と[Shared Publisher](/docs/internals/shared-publisher)を参照してください。
-
-**外力の配列**: `AddExternalForce` は `ExternalForces` へ直接追加します。このとき引数の構造体の `ExternalOwner` と `bIsOneShot` を書き換え、`ResetRuntimeInitialized` で初期化済みの印を消します。`Force.Initialize` はこの呼び出しの中ではなく、次の評価の最初の `PreApply` の直前に呼ばれます。配列の要素番号が変わるため、インデックスを保持する呼び出し側へ影響します。
-
-**Notify と Sequencer**: どちらも Library の要求キューを使い、同じノードの `SettingsMultiplierItems` の上限 8 を Blueprint の Start と共有します。入口と配列の対応は[アニメーション連携](/docs/internals/animation-control)にまとめています。
-
-**プリセット**: `ApplyPresetDataAsset` は `ExternalForces` と `CustomExternalForces` を変更しないため、外力のインデックスと `TransientForceStore` は適用の前後で保たれます。
-
-**エディタのプレビュー**: `CopyNodeDataToPreviewNode` は `ModifyBones` を空にしますが、`TransientForceStore` には触りません。
+- **Procedural Wind**: 一時突風は要求時ではなく取り込み時に `ExternalForces` を参照し、方向やフィルタをコピーします。時刻は、その後も評価ごとに継承元の風へ合わせます。その間に配列を変更すると、`InheritForceIndex` の指す要素も変わります。コピーするのは外力の現在のメンバーで、`PendingParams` は含みません。`PendingParams` は取り込みの後に走る `SimulateModifyBones` の `PreApply` で反映されるため、同じ評価で `SetProceduralWindParameters` と突風を要求すると、突風は更新前の値を継承します。また、`SetProceduralWindParameters` 系と `ApplyProceduralWindPreset` 系が更新するのは `ExternalForces` の要素だけで、`TransientForceStore` の項目には届きません。Shared または Auto で Publisher に接続している外力では、`PendingParams` を取り込んだ後、新しい共有状態があれば `ApplySharedWindState` が共有13項目を上書きします。`PendingParams` は Publisher へ転送されません。共有中の値を変えるには `SetProceduralWindParametersOnSharedPublisher` を使います。詳細は [Procedural Wind](/docs/internals/procedural-wind) と [Shared Publisher](/docs/internals/shared-publisher) を参照してください。
+- **外力の配列**: `AddExternalForce` は `ExternalForces` へ直接追加します。このとき引数の構造体の `ExternalOwner` と `bIsOneShot` を書き換え、`ResetRuntimeInitialized` で初期化済みの印を消します。`Force.Initialize` はこの呼び出しの中ではなく、次の評価の最初の `PreApply` の直前に呼ばれます。配列の要素番号が変わるため、インデックスを保持する呼び出し側へ影響します。
+- **Notify と Sequencer**: どちらも Library の要求キューを使い、同じノードの `SettingsMultiplierItems` の上限 8 を Blueprint の Start と共有します。入口と配列の対応は[アニメーション連携](/docs/internals/animation-control)にまとめています。
+- **プリセット**: `ApplyPresetDataAsset` は `ExternalForces` と `CustomExternalForces` を変更しないため、外力のインデックスと `TransientForceStore` は適用の前後で保たれます。
+- **エディタのプレビュー**: `CopyNodeDataToPreviewNode` は `ModifyBones` を空にしますが、`TransientForceStore` には触りません。
 
 ## 変更するときの注意
 
@@ -268,7 +262,7 @@ WarmUp は取り込みの後で実行されるため、同じ評価で取り込�
 
 守るべき不変条件は次のとおりです。
 
-- 取り込み関数は Worker 専用で、1評価に1回だけ呼びます。ヘッダのコメントに明記されています。
+- 取り込み関数は Worker 専用で、1評価に1回だけ呼びます。
 - `ConsumeAndAdvancePhysicsSettingsMultipliers` は `UpdatePhysicsSettingsOfModifyBones` より前に呼びます。
 - 要求の受付で触ってよいのは `Queue` の中だけです。`Items` と `SettingsMultiplierItems` を呼び出し側のスレッドから触ると、Worker と競合します。
 - `QueueTransientExternalForceToNodeUnchecked` は検査済みを前提とします。公開 API は先に `CanQueueTransientExternalForce` を通します。

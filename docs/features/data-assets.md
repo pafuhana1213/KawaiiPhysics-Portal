@@ -9,46 +9,47 @@ title: "Data Assets"
 
 ## 概要
 
-v1.21.0の **KawaiiPhysicsLimitsDataAsset** は、球・カプセル・ボックス・平面のコリジョン設定と、編集に使うSkeletonを保存します。Damping、Stiffness、Gravityなどの一般的なノード設定は含みません。
+**KawaiiPhysicsLimitsDataAsset** は、球・カプセル・テーパードカプセル・ボックス・平面のコリジョン設定と、編集に使うSkeletonを保存します。Damping、Stiffness、Gravityなどの一般的なノード設定は含みません。
 
-BoneConstraintには [専用のBoneConstraintsDataAsset](#boneconstraintsdataasset) を使います。ノード設定の再利用には、v1.22.0で追加された [設定プリセット](/docs/features/settings-presets) を使います。風などの外力設定には [外力プリセット](/docs/features/external-force-presets) を参照してください。
+Bone Constraintには [専用のBoneConstraintsDataAsset](#boneconstraintsdataasset) を使います。ノード設定の再利用には、v1.22.0で追加された [設定プリセット](/docs/features/settings-presets) を使います。風などの外力設定には [外力プリセット](/docs/features/external-force-presets) を参照してください。
 
 ## Data Assetの作成
 
-1. Content Browserで右クリック
-2. **Miscellaneous > Data Asset** を選択
-3. **KawaiiPhysicsLimitsDataAsset** を選択
-4. 名前を付けて保存
+1. Content Browserで右クリックします。
+2. **Miscellaneous > Data Asset** を選択します。
+3. **KawaiiPhysicsLimitsDataAsset** を選択します。
+4. 名前を付けて保存します。
 
 ## パラメータの設定
 
-LimitsDataAssetには以下のコリジョン Limit を保存できます：
+LimitsDataAssetには以下のコリジョン設定を保存できます。
 
 - Spherical Limits
 - Capsule Limits
+- Tapered Capsule Limits（v1.22.0で追加）
 - Box Limits
 - Planar Limits
 
 ![KawaiiPhysicsLimitsDataAssetを開いた画面。Skeletonの下にSpherical Limits、Capsule Limits、Tapered Capsule Limits、Box Limits、Planar Limitsの配列が並んでいる](/img/editor/limits-data-asset-editor-ja.webp)
 
-*公式サンプル展示3.6の `DA_03_06_SharedLimits`。Tapered Capsule Limits はv1.22.0で追加されました。*
+*公式サンプル展示3.6の `DA_03_06_SharedLimits` です。Tapered Capsule Limitsはv1.22.0で追加されました。*
 
 ## 使用方法
 
-1. KawaiiPhysicsノードの **コリジョンDataAsset**（英語UIでは Collision Data Asset、`LimitsDataAsset`）にData Assetを設定
-2. Data Assetのパラメータが自動的に読み込まれる
+1. KawaiiPhysicsノードの **コリジョンDataAsset**（英語UIでは `Collision Data Asset`、プロパティ名は `LimitsDataAsset`）にData Assetを設定します。
+2. Data Assetのパラメータが自動的に読み込まれます。
 
 ![Detailsの検索欄にDataAssetと入力した状態。コリジョンカテゴリのコリジョンDataAssetにDA_03_06_SharedLimitsが設定されている](/img/editor/limits-data-asset-details-ja.webp)
 
-*公式サンプル展示3.6のDetails。揺れ方の設定が違う2つのABPが、同じ `DA_03_06_SharedLimits` を参照しています。*
+*公式サンプル展示3.6のDetailsです。揺れ方の設定が違う2つのAnimation Blueprint（AnimBP）が、同じ `DA_03_06_SharedLimits` を参照しています。*
 
 ![Bone Hierarchy Picker](/img/features/bone-hierarchy-picker.png)
 
-*ボーン選択が階層ピッカーで可能（v1.16.0以降）*
+*v1.16.0以降では、階層ピッカーからボーンを選択できます。*
 
 ![Export Limits DataAsset](/img/features/export-limits-dataasset.png)
 
-*AnimNodeのLimits設定をDataAssetにエクスポート（v1.16.0以降）*
+*v1.16.0以降では、AnimNodeのLimits設定をData Assetへエクスポートできます。*
 
 ```cpp
 UPROPERTY()
@@ -57,35 +58,21 @@ UKawaiiPhysicsLimitsDataAsset* LimitsDataAsset;
 
 ## BoneConstraintの設定
 
-Bone Constraint機能そのものの使い方は [Bone Constraint（ボーン間拘束）](/docs/features/bone-constraint) を参照してください。
-
-BoneConstraintの設定はLimitsDataAssetではなく、専用のBoneConstraintsDataAssetに保存します。BoneConstraintはv1.14.0で追加され、v1.19.0で正式版になりました。
-
-![BoneConstraintsDataAssetのApply RegexとBone Constraints Data](/img/features/dataasset-regex.png)
-
-*BoneConstraintsDataAssetで正規表現からボーン制約を生成する設定*
-
-正規表現を使って拘束対象の骨セットを指定できます：
-
-```text
-// 例: skirt_01_* と skirt_02_* 間の拘束
-Bone1: skirt_01_.*
-Bone2: skirt_02_.*
-```
+Bone Constraintの設定は `LimitsDataAsset` ではなく、専用の `BoneConstraintsDataAsset` に保存します。機能自体の使い方は [Bone Constraint（ボーン間拘束）](/docs/features/bone-constraint) を参照してください。
 
 ### BoneConstraintsDataAsset
 
 :::tip バージョン情報
-v1.19.0で正式化
+v1.14.0で追加、v1.19.0で正式化
 :::
 
-BoneConstraint設定専用のData Assetです。複数のAnimNodeやAnimation Blueprintで設定を共有したい場合に推奨されます。
+Bone Constraint設定専用のData Assetです。複数のAnimNodeやAnimation Blueprintで同じ拘束設定を共有したい場合に推奨されます。
 
 [ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsBoneConstraintsDataAsset.h)
 
 ![Export BoneConstraint](/img/features/export-boneconstraint.png)
 
-*AnimNodeからBoneConstraint設定をエクスポート*
+*AnimNodeからBone Constraint設定をエクスポートするメニューです。*
 
 ```cpp
 UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Limits|Bone Constraint")
@@ -96,7 +83,7 @@ TObjectPtr<UKawaiiPhysicsBoneConstraintsDataAsset> BoneConstraintsDataAsset;
 
 | パラメータ | 型 | 説明 |
 |-----------|-----|------|
-| BoneConstraintsData | TArray\<FModifyBoneConstraintData\> | ボーン制約データの配列 |
+| BoneConstraintsData | TArray\<FModifyBoneConstraintData\> | ボーン拘束データの配列 |
 | RegexPatternList | TArray\<FRegexPatternBoneSet\> | 正規表現パターンリスト（エディタのみ） |
 | PreviewSkeleton | TSoftObjectPtr\<USkeleton\> | エディタ用プレビュースケルトン |
 
@@ -108,18 +95,22 @@ TObjectPtr<UKawaiiPhysicsBoneConstraintsDataAsset> BoneConstraintsDataAsset;
 | BoneReference2 | FBoneReference | 2番目のボーンへの参照 |
 | bOverrideCompliance | bool | Compliance Typeを上書きするかどうか |
 | ComplianceType | EXPBDComplianceType | 上書きする場合のCompliance Type（デフォルト: Leather） |
-| bExcludeFromSubdivision | bool | この拘束を BoneConstraint Subdivision の対象から除外する（構造/対角の拘束をオプトアウト、デフォルト: false、v1.21.0で追加） |
+| bExcludeFromSubdivision | bool | この拘束をBoneConstraint Subdivisionの対象から除外するかどうか（構造用や対角線の拘束を細分化対象から外す用途、デフォルト: false、v1.21.0で追加） |
 
 ![KawaiiPhysicsBoneConstraintsDataAssetを開いた画面。Kawaii Physics Helperカテゴリに ApplyRegex ボタン、その下にBone Constraints Data（64個の配列要素）、正規表現パターンリスト、プレビュー用Skeletonが並んでいる](/img/editor/bone-constraints-data-asset-ja.webp)
 
-*公式サンプル展示5.2の `DA_05_02_SkirtConstraints`。スカートの拘束ペア64組を保存しています。このアセットでは正規表現パターンリストは空です。*
+*公式サンプル展示5.2の `DA_05_02_SkirtConstraints` です。スカートの拘束ペア64組を保存しています。このアセットでは正規表現パターンリストは空です。*
 
 #### 正規表現による一括設定
 
-`ApplyRegex` ボタンを使用すると、正規表現パターンからボーン制約を自動生成できます。
+`ApplyRegex` ボタンを使用すると、正規表現パターンに一致するボーンペアから拘束設定を一括生成できます。
+
+![BoneConstraintsDataAssetのApply RegexとBone Constraints Data](/img/features/dataasset-regex.png)
+
+*BoneConstraintsDataAssetで正規表現からボーン拘束ペアを生成する設定です。*
 
 ```cpp
-// FRegexPatternBoneSet
+// FRegexPatternBoneSet（例: skirt_01_* と skirt_02_* 間の拘束）
 RegexPatternBone1 = "skirt_01_.*";  // 最初のボーンパターン
 RegexPatternBone2 = "skirt_02_.*";  // 2番目のボーンパターン
 ```
@@ -140,9 +131,9 @@ Data Assetを修正すると、参照しているすべてのキャラクター�
 
 ## ベストプラクティス
 
-1. **体型ごとに作成**: 「Male_Standard」「Female_Standard」など
-2. **部位ごとに分割**: 「Hair_Collision」「Tail_Collision」など
-3. **命名規則**: `DA_KP_[体型]_[部位]`
+1. **体型ごとに作成**: 「Male_Standard」「Female_Standard」など、ベース体型ごとに分けます。
+2. **部位ごとに分割**: 「Hair_Collision」「Tail_Collision」など、部位ごとに管理します。
+3. **命名規則を統一**: `DA_KP_[体型]_[部位]` のように命名規則を揃えます。
 
 ```text
 Content/

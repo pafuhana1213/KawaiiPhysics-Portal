@@ -18,7 +18,7 @@ Sync Bone は、同期元のボーンが参照ポーズからどれだけ動い�
 
 **設計**
 
-ターゲットへの適用で書き換えるのは `PoseLocation` だけで、物理ボーンの `Location` は動かしません。物理の目標を動かす処理なので、移動は Stiffness、角度制限、長さ復元を通じて間接的に現れます。適用は評価ごとに1回、ポーズ取得の直後に行い、サブステップの補間の終点にも結果が入ります。ターゲットは `ModifyBones` の構築時に解決し、インデックスで参照します。
+評価ごとに1回、ポーズ取得の直後にターゲットの `PoseLocation` だけを更新し、物理ボーンの `Location` は直接動かしません。ターゲットは `ModifyBones` 構築時に解決してインデックスで保持し、更新後のポーズはサブステップ補間の終点としても使われます。
 
 **理解のポイント**
 
@@ -51,7 +51,7 @@ Sync Bone は、同期元のボーンが参照ポーズからどれだけ動い�
 
 `ApplySyncBones` は評価ごとに1回、`UpdateModifyBonesPoseTransform` の直後に走ります。
 
-<DocFigure src="/img/generated/internals-sync-bone-timing-ja.svg" alt="ポーズ取得から Sync Bone 適用、ダミーポーズ更新、Component 移動量、WarmUp、同期後ポーズの退避とサブステップ補間までの実行順序" caption="番号順に上段から下段へ読み、ダミーポーズ更新は ApplySyncBones 内、目標の退避と補間は SimulateModifyBones 内にあることを示します。通常シミュレーションを行う経路で、WorldSpace の Teleport 時は手順6以降をスキップします。" maxWidth={960} />
+<DocFigure src="/img/generated/internals-sync-bone-timing-ja.svg" alt="ポーズ取得から Sync Bone 適用、ダミーポーズ更新、Component 移動量、WarmUp、同期後ポーズの退避とサブステップ補間までの実行順序" caption="番号順に上段から下段へ処理が進みます。ダミーポーズ更新は ApplySyncBones 内、目標の退避と補間は SimulateModifyBones 内で実行されます。通常シミュレーションを行う経路を示しており、WorldSpace の Teleport 時は手順 6 以降をスキップします。" maxWidth={960} />
 
 `SimulateModifyBones` が `CurrentPoseLocation` へ退避する値は Sync Bone の適用後です。サブステップのポーズ補間の終点にも Sync Bone の結果が入ります。サブステップごとに再計算はしません。
 
@@ -76,7 +76,7 @@ FAnimNode_KawaiiPhysics::SyncBones
 
 1. `Bone` を初期化します。評価できない場合は `InitialPoseLocation` を 0 にして終了します。ターゲットの解決も行いません。
 2. 参照ポーズでの Component 空間の位置を `InitialPoseLocation` に保存します。
-3. `IsValid` が偽のターゲットを `TargetRoots` から削除します。
+3. `IsValid` が `false` のターゲットを `TargetRoots` から削除します。
 4. 残りのターゲットについて、`BoneRef` が一致する `ModifyBones` の要素を探し、最初に一致した要素を `ModifyBoneIndex` に設定します。
 5. 見つかって `bIncludeChildBones` が有効なら、`CollectSyncBoneChildTargets` で子を展開します。
 
@@ -86,7 +86,7 @@ FAnimNode_KawaiiPhysics::SyncBones
 
 `CollectSyncBoneChildTargets` は `ChildIndices` をスタックでたどります。親が取り出された後に子が積まれるので、`ChildTargets` の中では親が子より先に並びます。`Apply` はこの順序で親の更新後の位置を読みます。
 
-`IsExcludedFromSyncBoneChildTarget` が真の点は、たどりますがターゲットに入れません。
+`IsExcludedFromSyncBoneChildTarget` が `true` を返す点は、走査自体は通過するもののターゲットには含めません。
 
 | 点 | ターゲット |
 |---|---|
@@ -96,7 +96,7 @@ FAnimNode_KawaiiPhysics::SyncBones
 | 分割された末端ダミー | ならない |
 | Bridge ダミー | `ChildIndices` に現れないので到達しない |
 
-ソースコメントのとおり、`BoneSubdivision` のダミーは内部計算用の点なので、ターゲットやエディタのプレビューとして公開しません。
+`BoneSubdivision` のダミーは内部計算用の点であるため、ターゲットやエディタのプレビュー対象には含めません。
 
 `LengthRateFromSyncTargetRoot` は、ターゲットのルートからの長さの割合です。
 
@@ -121,7 +121,7 @@ Filtered = ApplyDirectionX、ApplyDirectionY、ApplyDirectionZ で Delta の成�
 
 `Delta` は前のフレームからの差分ではなく、参照ポーズからの差分です。通常のボーンの `PoseLocation` は毎フレーム、アニメーションポーズから取り直されるので、差分の全量を毎フレーム適用しても累積しません。
 
-方向の選別は Component 空間で、ローカルラムダ `CheckDirection` が行います。`ESyncBoneDirection` が `Positive` なら正の値だけ、`Negative` なら負の値だけ、`Both` なら両方を通し、`None` は常に 0 です。
+方向の選別は Component 空間上でローカルラムダ `CheckDirection` が行います。`ESyncBoneDirection` に応じて、`Positive` は正の値のみ、`Negative` は負の値のみ、`Both` は両方を通し、`None` は常に 0 を返します。
 
 `Filtered` がほぼ 0 ならこの同期元の処理を終えます。それ以外は `SimulationSpace` のベクトルへ変換し、同期元の位置も同じ空間へ変換します。
 
@@ -154,7 +154,7 @@ ScaledTranslation = Filtered * AlphaMul * ScaleByLengthRateCurve
 NewPoseLocation   = Bone.PoseLocation + ScaledTranslation
 ```
 
-`ModifyBoneIndex` が無効な場合と `Bone.bSkipSimulate` が真の場合は、何もせず return します。適用は親の種類で3つに分岐します。
+`ModifyBoneIndex` が無効な場合と `Bone.bSkipSimulate` が `true` の場合は、何もせず return します。適用は親の種類で3つに分岐します。
 
 | 条件 | 新しい `PoseLocation` |
 |---|---|
@@ -164,7 +164,7 @@ NewPoseLocation   = Bone.PoseLocation + ScaledTranslation
 
 親がある場合は、方向だけを新しい位置から取り、親からの距離を保ちます。つまり、子のポーズは親を中心とする球面の上を動きます。
 
-親が Inter-Bone ダミーの場合、ダミーのポーズはこの時点では同期前の値です。ソースコメントによると、これを基準に長さを拘束すると伸縮が起きるため、ダミーを飛ばして実親を基準にします。`BoneLength` は最後のセグメント長なので、`1 - InterBoneAlpha` で割ると実親からの全長に戻ります。
+親が Inter-Bone ダミーの場合、ダミーのポーズはこの時点で同期前の値のままです。これを基準に長さを拘束すると伸縮が生じるため、ダミーを飛ばして実親を基準にします。`BoneLength` は最後のセグメント長なので、`1 - InterBoneAlpha` で割ることで実親からの全長に戻します。
 
 方向が 0 になる場合（新しい位置が中心と一致）は、更新前の方向を使います。それも 0 なら長さの維持を行わず、`NewPoseLocation` をそのまま使います。`1 - InterBoneAlpha` が `KINDA_SMALL_NUMBER` 以下の場合や実親が無効な場合も、並進のみです。
 
@@ -176,12 +176,12 @@ NewPoseLocation   = Bone.PoseLocation + ScaledTranslation
 
 | パス | 対象 | 処理 |
 |---|---|---|
-| 1 | `bDummy` かつ `bInterBoneDummy` が偽で、`InterBoneRealParentIndex` が 0 以上 | `UpdateTipDummyPose` |
+| 1 | `bDummy` が `true` かつ `bInterBoneDummy` が `false` で、`InterBoneRealParentIndex` が 0 以上 | `UpdateTipDummyPose` |
 | 2 | Inter-Bone ダミー | `UpdateInterBoneDummyPose` |
 
-パス1の条件には Bridge ダミーも一致し、端点1を実祖先として `PoseLocation`、`PoseRotation`、`PoseScale` が計算されます。`PoseLocation` は `SimulateOnce` が配置時に上書きするので、押し出し量の基準には影響しません。`UpdateInterBoneDummyPose` は `UpdateModifyBonesPoseTransform` と同じ関数で、LOD のフォールバックも同じです。
+なお、パス1の条件には Bridge ダミーも一致するため、端点1を実祖先として `PoseLocation`、`PoseRotation`、`PoseScale` が計算されます。ただし `PoseLocation` は `SimulateOnce` の配置時に上書きされるため、押し出し量の基準には影響しません。`UpdateInterBoneDummyPose` は `UpdateModifyBonesPoseTransform` と同じ関数を使っており、LOD 時のフォールバックも共通です。
 
-直接の末端ダミーはパス1の対象外です。ターゲットとして `Apply` で動いた位置がそのまま残ります。
+一方、直接の末端ダミーはパス1の対象外であり、ターゲットとして `Apply` で更新された位置がそのまま残ります。
 
 `SyncBones` が空の場合は `ApplySyncBones` の冒頭で return するので、この再計算は走りません。
 
@@ -213,35 +213,26 @@ Teleport のフレームでも、`ApplySyncBones` はシミュレーションの
 | 初期化時に同期元が評価できなかった | `InitSyncBone` は再試行しない。次の再構築まで `InitialPoseLocation` は 0 のままで、`ModifyBoneIndex` と `ChildTargets` は前の値のまま。後で評価できるようになると、`Delta` は同期元の現在の位置そのものになる |
 | 初期化時にターゲットのルートが評価できない | `TargetRoots` から削除される |
 | ターゲットが `ModifyBones` にない | `ModifyBoneIndex` が `INDEX_NONE` になり、`Apply` は何もしない |
-| 初期化後にターゲットが Compact Pose から外れた | `ModifyBoneIndex` は有効なままで、`Apply` は通常どおり走る。`ResetBoneTransformWhenBoneNotFound` が無効（既定）なら `PoseLocation` が取り直されないので、移動は評価ごとに同じポーズへ累積する。有効なら `PoseLocation` は毎評価 0 に戻ってから加算される。どちらも親からの距離は維持される |
+| 初期化後にターゲットが Compact Pose から外れた | `ModifyBoneIndex` は有効なままで、`Apply` は通常どおり走る。`ResetBoneTransformWhenBoneNotFound` が無効（デフォルト）なら `PoseLocation` が取り直されないので、移動は評価ごとに同じポーズへ累積する。有効なら `PoseLocation` は毎評価 0 に戻ってから加算される。どちらも親からの距離は維持される |
 
 ## 他機能との関係
 
-**Stiffness:** 目標は `ParentBone.Location + (Bone.PoseLocation - ParentBone.PoseLocation)` です。親と子の `PoseLocation` の差が変わることで、目標が動きます。差が変わらない移動では、この目標は動きません。
+- **Stiffness**: 目標は `ParentBone.Location + (Bone.PoseLocation - ParentBone.PoseLocation)` です。親と子の `PoseLocation` の差が変わることで、目標が動きます。差が変わらない移動では、この目標は動きません。
+- **ルートボーン**: `bSkipSimulate` は `SimulateModifyBones` が設定するので、`ApplySyncBones` が読むのは前回の評価の値です。ルートは `bSkipSimulate` が `true` なので、`Apply` は通常 return します。ルートのポーズは動かず、ルート直下の子は固定されたルートを中心に回ることになります。`ModifyBones` の構築後、`SimulateModifyBones` の判定を初めて通過するまでは `bSkipSimulate` がデフォルトの `false` で、ルートの `PoseLocation` にも移動量が加わります。構築直後の評価に加えて、`DeltaTime` が 0 以下で判定の前に return した場合や、`WorldSpace` の Teleport で `SimulateModifyBones` を呼ばなかった場合は、次の評価でもこの状態が続きます。
+- **角度制限と長さ復元**: どちらも `PoseLocation` を読むので、角度制限の基準方向は同期後の方向です。長さ復元も同期後のポーズから長さを求めます。
+- **長さの基準**: `Apply` の長さには構築時の `BoneLength` を使います。実ボーンの値は参照ポーズのローカル移動量の長さ（親が Inter-Bone ダミーの場合は構築時のセグメント長）で、現在のアニメーションポーズの長さとは異なる場合があります。Sync Bone が適用されたボーンでは、ポーズの親子間の距離がこの値に置き換わるので、長さ復元の結果も変わります。
+- **出力**: `ApplySimulateResult` の回転の計算は同期後の `PoseLocation` を使い、実ボーンの `PoseRotation` は同期前のままです。
 
-**ルートボーン:** `bSkipSimulate` は `SimulateModifyBones` が設定するので、`ApplySyncBones` が読むのは前回の評価の値です。ルートは `bSkipSimulate` が真なので、`Apply` は通常 return します。ルートのポーズは動かず、ルート直下の子は固定されたルートを中心に回ることになります。`ModifyBones` の構築後、`SimulateModifyBones` の判定を初めて通過するまでは `bSkipSimulate` が既定の false で、ルートの `PoseLocation` にも移動量が加わります。構築直後の評価に加えて、`DeltaTime` が 0 以下で判定の前に return した場合や、WorldSpace の Teleport で `SimulateModifyBones` を呼ばなかった場合は、次の評価でもこの状態が続きます。
+  ```cpp
+  FQuat SimulateRotation = FQuat::FindBetweenVectors(PoseVector, SimulateVector) * ParentBone.PoseRotation;
+  ```
 
-**角度制限と長さ復元:** どちらも `PoseLocation` を読むので、角度制限の基準方向は同期後の方向です。長さ復元も同期後のポーズから長さを求めます。
-
-**長さの基準:** `Apply` の長さには構築時の `BoneLength` を使います。実ボーンの値は参照ポーズのローカル移動量の長さ（親が Inter-Bone ダミーの場合は構築時のセグメント長）で、現在のアニメーションポーズの長さとは異なる場合があります。Sync Bone が適用されたボーンでは、ポーズの親子間の距離がこの値に置き換わるので、長さ復元の結果も変わります。
-
-**出力:** `ApplySimulateResult` の回転の計算は同期後の `PoseLocation` を使い、実ボーンの `PoseRotation` は同期前のままです。
-
-```cpp
-FQuat SimulateRotation = FQuat::FindBetweenVectors(PoseVector, SimulateVector) * ParentBone.PoseRotation;
-```
-
-`PoseVector` は同期後のベクトルなので、シミュレーションが同期後のポーズに一致すると、回転は同期前の `PoseRotation` のままになります。
-
-**Bone Constraint:** `Location` を動かさないため、拘束の違反を直接は生みません。`Length` は構築時に固定されているので、Sync Bone の移動で変わりません。
-
-**コリジョン:** コリジョン形状には影響しません。`Location` へ移動が伝わった後で、通常どおり押し出しを受けます。
-
-**Bone Subdivision:** Inter-Bone ダミーのポーズは再計算で実端点へ追従します。コリジョン専用モードとフル物理モードで Sync Bone の処理に違いはありません。
-
-**複数の同期元:** `SyncBones` の配列順に処理し、`PoseLocation` への変更は累積します。後の同期元の `Apply` は、前の同期元の適用後のポーズを読みます。
-
-**固定サブステップと WarmUp:** 適用は評価ごとに1回です。`WarmUp` の反復の間は同じ `PoseLocation` を使います。
+  `PoseVector` は同期後のベクトルなので、シミュレーションが同期後のポーズに一致すると、回転は同期前の `PoseRotation` のままになります。
+- **Bone Constraint**: `Location` を動かさないため、拘束の違反を直接は生みません。`Length` は構築時に固定されているので、Sync Bone の移動で変わりません。
+- **コリジョン**: コリジョン形状には影響しません。`Location` へ移動が伝わった後で、通常どおり押し出しを受けます。
+- **Bone Subdivision**: Inter-Bone ダミーのポーズは再計算で実端点へ追従します。コリジョン専用モードとフル物理モードで Sync Bone の処理に違いはありません。
+- **複数の同期元**: `SyncBones` の配列順に処理し、`PoseLocation` への変更は累積します。後の同期元の `Apply` は、前の同期元の適用後のポーズを読みます。
+- **固定サブステップと WarmUp**: 適用は評価ごとに1回です。`WarmUp` の反復の間は同じ `PoseLocation` を使います。
 
 ## 変更するときの注意
 
@@ -249,7 +240,7 @@ FQuat SimulateRotation = FQuat::FindBetweenVectors(PoseVector, SimulateVector) *
 - **`PoseLocation` を動かす処理を足したら、ダミーのポーズも更新する。** Inter-Bone ダミーと分割された末端ダミーは実端点から決まります。`UpdateSubdivisionDummyPoseAfterSyncBones` と同じ2パスの順序が必要です。
 - **`ChildTargets` の順序を変えない。** 親が先に適用される前提で、子は親の更新後の `PoseLocation` を読みます。
 - **`ModifyBones` の順序を変えない。** `ModifyBoneIndex` は再構築まで保持されます。Bridge ダミーのように末尾へ追加する分には影響しません。
-- **Bridge ダミーの条件を確認する。** Bridge ダミーは `InterBoneRealParentIndex` が 0 以上で、`bDummy` が真です。末端ダミーを判定する条件には `bBridgeDummy` の確認が必要です。
+- **Bridge ダミーの条件を確認する。** Bridge ダミーは `InterBoneRealParentIndex` が 0 以上で、`bDummy` が `true` です。末端ダミーを判定する条件には `bBridgeDummy` の確認が必要です。
 
 | テスト | 守っている内容 |
 |---|---|
@@ -258,7 +249,7 @@ FQuat SimulateRotation = FQuat::FindBetweenVectors(PoseVector, SimulateVector) *
 | `KawaiiPhysics.Simulation.SyncBoneSubdivisionApply` | 親が Inter-Bone ダミーの子の移動と、実親からの距離の維持 |
 | `KawaiiPhysics.Simulation.SyncBoneSubdivisionLength` | 分割時の `BoneLength` と Sync Bone 適用後の区間長 |
 
-これらのテストは `ModifyBones` を直接組み立て、適用部分だけを実行します。`InitSyncBones` と `ApplySyncBones` の全体は `Output` に依存するので、テストでは実行しません。ハーネスの点は `bSkipSimulate` が false なので、ルートへの適用の結果は実行時とは異なります。
+これらのテストは `ModifyBones` を直接組み立て、適用部分だけを実行します。`InitSyncBones` と `ApplySyncBones` の全体は `Output` に依存するので、テストでは実行しません。ハーネスの点は `bSkipSimulate` が `false` なので、ルートへの適用の結果は実行時とは異なります。
 
 ## 関連ページ
 

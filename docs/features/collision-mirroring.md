@@ -12,57 +12,55 @@ import DocFigure from '@site/src/components/DocFigure';
 v1.22.0で追加
 :::
 
-腕や脚の両側に同じ当たり判定を作ると、片側の半径や位置を直すたびに反対側も調整する必要があります。左右ボーンの向きが違うSkeletonでは、Offsetの値をそのままコピーしても同じ位置になりません。
+**Mirror Data Table for Collision** は、MirrorDataTableの左右ボーン対応とSkeletonの参照ポーズを使って、片側に設定したコリジョン形状を反対側のボーンへ自動生成する機能です。左右ボーンのローカル軸の向きが異なるSkeletonでも参照ポーズ基準で正しくOffsetが変換されるため、片側を調整するだけで両側のコリジョンを揃えることができます。左右で異なる形状にしたい部位は、反対側に手動でコリジョンを配置しておけばそちらを優先して残せます。
 
-**コリジョンの左右生成**は、MirrorDataTableのボーン対応と参照ポーズを使って、片側の形を反対側へ生成します。左右で同じ当たり判定を使いたいキャラクターを調整するアーティストに役立ちます。左右差が必要な部位は、反対側の手動設定を残せます。
-
-<DocFigure src="/img/generated/artist-authoring-mirror-flat.svg" alt="片側の骨に設定したオレンジの球とカプセルから、反対側の対応骨へ青緑の形を生成する前後の模式図" caption="模式図・UEの操作画面ではありません。オレンジが元の設定、青緑が生成結果、点線が鏡映面です。実際のOffset変換にはSkeletonの参照ポーズを使います。" />
+<DocFigure src="/img/generated/artist-authoring-mirror-flat.svg" alt="片側のボーンに設定したオレンジの球とカプセルから、反対側の対応ボーンへ青緑の形状を生成する前後の模式図" caption="模式図です（UEの操作画面ではありません）。オレンジが元の設定、青緑が生成結果、点線が鏡映面です。実際のOffset変換にはSkeletonの参照ポーズを使用します。" />
 
 ## Mirror Data Table for Collisionの設定 {#mirror-setup}
 
 対象Skeletonの左右ボーン対応とMirror Axisを設定したMirrorDataTableを使います。
 
-1. 対象のKawaii Physicsノードを選びます。
+1. 対象のKawaii Physicsノードを選択します。
 2. `Collision > Mirror Data Table for Collision` に用意したテーブルを指定します。
-3. 既存コリジョンがある骨をスキップする設定をオンのままにします。
+3. 既存コリジョンがあるボーンをスキップする設定（`bSkipMirroredBoneWithExistingCollision`）をオンのままにします。
 4. Animation Blueprintをコンパイルします。
-5. モーションを再生します。
+5. モーションを再生して生成結果を確認します。
 
 ## 形状調整と既存コリジョン {#mirror-adjust}
 
-生成結果を見ながら、元の形の半径・サイズ・位置・回転Offsetを調整します。元の設定から反対側が作られるため、両側へ同じ修正を手入力する作業を減らせます。生成形状は元アセットへ追加保存される形ではありません。
+生成結果を確認しながら、元となる片側の半径・サイズ・位置・回転Offsetを調整します。変更内容は反対側へ自動で反映されるため、左右に同じ修正を手入力する必要がありません。
 
-反対側だけ別の形を使いたい場合は、その骨へ手動で設定し、既定のスキップ設定を維持します。スキップは形状タイプごとの判定です。反対側にSphereがあるとSphereの生成を省略しますが、Capsuleの生成まで省略するわけではありません。
+反対側だけ別の形状にしたい場合は、対象ボーンへ手動でコリジョンを設定し、デフォルトのスキップ設定（`bSkipMirroredBoneWithExistingCollision = true`）を維持してください。
 
 ## 設定と生成条件 {#mirror-details-configuration}
 
 | 項目 | 条件・動作 |
 |---|---|
-| `Mirror Data Table for Collision` | 対象Skeletonの左右ボーン対応と `MirrorAxis` を使う |
-| `bSkipMirroredBoneWithExistingCollision` | 既定true。同じ形状タイプの非Mirror形状が対応先にあると省略する |
-| 元の形 | `Driving Bone`、形状、位置・回転Offsetを設定する |
-| 生成しない条件 | テーブルなし、MirrorAxisがNone、Skeleton情報なし、有効な対応なし、対応先が自分自身 |
+| `Mirror Data Table for Collision` | 対象Skeletonの左右ボーン対応と `MirrorAxis` を参照 |
+| `bSkipMirroredBoneWithExistingCollision` | デフォルト `true`。同じ形状タイプの非Mirror形状が対応先にある場合に生成をスキップ |
+| 元の形状 | `Driving Bone`、形状、位置・回転Offsetを設定 |
+| 生成しない条件 | テーブル未設定、`MirrorAxis` が `None`、Skeleton情報なし、有効な対応先なし、対応先が自分自身 |
 
 ## オフセットと既存設定 {#mirror-details-existing-collisions}
 
-位置・回転のOffsetは、参照ポーズのコンポーネント空間ボーン回転を使って反対側ボーンのローカル空間へ変換します。ボーン名の置換やOffsetの単純な符号反転だけではありません。
+位置・回転のOffsetは、参照ポーズのコンポーネント空間におけるボーン回転を用いて、反対側ボーンのローカル空間へ変換されます。単なるボーン名の置換やOffsetの符号反転とは異なります。
 
-スキップ判定は **反対側ボーンに同じ形状タイプの非Mirrorコリジョンがあるか** です。例えば反対側に手動のSphereがあればSphereの自動生成は省略しますが、Capsuleまで省略する判定ではありません。判定に位置・半径が完全一致する必要もありません。falseにすると手動形状があっても生成するため、重複した押し出しに注意してください。
+スキップ判定は、**反対側ボーンに同じ形状タイプの非Mirrorコリジョンが存在するか**で行われます。たとえば反対側に手動のSphereがある場合はSphereの自動生成のみがスキップされ、Capsuleなど別タイプの形状はそのまま生成されます。判定にあたり位置や半径が一致している必要はありません。`bSkipMirroredBoneWithExistingCollision` を `false` にすると手動形状があっても自動生成されるため、コリジョンの重複による過剰な押し出しに注意してください。
 
-生成結果の `Source Type` は `Mirror` です。再生成前に以前のMirror由来形状を取り除いてから作り直します。元アセットへ反対側形状を書き込んで保存する操作ではありません。
+自動生成されたコリジョンの `Source Type` は `Mirror` となり、再生成時には以前のMirror由来形状を取り除いてから作り直されます。元アセット自体へ反対側の形状を書き込んで保存する機能ではありません。
 
 ## 対応形状とTapered Capsule {#mirror-details-shape-notes}
 
-Tapered Capsuleでは `Radius0` が+Z端、`Radius1` が−Z端です。鏡映後の回転で端点の向きが逆転した場合は半径を交換し、元の物理端点に対応した太さを保持します。
+Tapered Capsuleでは `Radius0` が+Z端、`Radius1` が−Z端に対応します。鏡映後の回転によって端点の向きが逆転した場合は半径を自動で入れ替え、元の物理的な端点と一致する太さを維持します。
 
-この実装の左右生成対象はSphere／Capsule／Tapered Capsule／Box／Planeです。Simple World Collisionで収集した周辺形状やConvexを、この設定で任意にミラーする用途には対応していません。
+左右生成の対象となる形状は、Sphere / Capsule / Tapered Capsule / Box / Planeの5種類です。Simple World Collisionで収集した周辺形状やConvexのミラー生成には対応していません。
 
 [コリジョン設定](/docs/features/collision-setup) · [v1.22の新機能一覧](/docs/preview)
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [アニメーションのミラーリング](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/mirroring-animation-in-unreal-engine) — Mirror Data Tableの作成、左右ボーンの対応、Mirror Axisを確認できます。KawaiiPhysicsでは形状生成にテーブルを使います。 (UE 5.7)
-  [UE5.8版（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/mirroring-animation-in-unreal-engine)も参照できます。日本語ページの表示版は5.7です。
+- [アニメーションのミラーリング](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/mirroring-animation-in-unreal-engine) — Mirror Data Tableの作成、左右ボーンの対応、Mirror Axisを確認できます。KawaiiPhysicsでは形状生成にテーブルを使用します（UE 5.7）。
+  [UE 5.8版（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/mirroring-animation-in-unreal-engine)も参照できます（日本語ページの対応バージョンは5.7です）。
 
 <span id="mirror-prerequisites" hidden />
 <span id="mirror-check-result" hidden />

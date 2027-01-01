@@ -124,14 +124,14 @@ const featureList: FeatureItem[] = [
     title: translate({id: 'homepage.feature2.title', message: '軽量な処理'}),
     description: translate({
       id: 'homepage.feature2.description',
-      message: 'PhysXに依存しない独自アルゴリズムにより、低負荷で安定した物理シミュレーションを実現。モバイルを含むあらゆるプラットフォームで安心して使用できます。',
+      message: 'PhysX / Chaosなどの汎用物理エンジンに依存しない独自アルゴリズムにより、低負荷で安定した物理シミュレーションを実現。モバイルを含むあらゆるプラットフォームで安心して使用できます。',
     }),
   },
   {
     title: translate({id: 'homepage.feature3.title', message: '柔軟なカスタマイズ'}),
     description: translate({
       id: 'homepage.feature3.description',
-      message: 'コリジョン、カーブ、外部力プリセットなど、豊富なパラメータで細かな挙動調整が可能。Data Assetによる設定の使い回しにも対応しています。',
+      message: 'コリジョン、カーブ、外力プリセットなど、豊富なパラメータで細かな挙動調整が可能。Data Assetによる設定の使い回しにも対応しています。',
     }),
   },
 ];
@@ -304,7 +304,7 @@ function VersionInfoSection() {
             <div className={styles.versionLabel}>
               {translate({id: 'homepage.version.ue', message: '対応UEバージョン'})}
             </div>
-            <div className={styles.versionValue}>5.3 - 5.9</div>
+            <div className={styles.versionValue}>5.3〜5.9</div>
           </div>
           <div className={styles.versionCard}>
             <div className={styles.versionLabel}>

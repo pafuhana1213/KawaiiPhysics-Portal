@@ -15,13 +15,13 @@ v1.21.0で追加
 
 ## 解決する課題
 
-従来は各ノードが自前の `SphericalLimit` / `CapsuleLimit` / `BoxLimit` / `PlanarLimit` を持つ必要がありました。そのため、たとえば「キャラ本体（髪・胸など）が計算したコリジョン形状」を「衣装スカートの物理ノード」が参照する、といったケースに対応できませんでした。
+従来は各ノードが自前の `SphericalLimit` / `CapsuleLimit` / `BoxLimit` / `PlanarLimit` を持つ必要がありました。そのため、たとえば「キャラクター本体（髪・胸など）が計算したコリジョン形状」を「衣装スカートの物理ノード」が参照する、といったケースに対応できませんでした。
 
-Shared Collision を使うと、複数メッシュ間でコリジョンを一元化でき、設定の重複や手作業の同期を減らせます。
+Shared Collision を使うと、複数メッシュ間でコリジョンを一元化でき、設定の重複や手作業の同期を減らせます。なお、v1.22で追加された [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) は周囲のワールドコリジョン（Simple World Collision）や風（Procedural Wind）を共有する仕組みであり、ノードに設定した手動コリジョン形状を共有する本機能とは役割が異なります。
 
 ![Shared Collisionの共有イメージ](/img/generated/shared-collision-concept.svg)
 
-*本体メッシュ（Source）が計算したコリジョンを共有サブシステム経由で公開し、衣装メッシュ（Target）が同じGroupTagで読み取って使用する。*
+*本体メッシュ（Source）が計算したコリジョンを共有サブシステム経由で公開し、衣装メッシュ（Target）が同じGroupTagで読み取って使用します。*
 
 <DocVideo src="/video/sample/shared-collision.mp4" poster="/video/sample/shared-collision.jpg" alt="走るキャラクターの頭上から垂れた鎖が、キャラクターの頭と肩に当たって沿う録画" caption="公式サンプル展示5.7の実機録画。頭上の鎖は別のメッシュで、bUseSharedCollisionを有効にしています。同じSharedCollisionGroupTagを持つキャラクター側のノード（bSharedCollisionSource）のコリジョンに当たり、頭と肩に沿って垂れます。" />
 
@@ -37,7 +37,7 @@ Shared Collision は Publisher/Subscriber 型の構成です。各ノードは *
   公開されたコリジョンを読み取り、自分のシミュレーション空間で判定に使用
 ```
 
-Source / Target はアタッチ階層の最上位 Actor（Actorファミリー）をキーに共有されるため、親→子、子→親、同じActor上の別AnimInstance間で共有できます。
+コリジョンデータはアタッチ階層の最上位 Actor（Actorファミリー）をキーに共有されるため、親から子、子から親、あるいは同一 Actor 上の別 AnimInstance 間でも Source と Target を連携させられます。
 
 ## 設定方法
 
@@ -45,7 +45,7 @@ Source / Target はアタッチ階層の最上位 Actor（Actorファミリー�
 
 ### bSharedCollisionSource
 
-**コリジョンの公開** - このノードのコリジョンを、同じActor/ChildActorファミリー内の KawaiiPhysics に共有します（Source として動作）。
+**コリジョンの公開** - このノードのコリジョンを、同じActor / ChildActorファミリー内の KawaiiPhysics に共有します（Source として動作します）。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -55,7 +55,7 @@ Source / Target はアタッチ階層の最上位 Actor（Actorファミリー�
 
 ### bUseSharedCollision
 
-**共有コリジョンの使用** - 同じファミリー内の Source ノードが公開したコリジョンを使用します（Target として動作）。`bSharedCollisionSource` が無効なときのみ設定できます（Source と Target は排他）。
+**共有コリジョンの使用** - 同じファミリー内の Source ノードが公開したコリジョンを使用します（Target として動作します）。`bSharedCollisionSource` が無効なときのみ設定できます（Source と Target は排他です）。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -66,7 +66,7 @@ Source / Target はアタッチ階層の最上位 Actor（Actorファミリー�
 
 ### SharedCollisionGroupTag
 
-**グループタグ** - 共有コリジョンのグループを識別する GameplayTag。同じファミリー内の Source / Target 両方で同じタグを使用します。
+**グループタグ** - 共有コリジョンのグループを識別する GameplayTag です。同じファミリー内の Source / Target 両方で同じタグを使用します。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -90,12 +90,12 @@ Target が先に評価された場合や別 AnimInstance 間では、Tick・評�
 
 コンソール変数（プレフィックス `a.AnimNode.KawaiiPhysics.SharedCollision.`）で挙動を調整できます。
 
-| CVar | 既定値 | 意味 |
+| CVar | デフォルト | 意味 |
 |------|-------|------|
-| `ReadMaxAge` | 10（フレーム） | これより古い公開データは読み取り対象外。URO / LOD によるスキップを見込んだ値にします |
-| `CleanupMaxAge` | 60（フレーム） | 未使用スロットを物理削除するまでの猶予 |
+| `ReadMaxAge` | 10（フレーム） | これより古い公開データは読み取り対象外（URO / LOD によるスキップを見込んだ値を設定） |
+| `CleanupMaxAge` | 60（フレーム） | 未使用スロットを完全に削除（解放）するまでの猶予フレーム数 |
 | `InitRetryThreshold` | 60（回） | Target 初期化リトライが続いたときに警告ログを出すまでの回数 |
-| `CleanupInterval` | 1.0（秒） | 掃除処理を走らせる間隔 |
+| `CleanupInterval` | 1.0（秒） | クリーンアップ処理を実行する間隔 |
 
 :::tip
 URO（Update Rate Optimization）や LOD で評価が間引かれると Source の公開間隔が空きます。間引き中でも直近データを使い続けたい場合は `ReadMaxAge` を大きめにしてください。
@@ -107,8 +107,8 @@ URO（Update Rate Optimization）や LOD で評価が間引かれると Source �
 
 | 関数 | 説明 |
 |------|------|
-| `Set/Get Shared Collision Source` | このノードを Source にするか |
-| `Set/Get Use Shared Collision` | このノードを Target にするか |
+| `Set/Get Shared Collision Source` | このノードを Source にするかの設定・取得 |
+| `Set/Get Use Shared Collision` | このノードを Target にするかの設定・取得 |
 | `Set/Get Shared Collision Group Tag` | グループタグの設定・取得 |
 
 詳しくは [KawaiiPhysics Library](/docs/api/kawaiiphysics-library) を参照してください。
