@@ -1,0 +1,308 @@
+/* ===== Inline Version / Status Badges ===== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badgeVersion {
+  background: var(--kp-accent-soft);
+  color: var(--kp-accent);
+  border-color: var(--kp-accent-border);
+}
+
+.badgeExperimental {
+  background: var(--kp-warn-bg);
+  color: var(--kp-warn-text);
+  border-color: var(--kp-warn-border);
+}
+
+.badgeNeutral {
+  background: var(--kp-surface-elevated);
+  color: var(--kp-text-muted);
+  border-color: var(--kp-border);
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+/* ===== Feature Lead Block ===== */
+.leadBlock {
+  margin: 0.5rem 0 1.4rem;
+}
+
+.leadSummary {
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.75;
+  margin: 0;
+}
+
+/* ===== Problem -> Solution Benefit Cards ===== */
+.benefitSection {
+  margin: 1.25rem 0 1.75rem;
+  border: 1px solid var(--kp-border);
+  border-radius: 12px;
+  background: var(--kp-surface);
+  overflow: hidden;
+  box-shadow: var(--kp-shadow-sm);
+}
+
+.benefitHeader {
+  padding: 0.65rem 1.05rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--kp-text-muted);
+  background: var(--kp-surface-subtle);
+  border-bottom: 1px solid var(--kp-border);
+}
+
+.benefitList {
+  display: flex;
+  flex-direction: column;
+}
+
+.benefitRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1.15fr;
+  align-items: stretch;
+  border-top: 1px solid var(--kp-border);
+}
+
+.benefitRow:first-child {
+  border-top: none;
+}
+
+.benefitProblem,
+.benefitSolution {
+  padding: 0.85rem 1.05rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.benefitProblem {
+  background: var(--kp-problem-bg);
+}
+
+.benefitSolution {
+  background: var(--kp-benefit-bg);
+}
+
+.benefitTag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.benefitTagProblem {
+  color: var(--kp-problem-accent);
+}
+
+.benefitTagSolution {
+  color: var(--kp-benefit-accent);
+}
+
+.benefitArrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.45rem;
+  color: var(--kp-text-muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: var(--kp-surface);
+  border-left: 1px solid var(--kp-border);
+  border-right: 1px solid var(--kp-border);
+}
+
+@media screen and (max-width: 700px) {
+  .benefitRow {
+    grid-template-columns: 1fr;
+  }
+
+  .benefitArrow {
+    display: none;
+  }
+
+  .benefitSolution {
+    border-top: 1px dashed var(--kp-border);
+  }
+}
+
+/* ===== Hub / Navigation Card Grid ===== */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  margin: 1.2rem 0 1.8rem;
+}
+
+.cardGridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media screen and (max-width: 768px) {
+  .cardGrid,
+  .cardGridThree {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid var(--kp-border);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-sm);
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card:hover {
+  border-color: var(--kp-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--kp-shadow-md);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cardEyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--kp-accent);
+}
+
+.cardTitle {
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.cardDesc {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--kp-text-muted);
+  margin: 0;
+}
+
+.cardFooter {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--kp-accent);
+}
+
+/* ===== Compact Parameter Meta Strip (for Reference pages) ===== */
+.paramMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  padding: 0.5rem 0.85rem;
+  margin: 0.4rem 0 0.9rem;
+  border-radius: 8px;
+  background: var(--kp-surface-subtle);
+  border: 1px solid var(--kp-border);
+  font-size: 0.84rem;
+}
+
+.paramChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.paramLabel {
+  color: var(--kp-text-muted);
+  font-weight: 600;
+  font-size: 0.76rem;
+}
+
+.paramValue {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ===== Quick Recipe Strip ===== */
+.recipeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0 1.6rem;
+}
+
+@media screen and (max-width: 700px) {
+  .recipeGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recipeItem {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--kp-border);
+  background: var(--kp-surface-subtle);
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.recipeItem:hover {
+  border-color: var(--kp-accent);
+  background: var(--kp-surface);
+}
+
+.recipeSymptom {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin-bottom: 0.2rem;
+}
+
+.recipeHint {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--kp-text-muted);
+}
+
+.recipeArrow {
+  color: var(--kp-accent);
+  font-weight: 700;
+  flex: none;
+  margin-top: 0.1rem;
+}

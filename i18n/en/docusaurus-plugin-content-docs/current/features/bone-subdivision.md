@@ -3,147 +3,132 @@ sidebar_position: 9
 title: "Bone Subdivision"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Bone Subdivision
 
-:::tip Version Info
-Added in v1.21.0
+<FeatureLead since="v1.21+" audience="Artists & Technical Artists" sample="05_Advanced (Exhibit 5.3)">
+Inserts virtual dummy points between real bones and across constraint lines inside the simulation—without modifying your skeleton—to increase collision resolution and eliminate gap penetration.
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'In skirts or long hair with widely spaced bones, legs or obstacles slip right through the gap between bones',
+      solution: 'Vertical BoneSubdivisionCount inserts virtual inter-bone dummies along each segment to close the gap',
+    },
+    {
+      problem: 'Legs poke through the horizontal spaces between adjacent vertical skirt chains',
+      solution: 'Horizontal BoneConstraintSubdivisionCount (Bridge) places collision points along constraint lines to form a continuous surface',
+    },
+    {
+      problem: 'Adding more real bones to the rig just for collision increases animation and skinning overhead',
+      solution: 'Virtual dummies exist only inside KawaiiPhysics and are stripped before output, leaving rigs and animations untouched',
+    },
+  ]}
+/>
+
+<DocVideo
+  src="/video/sample/bone-subdivision.mp4"
+  poster="/video/sample/bone-subdivision.jpg"
+  alt="A chain with BoneSubdivisionCount 0 slips past a small blue sphere; with 2 it catches on the sphere"
+  caption="Official sample exhibit 5.3: Left (Count 0) slips past the blue sphere between bones; right (Count 2, collision-only) catches on the sphere via virtual dummies and bends around it."
+/>
+
+## Vertical Subdivision (Inter-Bone Dummies)
+
+Configure these under `Bones > Bone Subdivision` in the Details panel (their AnimGraph pins are hidden by default).
+
+### `BoneSubdivisionCount` (Dummy Subdivision Count)
+
+Minimum number of virtual dummies inserted between adjacent real bones (`0` disables). Start with **`1–2`**.
+
+<ParamMeta type="int32" defaultValue="0 (disabled)" range="0–10" category="Bones|Bone Subdivision" />
+
+### `bBoneSubdivisionCollisionOnly` (Collision Only)
+
+Editable when `BoneSubdivisionCount > 0`.
+
+<ParamMeta type="bool" defaultValue="true" category="Bones|Bone Subdivision" />
+
+- **`true` (Default, Recommended)**: Skips velocity integration (gravity, wind, etc.) and places dummies by interpolating real bones so they participate only in collision, Bone Constraints, and angle/plane limits. Lightweight and sufficient for most penetration fixes.
+- **`false` (Full Physics)**: Simulates virtual dummies with full velocity, gravity, wind, and stiffness. Most natural motion, at higher CPU cost.
+
+:::warning Behavior Change in v1.22
+In v1.21.0, when `bBoneSubdivisionCollisionOnly = true`, stiffness referenced the inter-bone dummy's previous-step position instead of the real parent bone, altering sway even when nothing collided. v1.22 fixes this so `Stiffness` behaves as configured.
+
+Assets that used `BoneSubdivisionCount >= 1` in v1.21.0 may sway differently after upgrading to v1.22—review their motion and retune `Stiffness` if necessary.
 :::
 
-**Bone Subdivision** inserts virtual "inter-bone dummies" between real bones, entirely inside the KawaiiPhysics simulation and without modifying the real skeleton, to raise the resolution of collision detection.
+### `bBoneSubdivisionDensifyByRadius` (Densify by Radius)
 
-## The Problem It Solves
+<ParamMeta type="bool" defaultValue="false" category="Bones|Bone Subdivision" />
 
-When physics-simulated bones are far apart, no collision is detected **in the gap between them**, so shapes can pass through (a typical example: a skirt made of long bones penetrating the legs).
-
-Bone Subdivision inserts dummy bones between real bones so that collision and constraints act at a finer resolution, preventing this penetration.
-
-<DocVideo src="/video/sample/bone-subdivision.mp4" poster="/video/sample/bone-subdivision.jpg" alt="A chain with BoneSubdivisionCount 0 slips past a small blue sphere; with 2 it catches on the sphere" caption="Recorded from official sample exhibit 5.3, framed close enough to see the sphere. A blue sphere sits in the gap between bones: Count 0 (left) slips past it, Count 2 (right) catches it with virtual points and bends beside the sphere. The right side uses bBoneSubdivisionCollisionOnly, so the points only affect collision." />
-
-:::note Under the Hood
-The inserted dummies do not exist in the real skeleton (their `BoneIndex` is negative) and are automatically removed from the final output. Results are applied only to real bones, so rigs and animation are unaffected. The number of insertions is auto-corrected from the bone distance and collision radius, clamped so segments do not overlap.
-:::
-
-## Vertical Subdivision (Bone Subdivision)
-
-Configure these under the `Bones > Bone Subdivision` category. Their AnimGraph pins are hidden by default (set them from the details panel).
-
-### BoneSubdivisionCount
-
-**Dummy Subdivision Count** - The minimum number of dummy bones to insert between adjacent bones. Improves collision detection. 0 to disable.
-
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 0 (disabled) |
-| Range | 0 - 10 |
-| Category | Bones&#124;Bone Subdivision |
-
-### bBoneSubdivisionCollisionOnly
-
-**Collision Only** - When enabled, skips velocity integration (gravity/wind/etc.) for inter-bone dummies and lets them participate only in collision/constraints from positions interpolated between real bones. Lightweight, and sufficient for most penetration cases. Does not affect the dummy count.
-
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
-| Edit Condition | `BoneSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
-
-- **true (collision-only, default)**: Places dummies by interpolating the real bones' simulation results and lets them participate in collision, BoneConstraint, and angle/plane constraints. Lightweight.
-- **false (full physics)**: Dummies also participate in the simulation including velocity, gravity, wind, and stiffness. Most natural, but higher cost.
-
-:::warning Behavior change in v1.22
-In v1.21.0, collision-only subdivision (`bBoneSubdivisionCollisionOnly` enabled) changed how a chain swayed even when it touched nothing. The stiffness target was built from the inter-bone dummy's position in the previous step instead of the real parent bone. v1.22 fixes this, and Stiffness now takes effect as set.
-
-Because `bBoneSubdivisionCollisionOnly` is enabled by default, assets that set `BoneSubdivisionCount` to 1 or more in v1.21.0 sway differently in v1.22. Check the motion after updating, and retune Stiffness and other settings if needed.
-:::
-
-### bBoneSubdivisionDensifyByRadius
-
-**Densify By Radius** - Adds dummies based on radius so collision spheres roughly cover the gaps between bones. Uses `BoneSubdivisionCount` as a minimum and places more in segments where bones are far apart relative to their radius (close segments keep the minimum; up to 50 per segment).
-
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
-| Edit Condition | `BoneSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
+Uses `BoneSubdivisionCount` as a floor and automatically adds extra dummies across longer segments so collision spheres cover gaps continuously (up to 50 per segment; short segments remain at the minimum).
 
 :::warning
-If you change `Radius` / `RadiusCurve` while this is enabled, recomputing the dummy count may require a re-initialization (such as recompiling the Animation Blueprint).
+If you edit `Radius` or `RadiusCurve` while this option is enabled, you may need to reinitialize (for example, by recompiling the Animation Blueprint) to recompute dummy counts.
 :::
 
 ## Horizontal Subdivision (BoneConstraint Subdivision / Bridge)
 
-In addition to the vertical direction, this fills the **gaps between adjacent bone chains (columns)**. For setups where multiple vertical chains line up like a skirt, it prevents penetration through the gaps between columns. Combining `BoneConstraintSubdivisionCount` with `BoneSubdivisionCount` arranges a 2D grid of collision points across the cloth surface.
-
-For how to configure the horizontal constraint pairs themselves, see [Bone Constraint](/docs/features/bone-constraint).
+For multi-chain cloth setups like skirts, fills the **horizontal gaps between columns** with collision proxy points (bridge dummies). Combining it with `BoneSubdivisionCount` produces a 2D grid of collision points across the cloth surface (see [Bone Constraint](/docs/features/bone-constraint) to set up horizontal pairs).
 
 ![Concept of horizontal subdivision (Bridge)](/img/generated/bridge-subdivision-concept.svg)
 
-*Without BoneConstraint Subdivision (left), a collider slips through the gap between columns. With it (right), collision points (bridge dummies) are inserted along the horizontal constraints, filling the gap and preventing penetration. (Diagram labels are in Japanese.)*
+*Without Bridge subdivision (left), colliders slip between columns; with it (right), bridge dummies fill the horizontal constraint lines to block penetration (diagram labels are in Japanese).*
 
-### BoneConstraintSubdivisionCount
+### `BoneConstraintSubdivisionCount` (Horizontal Subdivision Count)
 
-**Horizontal Subdivision Count** - The number of collision-proxy dummies (bridge dummies) inserted along each horizontal BoneConstraint. Fills gaps between adjacent chains with collision points to prevent penetration. 0 to disable.
+<ParamMeta type="int32" defaultValue="0 (disabled)" range="0–10" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 0 (disabled) |
-| Range | 0 - 10 |
-| Category | Bones&#124;Bone Subdivision |
+Number of bridge dummies inserted along each horizontal Bone Constraint (operates independently of `BoneSubdivisionCount`). No dummies are inserted where endpoint collision spheres already overlap (spacing `<= 2 × Radius`).
 
-No dummies are inserted on connections where the endpoint collisions already overlap (spacing ≤ 2×radius). It works independently of `BoneSubdivisionCount`.
+### `BoneConstraintSubdivisionFeedbackScale` (Feedback Scale)
 
-### BoneConstraintSubdivisionFeedbackScale
+<ParamMeta type="float" defaultValue="1.0" range="0.0–2.0" category="Bones|Bone Subdivision" />
 
-**Feedback Scale** - The strength with which a bridge dummy's collision displacement is transferred to its endpoint bones (0 = none, 1 = standard). This is what lets a collider moving between columns push the real bones (the core of penetration-prevention feedback). Lower it if the result is too stiff.
+Controls how strongly collision pushback on a bridge dummy is transferred back to its endpoint real bones (`0` = none, `1.0` = standard). Lower this if the bounce-back feels too strong.
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 1.0 |
-| Range | 0.0 - 2.0 |
-| Edit Condition | `BoneConstraintSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
+:::tip Exclude Individual Constraints from Subdivision
+Enable `bExcludeFromSubdivision` on a specific `FModifyBoneConstraint` entry to skip bridge subdivision on that pair.
+:::
 
-### bExcludeFromSubdivision (on BoneConstraint)
+## Debug Visualization Colors
 
-Each individual `FModifyBoneConstraint` has a `bExcludeFromSubdivision` flag, which lets you exclude specific constraints from bridge subdivision.
+Editor debug drawing color-codes virtual dummies and real bones:
 
-## Debug Display
-
-In the editor's debug drawing, bone types are color-coded.
-
-| Type | Color |
-|------|-------|
+| Bone Type | Color |
+|---|---|
 | Inter-bone dummy | Cyan |
 | Tip dummy | Red |
 | Real bone | Yellow |
 
-## Performance Notes
+## Performance Notes {#performance-notes}
 
 :::warning
-The more dummy bones there are, the higher the cost of collision and constraints. If too many are generated, a warning log is output (the thresholds can be adjusted under **Project Settings > Plugins > Kawaii Physics** with `Inter-Bone Dummy Warning Threshold` (default 100) / `Bridge Dummy Warning Threshold` (default 200); 0 disables them. See [Project Settings](/docs/advanced/project-settings#performance-warnings) for details).
+More dummy bones directly increase collision and constraint solver cost. Start with a low `BoneSubdivisionCount` (**`1–2`**) and enable `bBoneSubdivisionDensifyByRadius` only where needed.
 
-First try `BoneSubdivisionCount` from a small value (1 to 2), and enable `bBoneSubdivisionDensifyByRadius` as needed.
+If too many dummies are generated, KawaiiPhysics logs a warning. You can tune these thresholds under **Project Settings > Plugins > Kawaii Physics** via `Inter-Bone Dummy Warning Threshold` (default `100`) and `Bridge Dummy Warning Threshold` (default `200`), or set them to `0` to disable warnings (see [Project Settings](/docs/advanced/project-settings#performance-warnings)).
 :::
 
-## Control from Blueprint
+<details>
+<summary>Under the Hood & Blueprint Runtime Control</summary>
 
-You can change the settings at runtime from the following Blueprint functions.
+### Under the Hood
+
+Virtual dummies do not exist in the real skeleton (their `BoneIndex` is negative) and are automatically excluded from the final output pose. Insertion counts are clamped based on bone spacing and collision radius so segments do not overlap excessively.
+
+### Blueprint Runtime Functions
+
+Modify subdivision parameters at runtime through the [KawaiiPhysics Library](/docs/api/kawaiiphysics-library):
 
 | Function | Description |
-|----------|-------------|
+|---|---|
 | `Set/Get Bone Subdivision Count` | Vertical dummy subdivision count (re-initializes on change) |
-| `Set/Get Bone Subdivision Collision Only` | Toggles collision-only |
+| `Set/Get Bone Subdivision Collision Only` | Toggles collision-only mode |
 | `Set/Get Bone Constraint Subdivision Count` | Horizontal dummy subdivision count (re-initializes on change) |
-| `Set/Get Bone Constraint Subdivision Feedback Scale` | Feedback strength (applied immediately) |
+| `Set/Get Bone Constraint Subdivision Feedback Scale` | Bridge feedback strength (applied immediately) |
 
-For details, see [KawaiiPhysics Library](/docs/api/kawaiiphysics-library).
+</details>
 
 ## Related Pages
 

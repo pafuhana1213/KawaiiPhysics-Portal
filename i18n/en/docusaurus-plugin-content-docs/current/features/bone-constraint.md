@@ -3,121 +3,124 @@ sidebar_position: 8
 title: "Bone Constraint"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Bone Constraint
 
-:::tip Version Info
-Added as an experimental feature in v1.14.0, stabilized in v1.19.0
+<FeatureLead audience="Artists & Technical Artists" sample="05_Advanced (Exhibit 5.1)">
+Maintains the distance between specified bone pairs using XPBD, connecting adjacent bone chains horizontally so skirts and capes move with cloth-like cohesion.
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'Vertical skirt chains sway independently, opening gaps between columns or letting legs poke through',
+      solution: 'Add horizontal distance constraints between same-level bones across adjacent chains so the hem lifts together as a unified cloth',
+    },
+    {
+      problem: 'Need different cloth stiffnesses ranging from rigid armor plates to soft fabric',
+      solution: 'Choose from 7 global Compliance Types (Concrete to Fat) and override stiffness per constraint pair when needed',
+    },
+    {
+      problem: 'Registering every pair around a full skirt by hand or copying pairs to other characters is tedious',
+      solution: 'Batch-generate pairs with regular expressions (ApplyRegex) in BoneConstraintsDataAsset, or export directly from an AnimNode',
+    },
+  ]}
+/>
+
+<DocVideo
+  src="/video/sample/bone-constraint.mp4"
+  poster="/video/sample/bone-constraint.jpg"
+  alt="Without constraints a leg pokes through the skirt; with BoneConstraints and Subdivision the hem lifts and the leg passes under it"
+  caption="Official sample exhibit 5.1: Left (no constraints) lets the leg poke through; right (BoneConstraints + Subdivision) lifts the hem smoothly over the leg."
+/>
+
+## Basic Setup
+
+1. Open the `Limits > Bone Constraint` category on the KawaiiPhysics AnimNode.
+2. Add elements to the `BoneConstraints` array and assign the two bones to link in `Bone1` and `Bone2`.
+3. For a skirt, pair bones at the **same row** across adjacent vertical chains (e.g., `skirt_01_01` with `skirt_02_01`, `skirt_01_02` with `skirt_02_02`). Connect the last column back to the first column to close the loop around the full circumference.
+
+:::tip Automatic Tip Dummy Constraints
+When `bAutoAddChildDummyBoneConstraint` (default `true`) is enabled, constraining terminal bones automatically adds horizontal constraints between their tip dummy bones as well. Leave this enabled in most setups.
 :::
 
-**Bone Constraint** is a constraint feature that keeps the distance between two specified bones constant. It is XPBD-based, and in setups where multiple vertical bone chains line up like a skirt, it connects adjacent chains horizontally to reduce spreading, variation, and penetration between chains.
+## Stiffness (Compliance Type) & Iteration Count
 
-## The Problem It Solves
+### Global Stiffness (`BoneConstraintGlobalComplianceType`)
 
-In setups where multiple vertical bone chains line up like a skirt, each chain can sway independently, which can create gaps between adjacent chains or cause chains to cross each other.
+Stiffer types enforce the rest distance more strictly; softer types allow more stretch and give.
 
-Adding horizontal distance constraints between bones at the same level with Bone Constraint keeps the distance between columns and gives them a cloth-like cohesion. This makes it easier to reduce over-spreading, variation, and penetration between chains.
+<ParamMeta type="EXPBDComplianceType" defaultValue="Leather" category="Limits|Bone Constraint" />
 
-<DocVideo src="/video/sample/bone-constraint.mp4" poster="/video/sample/bone-constraint.jpg" alt="Without constraints a leg pokes through the skirt; with BoneConstraints and Subdivision the hem lifts and the leg passes under it" caption="Close-up comparison recorded with official sample exhibit 5.1. Without constraints (left) the leg pokes through the skirt. The right side adds BoneSubdivisionCount = 1 and BoneConstraintSubdivisionCount = 2 to BoneConstraints, so the hem lifts and the leg passes under it." />
+| Value | Stiffness Feel |
+|---|---|
+| `Concrete` | Concrete (stiffest) |
+| `Wood` | Wood |
+| `Leather` | Leather (default) |
+| `Tendon` | Tendon |
+| `Rubber` | Rubber |
+| `Muscle` | Muscle |
+| `Fat` | Fat (softest) |
 
-## Setup
+![Comparison of compliance types](/img/generated/compliance-type-comparison.svg)
 
-Configure this in the AnimNode's `Limits|Bone Constraint` category. Add `FModifyBoneConstraint` entries to the `BoneConstraints` array, and specify the two bones you want to constrain in `Bone1` and `Bone2`.
+To customize stiffness on a specific pair, enable `bOverrideCompliance` on that `FModifyBoneConstraint` entry and choose a custom `ComplianceType` (for background on XPBD compliance, see [XPBD Slides and Stiffness](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/)).
 
-For skirts, pair bones at the same level in adjacent vertical chains. For example, connect bones at the same height horizontally, such as `skirt_01_01` with `skirt_02_01`, and `skirt_01_02` with `skirt_02_02`. If you connect the last column back to the first column, the loop is closed and the distance can be maintained around the full circumference.
+### Iteration Count
+
+Bone Constraints are solved iteratively both before and after collision resolution:
+
+- `BoneConstraintIterationCountBeforeCollision` (default `1`): solver passes before collision
+- `BoneConstraintIterationCountAfterCollision` (default `1`): solver passes after collision
+
+![Effect of iteration count](/img/generated/bone-constraint-iteration.svg)
+
+Higher iteration counts hold distances more accurately at the expense of additional CPU cost, so increase them only as needed.
+
+## Batch Generation & Reuse with Data Assets
+
+Store constraints in a `BoneConstraintsDataAsset` to share them across multiple characters or Animation Blueprints. Using `ApplyRegex` with regular expressions (such as `skirt_01_.*` and `skirt_02_.*`) automatically pairs every matching row across two columns at once.
+
+You can also export existing AnimNode constraints directly into a `BoneConstraintsDataAsset` from the Details panel.
+
+![Export BoneConstraint](/img/features/export-boneconstraint.png)
+
+*Exporting Bone Constraint definitions from the AnimNode Details panel to a Data Asset.*
+
+See [Data Assets](/docs/features/data-assets) for full workflow details.
+
+## Combining with Bone Constraint Subdivision
+
+After linking columns with Bone Constraint, pair it with [Bone Subdivision (BoneConstraint Subdivision)](/docs/features/bone-subdivision) to place collision points along the horizontal constraint lines and close the gaps between columns.
+
+<details>
+<summary>C++ Property & Struct Reference (FModifyBoneConstraint / FRegexPatternBoneSet)</summary>
 
 ```cpp
 UPROPERTY(EditAnywhere, Category = "Limits|Bone Constraint")
 TArray<FModifyBoneConstraint> BoneConstraints;
 ```
 
-| Property | Value |
-|----------|-------|
-| Struct | FModifyBoneConstraint |
-| Bone 1 | Bone1 |
-| Bone 2 | Bone2 |
-| Category | Limits&#124;Bone Constraint |
-
-## Stiffness (Compliance Type)
-
-`BoneConstraintGlobalComplianceType` is the stiffness type used globally by Bone Constraint. Harder values maintain the distance between the two bones more strongly, while softer values allow more movement. The default is `Leather`.
-
-| Property | Value |
-|----------|-------|
-| Type | EXPBDComplianceType |
-| Default | Leather |
-| Category | Limits&#124;Bone Constraint |
-
-| Value | Description |
-|-------|-------------|
-| Concrete | Concrete (hardest) |
-| Wood | Wood |
-| Leather | Leather (default) |
-| Tendon | Tendon |
-| Rubber | Rubber |
-| Muscle | Muscle |
-| Fat | Fat (softest) |
-
-![Comparison of compliance types](/img/generated/compliance-type-comparison.svg)
-
-For individual `FModifyBoneConstraint` entries, enabling `bOverrideCompliance` lets you override the stiffness type per constraint with `ComplianceType`. For XPBD stiffness, see also [About XPBD Stiffness](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/).
-
-## Iteration Count
-
-Bone Constraint is iterated before and after collision processing. `BoneConstraintIterationCountBeforeCollision` is the number of passes before collision, and `BoneConstraintIterationCountAfterCollision` is the number of passes after collision. Both default to `1`.
-
-| Property | Value |
-|----------|-------|
-| BoneConstraintIterationCountBeforeCollision | Default: 1 |
-| BoneConstraintIterationCountAfterCollision | Default: 1 |
-| Category | Limits&#124;Bone Constraint |
-
-![Effect of iteration count](/img/generated/bone-constraint-iteration.svg)
-
-Increasing the iteration count improves convergence and makes it easier to maintain the distance between bones. However, processing cost also increases with the count, so adjust it only as much as needed.
-
-## Terminal Dummy Bones
-
-`bAutoAddChildDummyBoneConstraint` is a flag that automatically adds terminal dummy bones to the processing targets when terminal bones are targeted by Bone Constraint. The default is `true`.
-
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
-| Category | Limits&#124;Bone Constraint |
-
-If you want to keep horizontal connections all the way to the tips, leaving this enabled is usually fine.
-
-## Batch Setup with Data Assets
-
-Using `BoneConstraintsDataAsset` lets you manage Bone Constraint settings as a dedicated Data Asset. This is useful when you want to share the same constraint settings across multiple AnimNodes or Animation Blueprints.
-
-In the Data Asset, you can use `ApplyRegex` to generate constraint pairs in a batch from regular expressions. For example, specifying `skirt_01_.*` and `skirt_02_.*` can connect the same levels of two adjacent columns all at once.
+| Property | Type / Default | Description |
+|---|---|---|
+| `BoneConstraints` | `TArray<FModifyBoneConstraint>` | Array of `Bone1` / `Bone2` constraint pairs (supports per-entry `bOverrideCompliance` / `ComplianceType`) |
+| `BoneConstraintGlobalComplianceType` | `EXPBDComplianceType` / `Leather` | Global compliance stiffness type |
+| `BoneConstraintIterationCountBeforeCollision` | `int32` / `1` | Constraint solver iterations before collision |
+| `BoneConstraintIterationCountAfterCollision` | `int32` / `1` | Constraint solver iterations after collision |
+| `bAutoAddChildDummyBoneConstraint` | `bool` / `true` | Automatically adds constraints between tip dummy bones when terminal bones are constrained |
 
 ```cpp
-// FRegexPatternBoneSet
+// Example FRegexPatternBoneSet configuration
 RegexPatternBone1 = "skirt_01_.*";
 RegexPatternBone2 = "skirt_02_.*";
 ```
 
-For details, see [Data Assets](/docs/features/data-assets).
+Source reference: [AnimNode_KawaiiPhysics.h](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
 
-![Export BoneConstraint](/img/features/export-boneconstraint.png)
-
-*Exporting BoneConstraint settings from the AnimNode*
-
-## Integration with Bone Constraint Subdivision
-
-Bone Constraint Subdivision inserts collision points along Bone Constraint lines, preventing gaps and penetration between adjacent chains. By connecting columns with Bone Constraint and subdividing along those constraint lines, collision can be handled at a finer resolution in surface-like setups such as skirts.
-
-For details, see [Bone Subdivision](/docs/features/bone-subdivision).
+</details>
 
 ## Related Pages
 
-- [Limit Parameters](/docs/parameters/limits)
-- [Data Assets](/docs/features/data-assets)
-- [Bone Subdivision](/docs/features/bone-subdivision)
-- [Sync Bone](/docs/features/sync-bone)
-
-[View Source](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
+- [Bone Subdivision](/docs/features/bone-subdivision) — Subdividing collision points along constraint lines
+- [Sync Bone](/docs/features/sync-bone) — Driving skirt lift directly from leg movement
+- [Data Assets](/docs/features/data-assets) — Managing and sharing `BoneConstraintsDataAsset`
+- [Limit Parameters (Reference)](/docs/parameters/limits) — Full property specifications

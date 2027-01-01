@@ -1,64 +1,94 @@
 ---
 title: "Kawaii Node Audit"
+description: "プロジェクト内のAnimBPを横断して基準プリセットとの差分を一覧監査し、更新漏れを防ぐエディタ機能とCommandletのガイド。"
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-import DocFigure from '@site/src/components/DocFigure';
-
 # Kawaii Node Audit
 
-:::tip バージョン情報
-v1.22.0で追加
-:::
+<FeatureLead id="when-to-use" since="v1.22+" audience="アーティスト・TA・CI担当者向け" sample="05_Presets（展示 5.6）">
+基準プリセットとプロジェクト内の全対象ノードを一括比較（Dry Run）し、どの衣装・AnimBPに差分があるかを一覧で確認できます。
+</FeatureLead>
 
-## 概要 {#when-to-use}
+<ProblemSolution
+  items={[
+    {
+      problem: '基準の髪プリセットを更新したあと、多数の衣装 AnimBP を1つずつ開いて反映漏れを調べるのが大変',
+      solution: 'Apply to Project (Dry Run) でアセットを書き換えずに全対象ノードの差分を一覧抽出できます',
+    },
+    {
+      problem: '衣装ごとの意図的な個別調整なのか、単なる更新漏れなのかを一括適用前に判断したい',
+      solution: '一覧から View Diff で個別の差分を確認し、残す調整と揃える設定を見極めてから適用できます',
+    },
+    {
+      problem: '定期的な設定チェックや CI での監査を自動化したい',
+      solution: '読み取り専用の KawaiiPhysicsAudit Commandlet で JSON レポートを自動出力できます',
+    },
+  ]}
+/>
 
-基準となる髪設定のプリセットを更新したあと、複数の衣装アセットへ漏れなく反映できているか確認したい場面があります。各Animation Blueprint（AnimBP）を個別に開いて値を見比べる作業では、対象ノードを探す手間がかかるうえ、衣装ごとの意図的な個別調整と単なる更新漏れを見分ける必要があります。
+<DocFigure
+  src="/img/generated/artist-runtime-preset-diff-ja.svg"
+  alt="プリセット基準と対象ノードのDamping、Stiffnessを棒で比較し、Dampingだけが異なる例"
+  caption="概念例：基準プリセットとノードの値を横断比較し、Damping のみズレているノードを洗い出します。"
+  maxWidth={420}
+/>
 
-**Kawaii Node Audit**（ノード監査）は、対象ノードと基準プリセットの差分を一覧で確認できるエディタ機能です。アセットを書き換えないDry Runで対象ノードを抽出し、値の差異を比較したうえで、個別に残すべき調整とプリセットに揃えるべき設定を判断できます。
+## 5ステップで監査を実行する（Dry Run） {#artist-operation}
 
-<DocFigure src="/img/generated/artist-runtime-preset-diff-ja.svg" alt="プリセット基準と対象ノードのDamping、Stiffnessを棒で比較し、Dampingだけが異なる例" caption="差分を確認する概念例です。基準とノードのDampingだけが異なり、Stiffnessは一致しています。数値は説明用であり、実プロジェクトの検査結果や実際のUI画面ではありません。" />
-
-## 監査の実行 {#artist-operation}
-
-1. 基準となるプリセットData Assetの詳細パネルを開きます。
-2. `Apply to Project (Dry Run)` ボタンを押して監査を実行します。
-3. 一覧に表示されたAnimBP名と対象ノードを確認します。
-4. 差分を調べたい行の `View Diff` ボタンを押します。
-5. プリセットと値が異なっているプロパティを確認します。
+1. 基準となるプリセット Data Asset の Details パネルを開きます。
+2. `Target Tags` に対象タグが設定されていることを確認し、**`Apply to Project (Dry Run)`** を押します。
+3. 開いた `Kawaii Node Audit` タブで、一覧表示された AnimBP 名と差分件数を確認します。
+4. 差分を調べたい行の **`View Diff`** ボタンを押します。
+5. プリセットと異なるプロパティの値を確認し、揃えるか個別維持するかを判断します。
 
 ![プリセットDataAsset KPP_Hair_Softを開いた画面。ターゲットカテゴリにFind Target NodesとApply to Project (Dry Run)のボタン、Target TagsにKawaiiPhysics.Hair.Softがある](/img/editor/preset-asset-editor-ja.webp)
 
-*公式サンプルの `Presets/KPP_Hair_Soft` です。`TargetTags` に一致するノードが監査の対象になります。*
+*公式サンプル `Presets/KPP_Hair_Soft`。`Target Tags` に一致するノードが監査対象になります（空の場合は対象なし）。*
 
 ![Dry Runの結果画面。1 nodes, 1 differと表示され、ABP_05_06_Preset_HairSoftの行のMatchesが1、DiffPropertiesがPhysicsSettingsで、右端にView Diffボタンがある](/img/editor/node-audit-dry-run-ja.webp)
 
-*展示5.6のノードのDampingだけを変更してDry Runを実行した画面です。差分のあるプロパティ名と件数が一覧表示され、右端の `View Diff` から具体的な値の比較画面を開けます。*
+*展示 5.6 のノードで Damping だけを変更して Dry Run を実行した画面。右端の `View Diff` から詳細な値比較を開けます。*
 
-Dry Runから開く `Kawaii Node Audit` では、対象ノードと差分を確認できます。対象ノードの場所だけを知りたい場合は `Find Target Nodes` も使えますが、こちらは差分列・差分フィルタ・適用操作を表示しません。
+- **場所だけ探したい場合**：`Find Target Nodes` でも一覧を開けますが、差分列・差分フィルタ・一括適用操作は表示されません。
+- **タグの一致条件**：[プリセットのタグ検索と Dry Run](/docs/features/settings-presets#details-find-targets) を参照してください。
 
-監査対象はプリセットの `TargetTags` で決まり、空の場合は対象なしとなります。タグの一致条件は [プリセット](/docs/features/settings-presets#details-find-targets) を参照してください。
+---
 
-## 表示フィルタと適用・出力範囲 {#audit-ui}
+## 表示フィルタ・適用・エクスポートの範囲 {#audit-ui}
 
-`Refresh` は同じプリセットのDry Runを再実行し、`Export...` は結果をJSON / CSV形式で保存します。`Show Differing Only` は画面上の表示だけを差分ありの行に絞り込みます。
+:::warning 表示フィルタや行選択は適用・出力範囲を絞り込みません
+- **`Show Differing Only`** は画面上の表示だけを差分ありの行に絞り込むフィルタです。
+- **`Apply to Project...`** は、表示フィルタや行選択に関係なく、プリセットの `Target Tags` に一致するプロジェクト内の**全対象ノード**へ適用されます（確認ダイアログ後にアセットを変更）。`Check out files` でチェックアウトに失敗したアセットはスキップされます。
+- **`Export...`** も表示フィルタ適用前の**全監査エントリ**を JSON / CSV 形式で出力します。
+:::
 
-表示フィルタや行選択は、適用や出力の対象を絞り込みません。`Apply to Project...` はプリセットの `TargetTags` に一致するプロジェクト内の全ノードへ適用され、`Export...` は表示フィルタ適用前の全監査エントリを出力します。
+`Refresh` を押すと、同じプリセットで Dry Run を再実行します。
 
-実適用では確認ダイアログの表示後にアセットが変更されます。`Check out files` でチェックアウトに失敗したアセットはスキップされます。
+### 監査画面の見方と操作 {#details-audit-ui}
 
-### 監査画面の操作 {#details-audit-ui}
+<details>
+<summary>タブの開き方・列の意味（Matches 列など）の詳細</summary>
 
-`Kawaii Node Audit` タブは常設のWindowメニューには表示されず、プリセットのDry Runまたは対象検索（`Find Target Nodes`）から開きます。Dry Runの結果一覧では、プリセットと一致している行の `Matches` 列に `✓`、不一致の行には差分のあるプロパティ数が表示されます。各アセット行から該当のAnimBPを直接開けるほか、`View Diff` ボタンから対象プリセットとの詳細な値比較へ進めます。なお、差分フィルタ・`Check out files`・実適用はDry Runから開いた画面でのみ利用できます。
+- `Kawaii Node Audit` タブは常設の Window メニューにはなく、プリセットの **`Apply to Project (Dry Run)`** または **`Find Target Nodes`** から開きます。
+- Dry Run 結果の **`Matches`** 列には、プリセットと完全一致する行は **`✓`**、不一致の行には**差分のあるプロパティ数**が表示されます。
+- 各アセット行から該当の AnimBP を直接開けるほか、`View Diff` から [Check Preset Diff](/docs/features/settings-presets#preset-diff) 画面へ進めます。
+- 差分フィルタ・`Check out files`・実適用は **Dry Run から開いた画面でのみ**利用できます。
 
-## KawaiiPhysicsAudit Commandlet {#technical-reference}
+</details>
 
-[KawaiiPhysicsAudit Commandlet](/docs/api/node-audit) に、監査データ・JSON / CSVの出力範囲・Commandletの引数と終了コード・Editor APIをまとめています。Commandletは読み取り専用の監査を行い、必要に応じてJSONを書き出します。プリセットの実適用とは分けて運用してください。
+---
+
+## CI・バッチ監査：KawaiiPhysicsAudit Commandlet {#technical-reference}
+
+コマンドラインからプロジェクト全体を読み取り専用で監査し、必要に応じて JSON を書き出せる Commandlet を提供しています（プリセットの実適用とは分けて運用してください）。
+
+監査データ構造・JSON / CSV の出力範囲・Commandlet の引数と終了コード・Editor API の詳細は [KawaiiPhysicsAudit Commandlet リファレンス](/docs/api/node-audit) を参照してください。
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [コマンドライン引数](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/command-line-arguments-in-unreal-engine) — 実行ファイルにフラグや値を渡す構文を確認できます。監査専用の引数は [KawaiiPhysicsAudit Commandlet](/docs/api/node-audit#commandlet) を参照してください（UE 5.8）。
+- [コマンドライン引数](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/command-line-arguments-in-unreal-engine) — 実行ファイルへフラグや値を渡す構文を確認できます。監査専用の引数は [KawaiiPhysicsAudit Commandlet](/docs/api/node-audit#commandlet) を参照してください（UE 5.8）。
 
 <span id="artist-preparation" hidden />
 <span id="artist-results" hidden />

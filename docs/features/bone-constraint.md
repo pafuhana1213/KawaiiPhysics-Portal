@@ -3,123 +3,124 @@ sidebar_position: 8
 title: "Bone Constraint（ボーン間拘束）"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Bone Constraint（ボーン間拘束）
 
-:::tip バージョン情報
-v1.14.0で実験的機能として追加、v1.19.0で正式化
+<FeatureLead audience="アーティスト・TA向け" sample="05_Advanced（展示 5.1）">
+指定した2ボーン間の距離を XPBD で一定に保ち、スカートやマントなど隣接するボーンチェーン同士を横方向につないで布のような一体感を実現します。
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'スカートの縦チェーンがバラバラに揺れて、列の間に隙間ができたり脚がすり抜けたりする',
+      solution: '同じ段の隣接ボーン同士に横方向の距離拘束を入れ、広がりすぎや交差を抑えて布として持ち上がるようにします',
+    },
+    {
+      problem: '硬い布地から柔らかい布地まで、衣装の素材感に合わせた張り具合にしたい',
+      solution: 'Compliance Type（Concrete〜Fat の7段階）で全体の硬さを選び、拘束ごとの個別上書きもできます',
+    },
+    {
+      problem: '全周ぶんの拘束ペアを手作業で登録したり、別キャラへコピーしたりするのが大変',
+      solution: 'BoneConstraintsDataAsset の正規表現（ApplyRegex）で一括生成でき、ノードからのエクスポートにも対応します',
+    },
+  ]}
+/>
+
+<DocVideo
+  src="/video/sample/bone-constraint.mp4"
+  poster="/video/sample/bone-constraint.jpg"
+  alt="拘束なしのスカートは脚が突き抜け、BoneConstraintsとSubdivisionを併用したスカートは裾が持ち上がって脚を通す録画"
+  caption="公式サンプル展示 5.1：左（拘束なし）は脚が突き抜けますが、右（BoneConstraints + Subdivision 併用）は裾が持ち上がって脚を通します。"
+/>
+
+## 基本の設定手順
+
+1. AnimNode の `Limits > Bone Constraint` カテゴリを開きます。
+2. `BoneConstraints` 配列に要素を追加し、距離を保ちたい2つのボーンを `Bone1` と `Bone2` に指定します。
+3. スカートの場合は、隣接する縦チェーンの**同じ段**を横方向につなぎます（例: `skirt_01_01` と `skirt_02_01`、`skirt_01_02` と `skirt_02_02`）。最後の列を最初の列へ戻してつなぐと輪が閉じ、全周で距離が保たれます。
+
+:::tip 末端ダミーボーンの自動拘束
+`bAutoAddChildDummyBoneConstraint`（デフォルト `true`）が有効な場合、末端ボーンを拘束対象にすると末端ダミーボーンにも自動で横方向の拘束が追加されます。通常は有効のままで問題ありません。
 :::
 
-**Bone Constraint** は、指定した2ボーン間の距離を一定に保つXPBDベースの拘束機能です。隣接するボーンチェーン同士を横方向につなぐことで、布のような一体感のある動きを実現します。
+## 剛性（Compliance Type）と反復回数
 
-## 解決する課題
+### 剛性の選択（`BoneConstraintGlobalComplianceType`）
 
-スカートのように複数の縦ボーンチェーンが並ぶ構成では、各チェーンが独立して揺れるため、隣接チェーンの間に隙間ができたり、チェーン同士が交差して脚がすり抜けたりすることがあります。
+値が硬いほど2ボーン間の距離を強く保ち、柔らかいほど伸び縮みに余裕が出ます。
 
-Bone Constraintで同じ段のボーン同士に横方向の距離拘束を入れると、列同士の間隔が保たれ、広がりすぎ・ばらつき・チェーン間のすり抜けを抑えられます。
+<ParamMeta type="EXPBDComplianceType" defaultValue="Leather" category="Limits|Bone Constraint" />
 
-<DocVideo src="/video/sample/bone-constraint.mp4" poster="/video/sample/bone-constraint.jpg" alt="拘束なしのスカートは脚が突き抜け、BoneConstraintsとSubdivisionを併用したスカートは裾が持ち上がって脚を通す録画" caption="公式サンプル展示5.1を寄りで撮影した比較録画です。左の拘束なしでは脚がスカートを突き抜けます。右はBoneConstraintsにBoneSubdivisionCount = 1とBoneConstraintSubdivisionCount = 2を加えた設定で、裾が持ち上がって脚を下から通します。" />
+| 値 | 硬さのイメージ |
+|---|---|
+| `Concrete` | コンクリート（最も硬い） |
+| `Wood` | 木材 |
+| `Leather` | 革（デフォルト） |
+| `Tendon` | 腱 |
+| `Rubber` | ゴム |
+| `Muscle` | 筋肉 |
+| `Fat` | 脂肪（最も柔らかい） |
 
-## 設定方法
+![剛性タイプの比較](/img/generated/compliance-type-comparison.svg)
 
-AnimNodeの `Limits|Bone Constraint` カテゴリで設定します。`BoneConstraints` 配列に `FModifyBoneConstraint` を追加し、`Bone1` と `Bone2` に拘束したい2つのボーンを指定します。
+特定のペアだけ硬さを変えたい場合は、個々の `FModifyBoneConstraint` で `bOverrideCompliance` を ON にして `ComplianceType` を上書きします（XPBD の剛性理論については [XPBD Stiffness について](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/) を参照）。
 
-スカートでは、隣接する縦チェーンの同じ段をペアにします。たとえば `skirt_01_01` と `skirt_02_01`、`skirt_01_02` と `skirt_02_02` のように、横方向に同じ高さのボーンをつないでいきます。最後の列は最初の列に戻してつなぐと、輪を閉じた状態になり、全周で距離を保てます。
+### 反復回数（Iteration Count）
+
+Bone Constraint はコリジョン処理の前後で反復適用されます。
+
+- `BoneConstraintIterationCountBeforeCollision`（デフォルト `1`）：コリジョン前の反復回数
+- `BoneConstraintIterationCountAfterCollision`（デフォルト `1`）：コリジョン後の反復回数
+
+![反復処理の効果](/img/generated/bone-constraint-iteration.svg)
+
+回数を増やすほど距離がしっかり保たれますが、そのぶん処理コストも増えるため必要な範囲で調整してください。
+
+## Data Asset で一括生成・再利用する
+
+`BoneConstraintsDataAsset` を使うと、拘束設定を Data Asset として複数キャラや AnimBP 間で共有できます。`ApplyRegex` に正規表現（例: `skirt_01_.*` と `skirt_02_.*`）を指定すると、隣接する2列の同じ段をまとめて生成できます。
+
+また、AnimNode 上で作った拘束設定を詳細パネルから `BoneConstraintsDataAsset` へエクスポートすることも可能です。
+
+![Export BoneConstraint](/img/features/export-boneconstraint.png)
+
+*AnimNode の詳細パネルから Bone Constraint 設定を Data Asset へエクスポートするメニューです。*
+
+詳しくは [Data Assets](/docs/features/data-assets) を参照してください。
+
+## Bone Constraint Subdivision との連携
+
+Bone Constraint で列同士をつないだうえで [ボーン細分化（BoneConstraint Subdivision）](/docs/features/bone-subdivision) を併用すると、拘束線上にコリジョン点を並べて列と列の隙間からの貫通をさらに防げます。
+
+<details>
+<summary>C++ プロパティ・構造体リファレンス（FModifyBoneConstraint / FRegexPatternBoneSet）</summary>
 
 ```cpp
 UPROPERTY(EditAnywhere, Category = "Limits|Bone Constraint")
 TArray<FModifyBoneConstraint> BoneConstraints;
 ```
 
-| プロパティ | 値 |
-|-----------|-----|
-| 構造体 | FModifyBoneConstraint |
-| ボーン1 | Bone1 |
-| ボーン2 | Bone2 |
-| カテゴリ | Limits&#124;Bone Constraint |
-
-## 剛性（Compliance Type）
-
-`BoneConstraintGlobalComplianceType` は、Bone Constraint全体で使用する剛性タイプです。値が硬いほど2ボーン間の距離を強く保ち、柔らかいほど動きに余裕が出ます。デフォルトは `Leather` です。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | EXPBDComplianceType |
-| デフォルト | Leather |
-| カテゴリ | Limits&#124;Bone Constraint |
-
-| 値 | 説明 |
-|-----|------|
-| Concrete | コンクリート（最も硬い） |
-| Wood | 木材 |
-| Leather | 革（デフォルト） |
-| Tendon | 腱 |
-| Rubber | ゴム |
-| Muscle | 筋肉 |
-| Fat | 脂肪（最も柔らかい） |
-
-![剛性タイプの比較](/img/generated/compliance-type-comparison.svg)
-
-個々の `FModifyBoneConstraint` では `bOverrideCompliance` を有効にすると、`ComplianceType` で拘束ごとに剛性タイプを上書きできます。XPBDの剛性については [XPBD Stiffnessについて](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/) も参照してください。
-
-## 反復回数
-
-Bone Constraintはコリジョン処理の前後で反復処理されます。`BoneConstraintIterationCountBeforeCollision` はコリジョン前、`BoneConstraintIterationCountAfterCollision` はコリジョン後の処理回数です。どちらもデフォルトは `1` です。
-
-| プロパティ | 値 |
-|-----------|-----|
-| BoneConstraintIterationCountBeforeCollision | デフォルト: 1 |
-| BoneConstraintIterationCountAfterCollision | デフォルト: 1 |
-| カテゴリ | Limits&#124;Bone Constraint |
-
-![反復処理の効果](/img/generated/bone-constraint-iteration.svg)
-
-反復回数を増やすと収束しやすくなり、ボーン間距離をより保ちやすくなります。一方で、回数に応じて処理コストも増えるため、必要な範囲で調整してください。
-
-## 末端ダミーボーン
-
-`bAutoAddChildDummyBoneConstraint` は、末端ボーンをBone Constraintの対象にした場合に、末端ダミーボーンも自動的に処理対象へ追加するフラグです。デフォルトは `true` です。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | true |
-| カテゴリ | Limits&#124;Bone Constraint |
-
-末端まで横方向のつながりを保ちたい場合は、通常は有効のままで問題ありません。
-
-## Data Assetでの一括設定
-
-`BoneConstraintsDataAsset` を使うと、Bone Constraintの設定を専用のData Assetとして管理できます。複数のAnimNodeやAnimation Blueprintで同じ拘束設定を共有したい場合に便利です。
-
-Data Assetでは `ApplyRegex` を使い、正規表現から拘束ペアを一括生成できます。たとえば `skirt_01_.*` と `skirt_02_.*` を指定すると、隣接する2列の同じ段をまとめて接続できます。
+| プロパティ | 型 / デフォルト | 説明 |
+|---|---|---|
+| `BoneConstraints` | `TArray<FModifyBoneConstraint>` | `Bone1` / `Bone2` の拘束ペア配列（個別上書き `bOverrideCompliance` / `ComplianceType` を含む） |
+| `BoneConstraintGlobalComplianceType` | `EXPBDComplianceType` / `Leather` | 全体の剛性タイプ |
+| `BoneConstraintIterationCountBeforeCollision` | `int32` / `1` | コリジョン前の反復回数 |
+| `BoneConstraintIterationCountAfterCollision` | `int32` / `1` | コリジョン後の反復回数 |
+| `bAutoAddChildDummyBoneConstraint` | `bool` / `true` | 末端ボーン拘束時に末端ダミーボーンも自動追加 |
 
 ```cpp
-// FRegexPatternBoneSet
+// FRegexPatternBoneSet の設定例
 RegexPatternBone1 = "skirt_01_.*";
 RegexPatternBone2 = "skirt_02_.*";
 ```
 
-また、AnimNode上で作成したBone Constraint設定は、詳細パネルから `BoneConstraintsDataAsset` へエクスポートして再利用することもできます。
+参照ソース：[AnimNode_KawaiiPhysics.h](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
 
-![Export BoneConstraint](/img/features/export-boneconstraint.png)
-
-*AnimNodeからBone Constraint設定をData Assetへエクスポートするメニューです。*
-
-詳しくは [Data Assets](/docs/features/data-assets) を参照してください。
-
-## Bone Constraint Subdivision との連携
-
-Bone Constraint Subdivisionは、Bone Constraintの線上にコリジョン点を挿入し、隣接チェーンの間の隙間や貫通を防ぐ機能です。Bone Constraintで列同士をつなぎ、その拘束線に沿って細分化することで、スカートのような面状の構成でコリジョンをより細かく扱えます。
-
-詳しくは [ボーン細分化](/docs/features/bone-subdivision) を参照してください。
+</details>
 
 ## 関連ページ
 
-- [リミットパラメータ](/docs/parameters/limits)
-- [Data Assets](/docs/features/data-assets)
-- [ボーン細分化](/docs/features/bone-subdivision)
-- [Sync Bone](/docs/features/sync-bone)
-
-[ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
+- [ボーン細分化（Bone Subdivision）](/docs/features/bone-subdivision) — 拘束線上のコリジョン細分化
+- [Sync Bone](/docs/features/sync-bone) — 脚などの動きをスカートへ直接反映
+- [Data Assets](/docs/features/data-assets) — BoneConstraintsDataAsset の管理・共有
+- [リミットパラメータ（リファレンス）](/docs/parameters/limits) — 全プロパティ仕様

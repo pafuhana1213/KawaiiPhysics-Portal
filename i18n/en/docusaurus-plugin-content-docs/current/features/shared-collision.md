@@ -1,120 +1,100 @@
 ---
 sidebar_position: 10
 title: "Shared Collision"
+description: "Share computed body collision shapes across KawaiiPhysics nodes on the same character, separate meshes, or ChildActors."
 ---
 
 # Shared Collision
 
-:::tip Version Info
-Added in v1.21.0
-:::
+<FeatureLead since="v1.21+" audience="For Artists, TAs & Programmers" sample="05_Advanced (Exhibit 5.7)">
+Shares body collision shapes (Sphere, Capsule, Box, and Plane) computed by one KawaiiPhysics node with other meshes or ChildActors in the same character hierarchy.
+</FeatureLead>
 
-**Shared Collision** lets multiple KawaiiPhysics nodes share a single set of collision shapes. They can even be shared across different SkeletalMeshComponents on the same Actor, or across AnimInstances on ChildActors.
+<ProblemSolution
+  items={[
+    {
+      problem: 'Duplicating and syncing identical body collisions across separate hair, jacket, and skirt meshes is error-prone',
+      solution: 'Designate the body node as a Source in one place and have costume nodes subscribe as Targets',
+    },
+    {
+      problem: 'Simulated parts on a separate SkeletalMeshComponent or ChildActor need to collide against the character head and shoulders',
+      solution: 'Assign the same GameplayTag within the same Actor family to share collisions even across separate AnimInstances',
+    },
+    {
+      problem: 'Unsure how this differs from Shared Publisher (v1.22+)',
+      solution: 'Shared Collision shares hand-authored body shapes between nodes; use Shared Publisher to share level walls or Procedural Wind',
+    },
+  ]}
+/>
 
-## The Problem It Solves
-
-Previously, each node had to own its own `SphericalLimit` / `CapsuleLimit` / `BoxLimit` / `PlanarLimit`. This made it impossible to, for example, have "the collision shapes computed by the character body (hair, chest, etc.)" be referenced by "the physics node of a costume skirt".
-
-With Shared Collision, you can centralize collision across multiple meshes, reducing duplicated setup and manual synchronization.
-
-![Shared Collision sharing concept](/img/generated/shared-collision-concept.svg)
-
-*The body mesh (Source) publishes its computed collision through the shared subsystem, and the costume mesh (Target) reads it using the same GroupTag. (Diagram labels are in Japanese.)*
+<DocVideo
+  src="/video/sample/shared-collision.mp4"
+  poster="/video/sample/shared-collision.jpg"
+  alt="A chain hanging above a running character collides with and drapes over the character's head and shoulders"
+  caption="Official sample exhibit 5.7: a chain on a separate mesh (Target) collides against the head and shoulder shapes published by the character node (Source) using the same tag."
+/>
 
 ## How It Works (Source / Target)
 
-Shared Collision uses a Publisher/Subscriber model. Each node is either a **Source (publisher)** or a **Target (subscriber)**, grouped by `SharedCollisionGroupTag`.
+Each node acts as either a **Source (publisher)** or a **Target (subscriber)** linked by `SharedCollisionGroupTag`. Sharing is scoped to the top-most Actor in the attach hierarchy (the Actor family), allowing parent→child, child→parent, and cross-AnimInstance sharing on the same Actor.
 
-```
-[Source node]
-  Publishes its computed collision in world space
-        ↓  (same group tag)
-[Target node]
-  Reads the published collision and uses it in its own simulation space
-```
+![Shared Collision sharing concept](/img/generated/shared-collision-concept.svg)
 
-Source and Target are shared using the top-most Actor in the attach hierarchy (the Actor family) as the key, so collision can be shared parent→child, child→parent, or between different AnimInstances on the same Actor.
+*The body mesh (Source) publishes computed collision shapes, and the costume mesh (Target) reads them with the matching GroupTag (diagram labels are in Japanese).*
 
 ## Setup
 
-Configure these under the `Limits > Shared Collision` category.
+1. On the **Source node**, expand `Limits > Shared Collision` and enable `bSharedCollisionSource` (**Publish Collision**).
+2. Assign a GameplayTag to `SharedCollisionGroupTag` (**Group Tag**).
+3. On each **Target node**, enable `bUseSharedCollision` (**Use Shared Collision**) and assign the same `SharedCollisionGroupTag`.
 
-### bSharedCollisionSource
+### Settings (`Limits > Shared Collision`)
 
-**Publish Collision** - Provides this node's collision to KawaiiPhysics nodes in the same attached Actor/ChildActor family (acts as a Source).
+| Property | Type | Default | Description & Conditions |
+|---|---|---|---|
+| `bSharedCollisionSource` | `bool` | `false` | Publishes this node's collisions to the same Actor family (Source) |
+| `bUseSharedCollision` | `bool` | `false` | Consumes collisions published by Sources (Target). Editable only when `!bSharedCollisionSource` (mutually exclusive) |
+| `SharedCollisionGroupTag` | `FGameplayTag` | - | Tag identifying the shared group (editable when `bSharedCollisionSource \|\| bUseSharedCollision`) |
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
-| Category | Limits&#124;Shared Collision |
-
-### bUseSharedCollision
-
-**Use Shared Collision** - Uses collision published by Source nodes in the same family (acts as a Target). Can only be set when `bSharedCollisionSource` is disabled (Source and Target are mutually exclusive).
-
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
-| Edit Condition | `!bSharedCollisionSource` |
-| Category | Limits&#124;Shared Collision |
-
-### SharedCollisionGroupTag
-
-**Group Tag** - A GameplayTag that identifies the shared collision group. Both the Source and Target in the same family use the same tag.
-
-| Property | Value |
-|----------|-------|
-| Type | FGameplayTag |
-| Edit Condition | `bSharedCollisionSource &#124;&#124; bUseSharedCollision` |
-| Category | Limits&#124;Shared Collision |
-
-## Note on Evaluation Order
-
-:::warning
-If you want to use the same-frame result within one AnimGraph, place the **Source node so it evaluates before the Target node**.
-
-If the Target evaluates first, or across different AnimInstances, the Target may read the previous frame's collision data (one-frame latency) depending on tick/evaluation order. This is usually not a problem, but keep evaluation order in mind when exact synchronization is required.
+:::warning Evaluation Order & One-Frame Latency
+To use same-frame data inside a single AnimGraph, place the **Source node so it evaluates before the Target node**. If the Target evaluates first—or across separate AnimInstances—tick order may cause the Target to read the previous frame's data (one-frame latency).
 :::
 
-:::note Under the Hood
-The shared data is managed by `UKawaiiPhysicsSharedCollisionSubsystem` (a World-scoped subsystem) keyed by `(Actor family root, group tag)`. The Source publishes in world space via a lock-free double buffer, and the Target merges all Sources in the same group at read time, converting them into its own simulation space. Initialization happens on the GameThread (PreUpdate), so it is safe under parallel worker-thread evaluation.
-:::
+## For Programmers: Internals, CVars & Blueprint API
 
-## CVar Tuning
+<details>
+<summary>Under the hood & CVar tuning (URO / LOD support)</summary>
 
-You can tune behavior with console variables (prefix `a.AnimNode.KawaiiPhysics.SharedCollision.`).
+Shared data is managed by `UKawaiiPhysicsSharedCollisionSubsystem` (a World-scoped subsystem) keyed by `(Actor family root, group tag)`. Sources publish in world space via a lock-free double buffer, and Targets merge all Sources in the same group at read time, transforming shapes into their own simulation space. Initialization runs on the GameThread (`PreUpdate`), keeping parallel worker-thread evaluation safe.
+
+**Console variables (prefix `a.AnimNode.KawaiiPhysics.SharedCollision.`):**
 
 | CVar | Default | Meaning |
-|------|---------|---------|
-| `ReadMaxAge` | 10 (frames) | Published data older than this is ignored on read. Set this to account for skips from URO / LOD. |
-| `CleanupMaxAge` | 60 (frames) | Grace period before an unused slot is physically removed. |
-| `InitRetryThreshold` | 60 (times) | Number of Target init retries before a warning log is emitted. |
-| `CleanupInterval` | 1.0 (sec) | Interval at which cleanup runs. |
+|---|---|---|
+| `ReadMaxAge` | `10` (frames) | Published data older than this is ignored on read. Increase when URO or LOD thins out evaluation |
+| `CleanupMaxAge` | `60` (frames) | Grace period (in frames) before an unused slot is freed |
+| `InitRetryThreshold` | `60` (retries) | Target initialization retries before emitting a warning log |
+| `CleanupInterval` | `1.0` (sec) | Interval between cleanup passes |
 
-:::tip
-When URO (Update Rate Optimization) or LOD thins out evaluation, the Source publishes less frequently. Increase `ReadMaxAge` to keep using recent data while evaluation is thinned out.
-:::
+</details>
 
-## Blueprint Control
+<details>
+<summary>Runtime control from Blueprint (UKawaiiPhysicsLibrary)</summary>
 
-You can switch Source / Target / group tag at runtime (changes are safely re-initialized on the next frame).
+You can switch Source, Target, and group tags at runtime (changes safely re-initialize on the next frame).
 
 | Function | Description |
-|----------|-------------|
-| `Set/Get Shared Collision Source` | Whether this node is a Source |
-| `Set/Get Use Shared Collision` | Whether this node is a Target |
-| `Set/Get Shared Collision Group Tag` | Get/set the group tag |
+|---|---|
+| `Set/Get Shared Collision Source` | Enable/disable or query whether this node acts as a Source |
+| `Set/Get Use Shared Collision` | Enable/disable or query whether this node acts as a Target |
+| `Set/Get Shared Collision Group Tag` | Set or get the shared group tag |
 
-For details, see [KawaiiPhysics Library](/docs/api/kawaiiphysics-library).
+See [KawaiiPhysics Library](/docs/api/kawaiiphysics-library) for full details.
 
-## Sample
+</details>
 
-Exhibit 5.7 under `Content/KawaiiPhysicsSample/Examples/05_Advanced` in the official sample shows Source / Target. In the v1.21.0 sample, the demo is under `Content/KawaiiPhysicsSample/Samples/4-Advanced/4-9/`.
+## Sample & Related Pages
 
-## Related Pages
-
-- [Collision Setup](/docs/features/collision-setup)
-- [Collision Parameters](/docs/parameters/collision)
-- [Data Assets](/docs/features/data-assets)
+- **Official Sample**: `Content/KawaiiPhysicsSample/Examples/05_Advanced` Exhibit 5.7 (in v1.21.0 samples: `Samples/4-Advanced/4-9/`)
+- [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) — For sharing nearby walls/props (Simple World Collision) or Procedural Wind
+- [Collision Setup](/docs/features/collision-setup) / [Collision Parameters](/docs/parameters/collision) / [Data Assets](/docs/features/data-assets)

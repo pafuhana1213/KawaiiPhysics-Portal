@@ -1,6 +1,7 @@
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import {clientRedirectsConfig} from './src/data/redirects';
 
 const currentLocale = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'ja';
 const isEn = currentLocale === 'en';
@@ -59,6 +60,10 @@ const config: Config = {
       },
     },
   },
+
+  plugins: [
+    ['@docusaurus/plugin-client-redirects', clientRedirectsConfig],
+  ],
 
   themes: [
     [
@@ -209,9 +214,9 @@ const config: Config = {
   themeConfig: {
     image: 'img/social-card.jpg',
     colorMode: {
-      defaultMode: 'dark',
-      disableSwitch: true,
-      respectPrefersColorScheme: false,
+      defaultMode: 'light',
+      disableSwitch: false,
+      respectPrefersColorScheme: true,
     },
     navbar: {
       title: 'KawaiiPhysics',
@@ -222,14 +227,21 @@ const config: Config = {
       items: [
         {
           type: 'docSidebar',
-          sidebarId: 'docsSidebar',
+          sidebarId: 'guidesSidebar',
           position: 'left',
-          label: 'ドキュメント',
+          label: 'ガイド',
         },
         {
-          to: '/docs/preview',
-          label: 'v1.22の新機能',
+          type: 'docSidebar',
+          sidebarId: 'referenceSidebar',
           position: 'left',
+          label: 'リファレンス',
+        },
+        {
+          type: 'docSidebar',
+          sidebarId: 'internalsSidebar',
+          position: 'left',
+          label: '内部設計',
         },
         {
           to: '/adoption',

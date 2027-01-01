@@ -1,102 +1,94 @@
 ---
 sidebar_position: 5
 title: "Fixed Substepping"
+description: "Step the entire simulation at a fixed timestep so sway looks consistent across 30 fps, 60 fps, and variable frame rates."
 ---
 
 # Fixed Substepping
 
-:::tip Version Info
-Added in v1.21.0. **Enabled (ON) by default.**
-:::
+<FeatureLead since="v1.21+ (ON by default)" audience="For All Users & Programmers">
+Steps the entire simulation in fixed-timestep increments (`FixedDt = 1 / TargetFramerate`) as many times as needed per frame, delivering consistent sway regardless of frame rate.
+</FeatureLead>
 
-**Fixed Substepping** runs the entire simulation in fixed time-steps (`FixedDt = 1 / TargetFramerate`), stepping the solver as many times as needed per frame, to achieve stable physics that does not depend on the frame rate.
-
-## The Problem It Solves
-
-The legacy path integrated each frame directly with the actual `DeltaTime`, so **changing the frame rate changed the way bones sway, how they converge, and how much they sag** (e.g. the look does not match between 60 fps and 30 fps).
-
-Integration error from gravity in particular is strongly affected by the frame rate, and normalizing damping alone could not resolve it. Fixed Substepping fundamentally solves this by running the whole solver at a fixed dt.
-
-## Setup
-
-This is a project-wide setting that you can change under **Project Settings > Plugins > Kawaii Physics** (see also [Project Settings](/docs/advanced/project-settings)).
-
-<!-- IMAGE_NEEDED: The Project Settings > Plugins > Kawaii Physics settings screen -->
-
-### Use Fixed Substepping
-
-**Enable fixed substepping** - Runs the entire simulation in fixed time-step substeps, eliminating frame-rate-dependent behavior.
-
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
-| Category | Simulation |
-
-### Max Substeps
-
-**Maximum number of substeps** - The maximum number of substeps per frame. This is an upper limit that prevents runaway behavior (spiral of death) during low fps or hitches; any time beyond this is discarded.
-
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 4 |
-| Range | 1 - 16 |
-| Category | Simulation |
-
-## How It Works
-
-The actual frame time `DeltaTime` is accumulated, and the solver is stepped as many times as needed at the fixed internal step `FixedDt` (the standard fixed-timestep accumulator pattern).
-
-```
-Accumulate the real time of the frame
-    ↓
-Split into FixedDt (= 1 / TargetFramerate) chunks
-    ↓
-Step the solver that many times (including collision, constraints, external forces)
-    ↓
-Carry the leftover time over to the next frame
-```
+<ProblemSolution
+  items={[
+    {
+      problem: 'Hair and clothing tuned at 60 fps in the editor sag differently or settle at a different speed at 30 fps or in heavy scenes',
+      solution: 'Running the full solver—including gravity, collisions, and constraints—at a fixed timestep keeps motion consistent across frame rates',
+    },
+    {
+      problem: 'You worry that low frame rates or brief hitches will spawn too many substeps and cause a performance spiral',
+      solution: 'Max Substeps (default 4) caps work per frame and discards excess time to prevent a spiral of death',
+    },
+  ]}
+/>
 
 ![Fixed Substepping concept](/img/generated/fixed-substepping-concept.svg)
 
-*Real frame time is split into fixed-dt substeps. At 60fps and 30fps the same total simulated time is reached, so the swing looks consistent. (Diagram labels are in Japanese.)*
+*Real frame time is divided into fixed-timestep (`FixedDt`) substeps. Both 60 fps and 30 fps reach the same total simulated time, keeping sway consistent (diagram labels in Japanese).*
 
-- `FixedDt` is derived from each node's **`Target Framerate`** (default 60, `KawaiiPhysics` category).
-- At low fps the substep count grows, so the **CPU cost increases** (up to `Max Substeps` times). Time beyond `Max Substeps` is discarded to prevent runaway after a hitch.
-- At high fps (`DeltaTime < FixedDt`), a frame may run zero substeps and hold the previous state.
+## Configuring in Project Settings
 
-:::note Under the Hood
-During substeps, the input animation pose target is interpolated with `Lerp` / `Slerp`, and wind/gravity/external forces are applied every substep. Wind scene queries are cached once per frame, preserving worker-thread safety.
-:::
+Configure this project-wide under **Project Settings > Plugins > Kawaii Physics** in the **Simulation** section (see also [Project Settings](/docs/advanced/project-settings)).
+
+![Project Settings Plugins - Kawaii Physics page showing Simulation section with Use Fixed Substepping enabled and Max Substeps set to 4](/img/editor/project-settings-simulation-ja.webp)
+
+*Simulation section under Project Settings > Plugins > Kawaii Physics showing default values (Japanese editor UI).*
+
+### Use Fixed Substepping
+
+<ParamMeta type="bool" defaultValue="true" category="Simulation" since="v1.21+" />
+
+Runs the entire simulation in fixed-timestep substeps to eliminate frame-rate-dependent behavior.
+
+### Max Substeps
+
+<ParamMeta type="int32" defaultValue="4" range="1–16" category="Simulation" since="v1.21+" />
+
+Maximum number of substeps executed per frame. Caps CPU work during low frame rates or hitches by discarding any leftover time beyond this limit.
+
+---
+
+## How It Works & Caveats
+
+Actual frame `DeltaTime` is added to an accumulator, and the solver steps as many times as needed in increments of `FixedDt` (computed as `1 / TargetFramerate` from each node's **`Target Framerate`**, default `60`).
+
+- **At low fps**: More substeps run per frame, increasing **CPU cost** (up to `Max Substeps`×). Avoid raising `Target Framerate` higher than needed—`60` is appropriate for most projects.
+- **At high fps (`DeltaTime < FixedDt`)**: Some frames execute zero substeps and hold the previous state, carrying the remaining time forward to the next frame.
+
+<details>
+<summary>Under the Hood (Pose Interpolation & Worker-Thread Wind Caching)</summary>
+
+```text
+Accumulate real frame time (DeltaTime)
+    ↓
+Split into FixedDt (= 1 / TargetFramerate) increments
+    ↓
+Step the full solver that many times (collisions, constraints, external forces)
+    ↓
+Carry leftover time forward to the next frame
+```
+
+- Between substeps, the target input animation pose is interpolated via `Lerp` / `Slerp`, and wind, gravity, and external forces are applied on every substep.
+- Scene wind queries are performed once per frame and cached, preserving animation worker-thread safety.
+- Because gravity integration error is heavily frame-rate-dependent, damping normalization alone could not eliminate fps drift; fixed-stepping the entire solver resolves it at the root.
+
+</details>
 
 ## Backward Compatibility
 
-:::warning Behavior change in v1.21.0
-Fixed Substepping is **enabled (ON) by default in v1.21.0**. As a result, the way bones sway may change slightly compared to previous versions (it becomes more stable).
+:::warning Behavior Change in v1.21.0 (Enabled by Default)
+Fixed Substepping is **enabled (ON) by default starting in v1.21.0**. Motion may differ slightly from earlier versions (generally becoming more stable).
 
-If you need exactly the same behavior as previous versions, turn `Use Fixed Substepping` **OFF**. When OFF, it runs with the legacy single-step integration path.
+If you need to match legacy single-step behavior exactly, turn `Use Fixed Substepping` **OFF** in Project Settings.
 :::
 
 ## Checking Performance
 
-Measure the load from the increased substep count at low fps in the running environment. The statistics overlay and Unreal Insights use separate workflows.
+Profile any extra substep cost at low frame rates in your target build or device:
 
-### `stat Anim` Statistics Overlay
-
-Run this command in the game or PIE console, then look for entries beginning with `KawaiiPhysics_`.
-
-```bash
-stat Anim
-```
-
-### Unreal Insights Trace
-
-1. Start a trace from the Trace / Insights status bar at the bottom of the editor.
-2. Reproduce the scenario you want to measure, then open the trace in Unreal Insights Session Browser.
-3. In Timing Insights, inspect the CPU track for animation processing time.
-
-Setting `Target Framerate` higher than necessary increases the substep count and the load, so set a value appropriate for your target (60 in most cases).
+- **`stat Anim` (stats overlay)**: Run `stat Anim` in the game or PIE console and inspect entries starting with `KawaiiPhysics_`.
+- **Unreal Insights (detailed trace)**: Start a trace from the editor's bottom Trace / Insights status bar, then inspect animation CPU tracks in Session Browser → Timing Insights.
 
 ## Related Pages
 

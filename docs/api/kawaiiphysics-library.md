@@ -1,34 +1,57 @@
 ---
 sidebar_position: 2
 title: "UKawaiiPhysicsLibrary"
+description: "KawaiiPhysicsのBlueprint Function Library（UKawaiiPhysicsLibrary）の全関数早見表、スレッド安全性、C++シグネチャと使用例。"
 ---
 
 # UKawaiiPhysicsLibrary
 
 <!-- AUTO-GENERATED: このページはソースコードから自動生成されます -->
 
-Blueprint Function LibraryのAPIリファレンスです。
+<FeatureLead audience="Blueprint / C++ リファレンス">
+実行中の KawaiiPhysics ノードを Blueprint・C++ から制御する <code>UBlueprintFunctionLibrary</code> の全関数リファレンスです。実践的な利用フローは <Link to="/docs/advanced/runtime-control">ランタイム制御ガイド</Link> をご覧ください。
+</FeatureLead>
 
-[ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsLibrary.h)
+[ソースコードを見る（KawaiiPhysicsLibrary.h）](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsLibrary.h)
 
-## 用途別API {#api-by-task}
+## やりたいこと別早見表 {#api-by-task}
 
-- [ノード属性とプリセット](/docs/api/runtime-properties)
-- [一時効果・風](/docs/api/transient-effects)
-- [実行時の診断データ](/docs/api/runtime-diagnostics)
+| やりたいこと | 主な API | 詳細セクション / ページ |
+|---|---|---|
+| ノード参照を取得・収集する | `ConvertToKawaiiPhysics` / `CollectKawaiiPhysicsNodes*` | [ノード参照の取得](#ノード参照の取得) |
+| テレポート・遷移後に物理をリセットする | `ResetDynamics` | [物理リセット・ウォームアップ](#物理リセットウォームアップ) |
+| 物理設定・ボーン・細分化・コリジョンを書き換える | `SetPhysicsSettings` / `SetRootBoneName` / `SetBoneSubdivision*` 等 | [ボーン・細分化](#ボーン細分化設定) / [物理・テレポート](#物理設定テレポートしきい値) |
+| 外力や重力・風・Shared Collision を操作する | `AddExternalForceWithExecResult` / `SetGravity` / `SetSharedCollision*` | [外力・コリジョン・Shared Collision](#外力コリジョンshared-collision) / [External Force API](#external-force-api) |
+| ノードの任意プロパティ・プリセットを操作する <VersionBadge>v1.22+</VersionBadge> | `SetNode*Property` / `ApplyPresetDataAsset` / `*OnComponent` | [ノード属性とプリセット](/docs/api/runtime-properties) |
+| 一時設定倍率・突風・風プリセット・Shared Publisher を制御する <VersionBadge>v1.22+</VersionBadge> | `StartPhysicsSettingsMultiplier*` / `StartProceduralWindGust*` 等 | [一時効果・風](/docs/api/transient-effects) |
+| 実行中のボーン位置やコリジョン診断データを取得する <VersionBadge>v1.22+</VersionBadge> | `GetRuntimeNodeInfosOnComponent` / `Get*DebugInfo` | [実行時の診断データ](/docs/api/runtime-diagnostics) |
 
-## クラス定義
+<details>
+<summary>クラス定義を見る</summary>
 
 ```cpp
 UCLASS()
 class KAWAIIPHYSICS_API UKawaiiPhysicsLibrary : public UBlueprintFunctionLibrary
 ```
 
+</details>
+
+---
+
 ## ノード参照の取得
 
-### ConvertToKawaiiPhysics
+| 関数 | 種別 / スレッド | 説明 |
+|---|---|---|
+| `ConvertToKawaiiPhysics` | `BlueprintCallable` / `BlueprintThreadSafe` | `FAnimNodeReference` から `FKawaiiPhysicsReference` を取得（`Result` 実行ピン分岐付き） |
+| `ConvertToKawaiiPhysicsPure` | `BlueprintPure` / `BlueprintThreadSafe` | `FAnimNodeReference` から `FKawaiiPhysicsReference` を取得（Pure 版） |
+| `CollectKawaiiPhysicsNodes` | **C++ 専用** | `UAnimInstance*` または `USkeletalMeshComponent*` から `FilterTags` で絞り込んで一括収集 |
 
-AnimNodeからKawaiiPhysics参照を取得します。
+:::note Blueprint からの一括収集・一括操作
+`CollectKawaiiPhysicsNodes` は `UFUNCTION` ではない C++ 専用ヘルパーです。Blueprint から収集する場合は `CollectKawaiiPhysicsNodesFromAnimInstance` / `CollectKawaiiPhysicsNodesFromComponent` を、Component 単位の一括操作には `AddExternalForcesOnComponent` / `SetAlphaOnComponent` などの `*OnComponent` 系関数を使用してください（[ノード属性とプリセット](/docs/api/runtime-properties#details-changes)）。
+:::
+
+<details>
+<summary>C++ シグネチャを見る（ノード参照の取得）</summary>
 
 ```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
@@ -37,13 +60,7 @@ static FKawaiiPhysicsReference ConvertToKawaiiPhysics(
     const FAnimNodeReference& Node,
     EAnimNodeReferenceConversionResult& Result
 );
-```
 
-### ConvertToKawaiiPhysicsPure
-
-AnimNodeからKawaiiPhysics参照を取得します（Pure版）。
-
-```cpp
 UFUNCTION(BlueprintPure, Category = "Kawaii Physics",
     meta = (BlueprintThreadSafe, DisplayName = "Convert to Kawaii Physics (Pure)"))
 static void ConvertToKawaiiPhysicsPure(
@@ -51,18 +68,8 @@ static void ConvertToKawaiiPhysicsPure(
     FKawaiiPhysicsReference& KawaiiPhysics,
     bool& Result
 );
-```
 
-### CollectKawaiiPhysicsNodes
-
-AnimInstance（Animation Blueprint / AnimBP）または SkeletalMeshComponent から、KawaiiPhysics ノード参照をまとめて取得します。GameplayTag でフィルタリングできます。
-
-:::note
-`CollectKawaiiPhysicsNodes` は **C++専用ヘルパー** であり、`UFUNCTION` ではないため Blueprint からは直接呼び出せません（AnimInstance 版と SkeletalMeshComponent 版の2オーバーロードを提供）。Blueprint からノードを収集する場合は `CollectKawaiiPhysicsNodesFromAnimInstance` / `CollectKawaiiPhysicsNodesFromComponent` を、Component単位で一括操作する場合は `AddExternalForcesOnComponent` / `SetAlphaOnComponent` などの `*OnComponent` 系関数を使用してください（詳細は[ノード属性とプリセット](/docs/api/runtime-properties#details-changes)を参照してください）。
-:::
-
-```cpp
-// AnimInstance（AnimBP）から収集
+// C++ 専用: AnimInstance（AnimBP）から収集
 static bool CollectKawaiiPhysicsNodes(
     TArray<FKawaiiPhysicsReference>& Nodes,
     UAnimInstance* AnimInstance,
@@ -70,7 +77,7 @@ static bool CollectKawaiiPhysicsNodes(
     bool bFilterExactMatch
 );
 
-// SkeletalMeshComponent から収集
+// C++ 専用: SkeletalMeshComponent から収集
 static bool CollectKawaiiPhysicsNodes(
     TArray<FKawaiiPhysicsReference>& Nodes,
     USkeletalMeshComponent* MeshComp,
@@ -79,317 +86,24 @@ static bool CollectKawaiiPhysicsNodes(
 );
 ```
 
-## 物理リセット
+</details>
 
-### ResetDynamics
+---
 
-KawaiiPhysicsノードの物理状態をリセットします。
+## 物理リセット・ウォームアップ
+
+| 関数 | 種別 / スレッド | 説明 |
+|---|---|---|
+| `ResetDynamics` | `BlueprintCallable` / `BlueprintThreadSafe` | 物理状態をリセット（テレポート後・アニメ切替・シーン遷移時など） |
+| `SetNeedWarmUp` / `GetNeedWarmUp` | `Callable` / `Pure` (`BlueprintThreadSafe`) | ウォームアップ有効化フラグの設定・取得 |
+
+<details>
+<summary>C++ シグネチャを見る（物理リセット・ウォームアップ）</summary>
 
 ```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static FKawaiiPhysicsReference ResetDynamics(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
 
-**使用例:**
-- テレポート後のリセット
-- アニメーション切り替え時
-- シーン遷移時
-
-## ボーン設定
-
-### SetRootBoneName / GetRootBoneName
-
-ルートボーン名を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetRootBoneName(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) FName& RootBoneName
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FName GetRootBoneName(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetExcludeBoneNames / GetExcludeBoneNames
-
-除外ボーン名を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetExcludeBoneNames(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) TArray<FName>& ExcludeBoneNames
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static TArray<FName> GetExcludeBoneNames(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Bone Subdivision
-
-ボーン細分化（[Bone Subdivision](/docs/features/bone-subdivision)）に関するランタイム制御です。Count系を変更すると次回Evaluateで再初期化されます。
-
-### SetBoneSubdivisionCount / GetBoneSubdivisionCount
-
-縦方向ダミーの細分化数を設定・取得します（`0〜10` にクランプされます）。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneSubdivisionCount(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    int32 BoneSubdivisionCount
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static int32 GetBoneSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneSubdivisionCollisionOnly / GetBoneSubdivisionCollisionOnly
-
-コリジョン専用モードを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneSubdivisionCollisionOnly(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bBoneSubdivisionCollisionOnly
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetBoneSubdivisionCollisionOnly(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneConstraintSubdivisionCount / GetBoneConstraintSubdivisionCount
-
-横方向（Bridgeダミー）の細分化数を設定・取得します（`0〜10` にクランプされます）。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneConstraintSubdivisionCount(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    int32 BoneConstraintSubdivisionCount
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static int32 GetBoneConstraintSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneConstraintSubdivisionFeedbackScale / GetBoneConstraintSubdivisionFeedbackScale
-
-フィードバック強度（実行時に動的変更可能な倍率）を設定・取得します。変更時に再初期化は不要です。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneConstraintSubdivisionFeedbackScale(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float BoneConstraintSubdivisionFeedbackScale
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetBoneConstraintSubdivisionFeedbackScale(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Physics Settings
-
-### SetPhysicsSettings / GetPhysicsSettings
-
-物理設定を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetPhysicsSettings(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) FKawaiiPhysicsSettings& PhysicsSettings
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsSettings GetPhysicsSettings(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetDummyBoneLength / GetDummyBoneLength
-
-ダミーボーン長を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetDummyBoneLength(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float DummyBoneLength
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetDummyBoneLength(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## テレポートしきい値
-
-### SetTeleportDistanceThreshold / GetTeleportDistanceThreshold
-
-テレポート距離しきい値を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetTeleportDistanceThreshold(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float TeleportDistanceThreshold
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetTeleportDistanceThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetTeleportRotationThreshold / GetTeleportRotationThreshold
-
-テレポート回転しきい値を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetTeleportRotationThreshold(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float TeleportRotationThreshold
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetTeleportRotationThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## 外力
-
-### SetGravity / GetGravity
-
-重力ベクトルを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetGravity(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    FVector Gravity
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FVector GetGravity(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetEnableWind / GetEnableWind
-
-風の有効化を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetEnableWind(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bEnableWind
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetEnableWind(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetWindScale / GetWindScale
-
-風のスケールを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetWindScale(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float WindScale
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetWindScale(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## コリジョン
-
-### SetAllowWorldCollision / GetAllowWorldCollision
-
-ワールドコリジョンの有効化を設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetAllowWorldCollision(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bAllowWorldCollision
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetAllowWorldCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetLimitsDataAsset / GetLimitsDataAsset
-
-コリジョンData Assetを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetLimitsDataAsset(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UKawaiiPhysicsLimitsDataAsset* LimitsDataAsset
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static UKawaiiPhysicsLimitsDataAsset* GetLimitsDataAsset(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Shared Collision
-
-共有コリジョン（[Shared Collision](/docs/features/shared-collision)）の Source / Target / グループタグを切り替えます。各 Setter は内部で `RequestSharedCollisionReinit()` を呼び出し、変更は次回の Evaluate（ワーカースレッド）でスレッドセーフに再初期化されます（PreUpdate を介しません）。Blueprintカテゴリは `Kawaii Physics|Shared Collision` です。
-
-### SetSharedCollisionSource / GetSharedCollisionSource
-
-このノードを共有コリジョンの Source にするかを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetSharedCollisionSource(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bSharedCollisionSource
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static bool GetSharedCollisionSource(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetUseSharedCollision / GetUseSharedCollision
-
-このノードを共有コリジョンの Target にするかを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetUseSharedCollision(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bUseSharedCollision
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static bool GetUseSharedCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetSharedCollisionGroupTag / GetSharedCollisionGroupTag
-
-共有コリジョンのグループタグを設定・取得します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetSharedCollisionGroupTag(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    FGameplayTag SharedCollisionGroupTag
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FGameplayTag GetSharedCollisionGroupTag(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## ウォームアップ
-
-### SetNeedWarmUp / GetNeedWarmUp
-
-ウォームアップの有効化を設定・取得します。
-
-```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static FKawaiiPhysicsReference SetNeedWarmUp(
     const FKawaiiPhysicsReference& KawaiiPhysics,
@@ -400,17 +114,274 @@ UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe)
 static bool GetNeedWarmUp(const FKawaiiPhysicsReference& KawaiiPhysics);
 ```
 
-## External Force API
+</details>
 
-### AddExternalForce
+---
 
-外力を追加します。
+## ボーン・細分化設定
 
-:::caution 非推奨（v1.22.0）
-この関数はv1.22.0で非推奨になりました（互換性のため引き続き動作します）。新規実装では `ExecResult` で成否を分岐できる [`AddExternalForceWithExecResult`](#addexternalforcewithexecresult) を使用してください。
-:::
+`BoneSubdivisionCount` / `BoneConstraintSubdivisionCount` などの Count 系を変更すると、次回 Evaluate でボーンチェーンが再初期化されます（`FeedbackScale` は再初期化不要）。詳細は [Bone Subdivision](/docs/features/bone-subdivision) を参照してください。
+
+| 関数ペア（Set / Get） | 型 | スレッド / 備考 |
+|---|---|---|
+| `SetRootBoneName` / `GetRootBoneName` | `FName` | `BlueprintThreadSafe` / ルートボーン名 |
+| `SetExcludeBoneNames` / `GetExcludeBoneNames` | `TArray<FName>` | `BlueprintThreadSafe` / 除外ボーン名配列 |
+| `SetBoneSubdivisionCount` / `GetBoneSubdivisionCount` | `int32` | `BlueprintThreadSafe` / 縦方向ダミー数（`0〜10` にクランプ、再初期化あり） |
+| `SetBoneSubdivisionCollisionOnly` / `GetBoneSubdivisionCollisionOnly` | `bool` | `BlueprintThreadSafe` / コリジョン専用モード |
+| `SetBoneConstraintSubdivisionCount` / `GetBoneConstraintSubdivisionCount` | `int32` | `BlueprintThreadSafe` / 横方向 Bridge ダミー数（`0〜10` にクランプ、再初期化あり） |
+| `SetBoneConstraintSubdivisionFeedbackScale` / `GetBoneConstraintSubdivisionFeedbackScale` | `float` | `BlueprintThreadSafe` / フィードバック強度（動的変更可・再初期化不要） |
+
+<details>
+<summary>C++ シグネチャを見る（ボーン・細分化設定）</summary>
 
 ```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetRootBoneName(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) FName& RootBoneName
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FName GetRootBoneName(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetExcludeBoneNames(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) TArray<FName>& ExcludeBoneNames
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static TArray<FName> GetExcludeBoneNames(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneSubdivisionCount(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    int32 BoneSubdivisionCount
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static int32 GetBoneSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneSubdivisionCollisionOnly(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bBoneSubdivisionCollisionOnly
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetBoneSubdivisionCollisionOnly(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneConstraintSubdivisionCount(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    int32 BoneConstraintSubdivisionCount
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static int32 GetBoneConstraintSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneConstraintSubdivisionFeedbackScale(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float BoneConstraintSubdivisionFeedbackScale
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetBoneConstraintSubdivisionFeedbackScale(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## 物理設定・テレポートしきい値
+
+| 関数ペア（Set / Get） | 型 | スレッド / 説明 |
+|---|---|---|
+| `SetPhysicsSettings` / `GetPhysicsSettings` | `FKawaiiPhysicsSettings` | `BlueprintThreadSafe` / 物理基本設定一式 |
+| `SetDummyBoneLength` / `GetDummyBoneLength` | `float` | `BlueprintThreadSafe` / 末端ダミーボーン長 |
+| `SetTeleportDistanceThreshold` / `GetTeleportDistanceThreshold` | `float` | `BlueprintThreadSafe` / テレポート距離しきい値 |
+| `SetTeleportRotationThreshold` / `GetTeleportRotationThreshold` | `float` | `BlueprintThreadSafe` / テレポート回転しきい値 |
+
+<details>
+<summary>C++ シグネチャを見る（物理設定・テレポートしきい値）</summary>
+
+```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetPhysicsSettings(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) FKawaiiPhysicsSettings& PhysicsSettings
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsSettings GetPhysicsSettings(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetDummyBoneLength(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float DummyBoneLength
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetDummyBoneLength(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetTeleportDistanceThreshold(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float TeleportDistanceThreshold
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetTeleportDistanceThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetTeleportRotationThreshold(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float TeleportRotationThreshold
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetTeleportRotationThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## 外力・コリジョン・Shared Collision
+
+Shared Collision の各 Setter（カテゴリ: `Kawaii Physics|Shared Collision`）は内部で `RequestSharedCollisionReinit()` を呼び出し、次回の Evaluate（ワーカースレッド）で `PreUpdate` を介さずスレッドセーフに再初期化されます（[Shared Collision](/docs/features/shared-collision)）。
+
+| 関数ペア（Set / Get） | 型 | スレッド / 説明 |
+|---|---|---|
+| `SetGravity` / `GetGravity` | `FVector` | `BlueprintThreadSafe` / 重力ベクトル |
+| `SetEnableWind` / `GetEnableWind` | `bool` | `BlueprintThreadSafe` / WindDirectionalSource の有効化 |
+| `SetWindScale` / `GetWindScale` | `float` | `BlueprintThreadSafe` / 風スケール |
+| `SetAllowWorldCollision` / `GetAllowWorldCollision` | `bool` | `BlueprintThreadSafe` / World Collision の有効化 |
+| `SetLimitsDataAsset` / `GetLimitsDataAsset` | `UKawaiiPhysicsLimitsDataAsset*` | `BlueprintThreadSafe` / コリジョン Data Asset |
+| `SetSharedCollisionSource` / `GetSharedCollisionSource` | `bool` | `BlueprintThreadSafe` / 共有コリジョン Source 切替 |
+| `SetUseSharedCollision` / `GetUseSharedCollision` | `bool` | `BlueprintThreadSafe` / 共有コリジョン Target 切替 |
+| `SetSharedCollisionGroupTag` / `GetSharedCollisionGroupTag` | `FGameplayTag` | `BlueprintThreadSafe` / 共有コリジョン グループタグ |
+
+<details>
+<summary>C++ シグネチャを見る（外力・コリジョン・Shared Collision）</summary>
+
+```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetGravity(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    FVector Gravity
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FVector GetGravity(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetEnableWind(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bEnableWind
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetEnableWind(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetWindScale(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float WindScale
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetWindScale(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetAllowWorldCollision(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bAllowWorldCollision
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetAllowWorldCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetLimitsDataAsset(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UKawaiiPhysicsLimitsDataAsset* LimitsDataAsset
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static UKawaiiPhysicsLimitsDataAsset* GetLimitsDataAsset(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetSharedCollisionSource(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bSharedCollisionSource
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static bool GetSharedCollisionSource(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetUseSharedCollision(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bUseSharedCollision
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static bool GetUseSharedCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetSharedCollisionGroupTag(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    FGameplayTag SharedCollisionGroupTag
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FGameplayTag GetSharedCollisionGroupTag(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## External Force API {#external-force-api}
+
+### AddExternalForceWithExecResult と非推奨 API {#addexternalforcewithexecresult}
+
+v1.22.0 で単一ノード追加と Component 系一括 API の名称が整理されました。旧名称の関数も互換性のため引き続き動作しますが、新規実装では推奨 API を使用してください（[v1.21 との違い](/docs/api/runtime-properties#details-changes)）。
+
+| 関数 | 状態 | スレッド / 役割 |
+|---|---|---|
+| `AddExternalForceWithExecResult` | **推奨** | `BlueprintThreadSafe` / 外力を追加（`ExecResult` 実行ピンで成否分岐） |
+| `AddExternalForce` | 非推奨（v1.22.0） | `BlueprintThreadSafe` / 外力を追加（`bool` 返し）→ `AddExternalForceWithExecResult` を推奨 |
+| `AddExternalForcesToComponent` | 非推奨（v1.22.0） | `BlueprintThreadSafe` / Component へ外力を追加 → `AddExternalForcesOnComponent` を推奨 |
+| `RemoveExternalForcesFromComponent` | 非推奨（v1.22.0） | `BlueprintThreadSafe` / Component から外力を削除 → `RemoveExternalForcesOnComponent` を推奨 |
+| `SetAlphaToComponent` | 非推奨（v1.22.0） | `BlueprintThreadSafe` / Component 内ノードへ Alpha 設定 → `SetAlphaOnComponent` を推奨 |
+| `GetAlphaFromComponent` | 非推奨（v1.22.0） | `BlueprintThreadSafe` / 最初に一致したノードの Alpha 取得 → `GetAlphaOnComponent` を推奨 |
+
+### External Force プロパティアクセス
+
+指定インデックスの外力プロパティを型安全に読み書きします。`Set〜` は `FKawaiiPhysicsReference` を返しチェーン可能、`Get〜` は対応型の値を返します。いずれも `ExecResult`（`EKawaiiPhysicsAccessExternalForceResult`）を `ExpandEnumAsExecs` で出力します。
+
+| 対象型 | Set / Get 関数 |
+|---|---|
+| `bool` | `SetExternalForceBoolProperty` / `GetExternalForceBoolProperty` |
+| `int32` | `SetExternalForceIntProperty` / `GetExternalForceIntProperty` |
+| `float` | `SetExternalForceFloatProperty` / `GetExternalForceFloatProperty` |
+| `FVector` | `SetExternalForceVectorProperty` / `GetExternalForceVectorProperty` |
+| `FRotator` | `SetExternalForceRotatorProperty` / `GetExternalForceRotatorProperty` |
+| `FTransform` | `SetExternalForceTransformProperty` / `GetExternalForceTransformProperty` |
+| Wildcard（任意型） | `SetExternalForceWildcardProperty` / `GetExternalForceWildcardProperty` |
+
+:::note Wildcard 版の注意点
+Wildcard 版は任意の型を扱う `CustomThunk` 実装で、戻り値は `void`（値は参照引数で受け渡し）であり、`FKawaiiPhysicsReference` を返しません。型が事前に分かっている場合は型付き専用版の使用を推奨します。
+:::
+
+<details>
+<summary>C++ シグネチャを見る（External Force / Alpha / プロパティアクセス）</summary>
+
+```cpp
+// 非推奨（v1.22.0）: 新規実装では AddExternalForceWithExecResult を使用
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool AddExternalForce(
     const FKawaiiPhysicsReference& KawaiiPhysics,
@@ -418,13 +389,8 @@ static bool AddExternalForce(
     UObject* Owner,
     bool bIsOneShot = false
 );
-```
 
-### AddExternalForceWithExecResult
-
-外力を追加します（実行結果ピン付き）。
-
-```cpp
+// 推奨: 実行結果ピン付き
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
     meta=(BlueprintThreadSafe, ExpandEnumAsExecs = "ExecResult"))
 static FKawaiiPhysicsReference AddExternalForceWithExecResult(
@@ -433,17 +399,8 @@ static FKawaiiPhysicsReference AddExternalForceWithExecResult(
     FInstancedStruct& ExternalForce,
     UObject* Owner
 );
-```
 
-### AddExternalForcesToComponent
-
-SkeletalMeshComponentに外力を追加します。
-
-:::caution 非推奨（v1.22.0）
-この関数はv1.22.0で非推奨になりました（互換性のため引き続き動作します）。新規実装では `AddExternalForcesOnComponent` を使用してください（[v1.21との違い](/docs/api/runtime-properties#details-changes)）。
-:::
-
-```cpp
+// 非推奨（v1.22.0）: 新規実装では AddExternalForcesOnComponent を使用
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool AddExternalForcesToComponent(
     USkeletalMeshComponent* MeshComp,
@@ -453,17 +410,8 @@ static bool AddExternalForcesToComponent(
     bool bFilterExactMatch = false,
     bool bIsOneShot = false
 );
-```
 
-### RemoveExternalForcesFromComponent
-
-SkeletalMeshComponentから外力を削除します。
-
-:::caution 非推奨（v1.22.0）
-この関数はv1.22.0で非推奨になりました（互換性のため引き続き動作します）。新規実装では `RemoveExternalForcesOnComponent` を使用してください（[v1.21との違い](/docs/api/runtime-properties#details-changes)）。
-:::
-
-```cpp
+// 非推奨（v1.22.0）: 新規実装では RemoveExternalForcesOnComponent を使用
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool RemoveExternalForcesFromComponent(
     USkeletalMeshComponent* MeshComp,
@@ -471,19 +419,8 @@ static bool RemoveExternalForcesFromComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-## Alpha制御
-
-### SetAlphaToComponent
-
-コンポーネント内のすべてのKawaiiPhysicsノードにAlpha値を設定します。
-
-:::caution 非推奨（v1.22.0）
-この関数はv1.22.0で非推奨になりました（互換性のため引き続き動作します）。新規実装では `SetAlphaOnComponent` を使用してください（[v1.21との違い](/docs/api/runtime-properties#details-changes)）。
-:::
-
-```cpp
+// 非推奨（v1.22.0）: 新規実装では SetAlphaOnComponent / GetAlphaOnComponent を使用
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool SetAlphaToComponent(
     USkeletalMeshComponent* MeshComp,
@@ -491,17 +428,7 @@ static bool SetAlphaToComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-### GetAlphaFromComponent
-
-コンポーネント内の最初に一致したKawaiiPhysicsノードからAlpha値を取得します。
-
-:::caution 非推奨（v1.22.0）
-この関数はv1.22.0で非推奨になりました（互換性のため引き続き動作します）。新規実装では `GetAlphaOnComponent` を使用してください（[v1.21との違い](/docs/api/runtime-properties#details-changes)）。
-:::
-
-```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool GetAlphaFromComponent(
     USkeletalMeshComponent* MeshComp,
@@ -509,15 +436,8 @@ static bool GetAlphaFromComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-## External Force プロパティアクセス
-
-### SetExternalForceBoolProperty / GetExternalForceBoolProperty
-
-外力のboolプロパティを設定・取得します。
-
-```cpp
+// External Force プロパティアクセス（bool 例。Int / Float / Vector / Rotator / Transform も同様）
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
     meta=(BlueprintThreadSafe, ExpandEnumAsExecs = "ExecResult"))
 static FKawaiiPhysicsReference SetExternalForceBoolProperty(
@@ -538,26 +458,18 @@ static bool GetExternalForceBoolProperty(
 );
 ```
 
-### 他の型のプロパティアクセス
+</details>
 
-同様のパターンで以下の型もサポートしています。`Set〜` は `FKawaiiPhysicsReference` を返し（チェーン可能）、`Get〜` は対応する型の値を返します。いずれも `ExecResult`（`EKawaiiPhysicsAccessExternalForceResult`）を `ExpandEnumAsExecs` で出力します。
+---
 
-- `int32`: SetExternalForceIntProperty / GetExternalForceIntProperty
-- `float`: SetExternalForceFloatProperty / GetExternalForceFloatProperty
-- `FVector`: SetExternalForceVectorProperty / GetExternalForceVectorProperty
-- `FRotator`: SetExternalForceRotatorProperty / GetExternalForceRotatorProperty
-- `FTransform`: SetExternalForceTransformProperty / GetExternalForceTransformProperty
-- Wildcard: SetExternalForceWildcardProperty / GetExternalForceWildcardProperty
+## 使用例
 
-:::note
-Wildcard 版は任意の型を扱う `CustomThunk` 実装で、戻り値は `void`（値は参照引数で受け渡し）です。他の型付き版とは異なり `FKawaiiPhysicsReference` を返しません。型が事前に分かっている場合は専用版（Int / Float / Vector など）の使用を推奨します。
-:::
-
-## Blueprint使用例
+<Tabs>
+<TabItem value="bp" label="Blueprint" default>
 
 ### テレポート後のリセット
 
-```
+```text
 Event: On Teleport
   → Get Anim Instance from Mesh
   → Get Linked Anim Graph Instance by Tag
@@ -568,7 +480,7 @@ Event: On Teleport
 
 ### 外力の適用
 
-```
+```text
 Event: On Impact
   → Create External Force (Instanced Struct)
   → Add External Forces on Component
@@ -577,9 +489,10 @@ Event: On Impact
     → Filter Tags: "KawaiiPhysics.Hair"
 ```
 
-## C++使用例
+</TabItem>
+<TabItem value="cpp" label="C++">
 
-以下のC++例では、Linked Anim Graphのタグに `HairPhysics` を設定し、Gameplay Tagとして登録した `KawaiiPhysics.Hair` を対象ノードの `KawaiiPhysicsTag` に割り当てていることを前提としています。
+Linked Anim Graph のタグに `HairPhysics`、対象ノードの `KawaiiPhysicsTag` に `KawaiiPhysics.Hair` を設定している前提の例です。
 
 ```cpp
 #include "KawaiiPhysicsLibrary.h"
@@ -626,7 +539,6 @@ void AMyCharacter::OnTeleport()
 
 void AMyCharacter::ApplyImpact(FVector Direction, float Force)
 {
-    // 外力を追加
     FGameplayTagContainer FilterTags;
     FilterTags.AddTag(FGameplayTag::RequestGameplayTag("KawaiiPhysics.Hair"));
 
@@ -642,7 +554,13 @@ void AMyCharacter::ApplyImpact(FVector Direction, float Force)
 }
 ```
 
+</TabItem>
+</Tabs>
+
 ## 関連
 
 - [FAnimNode_KawaiiPhysics](/docs/api/animnode-kawaiiphysics)
-- [External Forces パラメータ](/docs/parameters/external-forces)
+- [ノード属性とプリセット](/docs/api/runtime-properties)
+- [一時効果・風](/docs/api/transient-effects)
+- [実行時の診断データ](/docs/api/runtime-diagnostics)
+- [外力パラメータ](/docs/parameters/external-forces)

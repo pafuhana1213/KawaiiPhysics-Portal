@@ -1,122 +1,163 @@
 ---
 title: "Procedural Wind"
-description: "Shape wind motion, add short gusts, and reuse wind presets for scenes."
+description: "Shape wind motion with periodic waves, root-to-tip ripples, short gusts, and reusable wind presets."
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-import DocFigure from '@site/src/components/DocFigure';
-import DocVideo from '@site/src/components/DocVideo';
-
 # Procedural Wind
 
-:::tip Version Info
-Added in v1.22.0
-:::
+<FeatureLead id="when-to-use" since="v1.22+" audience="For Artists & TAs" sample="04_Forces (Exhibit 4.11) / 06_Runtime (Exhibit 6.4)">
+Combine steady wind with periodic swells, root-to-tip wave ripples, organic randomness, and short gusts directly on the node—no level wind actor required.
+</FeatureLead>
 
-## Overview {#when-to-use}
+<ProblemSolution
+  items={[
+    {
+      problem: 'A constant directional breeze makes hair and cloth drift monotonously',
+      solution: 'Layer Constant, Sway, Ripple, and Random components to dial in organic swells and traveling waves toward the tips',
+    },
+    {
+      problem: 'Triggering a burst of wind on landing or during a special move is messy if you have to edit and restore base wind values',
+      solution: 'Overlay short gusts with Rise, Hold, and Decay envelopes via Trigger Gust Notify or Blueprint/C++ APIs',
+    },
+    {
+      problem: 'Re-creating the same wind feel across outfits or scenes by re-entering numbers is slow and inconsistent',
+      solution: 'Save tuned settings to a Wind Preset Data Asset and compare or apply them with one click in Wind Scope',
+    },
+  ]}
+/>
 
-Hair and clothing drifting in a constant direction can look repetitive on an outdoor character. You may want to tune the timing of stronger and weaker wind as well as its direction.
+<DocVideo
+  src="/video/sample/procedural-wind-components.mp4"
+  poster="/video/sample/procedural-wind-components.jpg"
+  alt="Three chains showing ConstantForce, SwayForce, and RippleForce"
+  caption="Official sample exhibit 4.11: left to right—ConstantForce (steady wind), SwayForce (whole-chain sway), and RippleForce (wave propagating toward the tip)."
+/>
 
-Procedural Wind combines steady force with periodic changes, phase changes toward the tips, and random variation. Start with steady wind, then add the changes the scene needs. This makes it easier to see which setting changed the appearance.
+## Get Started in 4 Steps {#basic-setup}
 
-<DocVideo src="/video/sample/procedural-wind-components.mp4" poster="/video/sample/procedural-wind-components.jpg" alt="Three chains showing ConstantForce, SwayForce and RippleForce" caption="Recorded from official sample exhibit 4.11. Left to right: ConstantForce (steady wind), SwayForce (whole-chain sway), RippleForce (a wave travelling to the tip)." />
+Start with steady wind to verify direction and strength, then layer in only the motion components your scene needs.
 
-## Usage {#basic-setup}
+1. Add an entry to `External Forces` on the KawaiiPhysics node.
+2. Set the entry's type to **`Procedural Wind`**.
+3. Raise `Constant Force` slightly above `0`.
+4. Play the level and observe the drift.
 
-1. Add an entry to the node's `External Forces`.
-2. Set its type to `Procedural Wind`.
-3. Raise `Constant Force` a little above 0.
-4. Play the level.
+### Display Modes (Simple / Advanced) {#details-more-wind-settings}
 
-### Display Modes and Settings {#details-more-wind-settings}
+`Parameter Mode` switches between `Simple` (primary settings) and `Advanced` (all settings). Parameters hidden in `Simple` mode still participate in the calculation. To tune while watching the live waveform, open [Wind Scope](/docs/features/wind-scope).
 
-`Parameter Mode` shows the main settings in `Simple` and every setting in `Advanced`. Values hidden in Simple mode still contribute to the calculation.
+## Wind Tuning Guide {#tuning}
 
-## Wind Settings {#tuning}
-
-| Change you want | First settings to tune |
+| Change You Want | First Settings to Tune |
 |---|---|
-| Direction or steady strength | `Wind Direction`, `Constant Force` |
-| Periodically stronger and weaker wind | `Sway Force` and `Sway Period` in Advanced mode |
-| A delay from roots toward tips | `Ripple Force`, `Ripple Tip Phase Delay` |
-| Less regular variation | `Random Force`, direction noise |
+| Direction or baseline strength | `Wind Direction`, `Constant Force` |
+| Periodic strengthening and weakening | `Sway Force` and `Sway Period` (Advanced mode) |
+| Wave traveling from roots toward tips | `Ripple Force`, `Ripple Tip Phase Delay` |
+| Break up overly regular motion | `Random Force`, direction noise |
 
-### Wind Components and Composition {#details-wind-components}
+### Wind Components & Composition Formula {#details-wind-components}
 
 | Component | Purpose |
-|-----------|---------|
-| Constant | Wind with a constant strength |
-| Sway | A wave that moves all bones in the same phase |
-| Ripple | A wave that travels from root to tip |
-| Strength Cycle | Periodic multiplier applied to Constant, Sway, and Ripple |
-| Random | Smooth noise that varies wind strength |
-| Gust | A gust triggered through the API |
-
-The components are combined as follows.
+|---|---|
+| `Constant` | Baseline wind with constant strength |
+| `Sway` | Wave moving all bones in the same phase |
+| `Ripple` | Wave traveling from root to tip |
+| `Strength Cycle` | Periodic multiplier applied across Constant, Sway, and Ripple |
+| `Random` | Smooth noise that varies wind strength |
+| `Gust` | Short wind burst layered from a Notify or API |
 
 ```text
 Total = (Constant + Sway + Ripple) * StrengthCycle + Random + Gust
 ```
 
-`Ripple Tip Phase Delay` controls the phase delay at the tip. At 0 there is no wave propagation; negative values reverse propagation from tip to root. `Wind Direction Noise Angle` and `Wind Direction Noise Period` also vary the direction itself.
+<details>
+<summary>Notes on Ripple phase delay and direction noise</summary>
 
-## Procedural Wind Gust / Transient External Force {#transient-forces}
+- `Ripple Tip Phase Delay` controls the phase lag at the tip. At `0`, there is no propagation along the chain; negative values reverse propagation from tip to root.
+- `Wind Direction Noise Angle` and `Wind Direction Noise Period` add variation to the wind direction itself, not just its magnitude.
 
-When an event needs stronger wind, editing ordinary wind values also means managing when to restore them. A Gust adds a short wind with specified rise, hold, and decay. For animation timing, put its trigger on a Notify track.
+</details>
 
-1. Open the Animation Sequence.
-2. Move to the point where the gust should start.
-3. Add `KawaiiPhysics: Trigger Gust` to its Notify track.
-4. Raise `Strength` a little above 0 and set a positive total time, for example `RiseTime=0.2` s and `DecayTime=0.5` s. All three times default to 0.
-5. Play the animation.
+## Layering Short Gusts (Gust / Transient External Force) {#transient-forces}
 
-<DocFigure src="/img/generated/artist-gust-envelope-en.svg" alt="Gust rise, hold, decay, and total time" caption="Concept: a gust rises, holds, then fades." maxWidth={420} />
+Use **Gust** when you want a burst of wind timed to an animation beat or gameplay event without modifying your base wind parameters.
 
-Check for stronger wind at that point followed by a fade. The Notify's total time is `RiseTime + HoldTime + DecayTime`. For gameplay events that need early cancellation, a programmer can manage stopping with a handle-based API.
+1. Open the Animation Sequence and scrub to where the gust should begin.
+2. Add **`KawaiiPhysics: Trigger Gust`** to a Notify track.
+3. Raise `Strength` and set a positive total duration—for example, `RiseTime = 0.2` s, `HoldTime = 0.1` s, and `DecayTime = 0.5` s (all three default to `0`).
+4. Play the animation to verify the burst and fade-out.
 
-Progress depends on animation evaluation and also follows the node's [TimeScale](/docs/parameters/physics#timescale). Check conditions where LOD or URO stops evaluation. The [transient-force reference](/docs/api/transient-effects#wind-programmer-details) covers lifetimes, the 8-entry limit, and unsupported reference types.
+<DocFigure
+  src="/img/generated/artist-gust-envelope-en.svg"
+  alt="Gust rise, hold, decay, and total duration"
+  caption="Gust envelope schematic. Total duration equals RiseTime + HoldTime + DecayTime."
+  maxWidth={420}
+/>
 
-## Wind Preset Data Asset {#wind-presets}
+<DocVideo
+  src="/video/sample/procedural-wind-gust.mp4"
+  poster="/video/sample/procedural-wind-gust.jpg"
+  alt="A hanging chain is blown to the right by a gust every 3 seconds and returns to rest as it decays"
+  caption="Official sample exhibit 6.4: StartProceduralWindGustOnComponent fires a +Y gust every 3 seconds (baseline wind is 0)."
+/>
 
-Re-entering wind values for another outfit or scene takes time and makes comparison harder. Saving wind presets lets you choose previously tuned values. Keep this separate from the whole-node [UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets).
+<details>
+<summary>Blueprint / C++ gust control, evaluation rules, and limits</summary>
 
-1. Select the target Kawaii Physics node.
-2. Open `Wind Scope` in Details.
-3. Choose the target Procedural Wind under `Force`.
-4. Open `Presets`.
-5. Select `Breeze`.
+- To trigger or cancel gusts early from Blueprint or C++, use handle-returning APIs such as `StartProceduralWindGustOnComponent`.
+- Gust progression depends on animation evaluation and follows the node's [TimeScale](/docs/parameters/physics#timescale). Watch for LOD or URO conditions that pause evaluation.
+- For transient external force lifetimes, the 8-entry cap, and unsupported reference types, see the [transient-force reference](/docs/api/transient-effects#wind-programmer-details).
 
-Wind direction remains on the target. See [wind preset APIs](/docs/api/transient-effects#wind-wind-preset-and-dynamic-parameter-details) for the eleven saved fields and runtime application conditions.
+</details>
 
-To save custom wind, assign a `Wind Preset Data Asset` (`WindScopePresetDataAsset`) under `Project Settings > Plugins > Kawaii Physics > Wind Scope`, then use `Save as Preset > Add New Preset` in Wind Scope. Saving is unavailable with only built-in presets.
+## Wind Presets (Wind Preset Data Asset) {#wind-presets}
 
-Wind Scope application modifies the ABP and also sets `Enabled=true` and `TimeScale=1`, whereas runtime application preserves these two fields. See [Wind Scope](/docs/features/wind-scope#details-presets) for saving and overwriting.
+Save and reuse tuned wind setups across outfits and scenes (this is separate from whole-node [UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets)).
 
-## Local, Shared, and Auto {#details-shared-wind}
+1. Select the target Kawaii Physics node and open **`Wind Scope`** from Details.
+2. Select the target Procedural Wind under `Force`, then open the `Presets` menu.
+3. Pick a preset such as `Breeze` (the node's existing `Wind Direction` is preserved).
 
-The `Shared` and `Auto` wind sources use a **Kawaii Physics Shared Publisher** in the same Actor family.
+<details>
+<summary>Saving custom presets and editor vs. runtime application scope</summary>
+
+- **Saving custom presets**: Assign a `Wind Preset Data Asset` (internal name `WindScopePresetDataAsset`) under `Project Settings > Plugins > Kawaii Physics > Wind Scope`, then use `Save as Preset > Add New Preset` in Wind Scope (saving is unavailable when only built-in presets exist).
+- **Editor vs. runtime API difference**: Applying a preset from Wind Scope writes the 11 stored fields to the AnimBP node and also sets `Enabled = true` and `TimeScale = 1`. Runtime APIs preserve those two fields.
+- See [Wind Scope](/docs/features/wind-scope#details-presets) for saving/overwriting workflows, and [wind preset APIs](/docs/api/transient-effects#wind-wind-preset-and-dynamic-parameter-details) for the 11 stored fields and runtime rules.
+
+</details>
+
+## Sharing Wind Across Meshes (Local, Shared, Auto) {#details-shared-wind}
+
+<VersionBadge variant="experimental">Experimental (v1.22)</VersionBadge>
+
+Set `Wind Source` to `Shared` or `Auto` to receive common wind from a [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) in the same Actor family.
 
 :::warning Experimental Feature
-Shared Publisher is an experimental feature in v1.22. Its settings and behavior may change in the next version. In the editor, the display names of `Wind Source` and `Shared Wind Tag` carry "(Experimental)".
+Shared Publisher is an experimental feature in v1.22 and its settings or behavior may change in future versions. In the editor, `Wind Source` and `Shared Wind Tag` carry "(Experimental)".
 :::
 
-Set `Shared Wind Tag` to the same tag as the publisher's `Shared Group Tag`. Tags are matched exactly; a parent tag does not match. For example, if the publisher uses `KawaiiPhysics.Shared.Default`, a consumer set to `KawaiiPhysics.Shared` is not shared.
+- **`Shared Wind Tag`**: Matched **exactly** against the publisher's `Shared Group Tag` (parent tags do not match—for instance, `KawaiiPhysics.Shared` does not match `KawaiiPhysics.Shared.Default`).
+- **`Shared`**: Uses the publisher's wind parameters (while the publisher is absent, continues advancing locally).
+- **`Auto`**: Uses `Shared` while a publisher exists, otherwise falls back to `Local`.
 
-- `Shared` uses wind parameters from the publisher. While the publisher is absent, it keeps advancing locally.
-- `Auto` uses Shared while a publisher exists and Local otherwise.
-- Phase offsets, Seed, enabled state, bone filters, and space remain configured on each node during sharing.
-- While shared, the wind clock advances with the publisher's `Time Scale`. The node's own Procedural Wind `Time Scale` only applies while it runs locally.
-- While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, the shared wind is 0.
+<details>
+<summary>Shared override rules, Time Scale, and Seed behavior</summary>
 
-`Seed` is shared by Random and direction noise. Matching values can reproduce those fluctuations, but edits during PIE take effect on the next play session. It does not guarantee identical simulation results across all environments.
+- Even while shared, `Phase Offset`, `Seed`, enabled state, bone filters, and force space remain configured per node.
+- While shared, the wind phase clock advances with the publisher's `Time Scale`. The node's own Procedural Wind `Time Scale` applies only during local operation.
+- While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, shared wind output is `0`.
+- `Seed` is shared by Random strength and direction noise. Matching values reproduce those fluctuations, though edits during PIE take effect on the next play session (bit-exact determinism across all environments is not guaranteed).
+- For programmatic control, see [Shared Publisher runtime control](/docs/api/transient-effects#publisher-runtime-control).
 
-For programmatic updates to shared parameters or gusts, see [Shared Publisher runtime control](/docs/api/transient-effects#publisher-runtime-control).
+</details>
 
 ## Related UE documentation {#ue-docs}
 
-- [Animation Notifies](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) — Review Notify tracks, NotifyState intervals, and event firing conditions. (UE 5.8)
-- [Data Assets](https://dev.epicgames.com/documentation/en-us/unreal-engine/data-assets-in-unreal-engine) — Review data stored in assets and instances of existing Data Asset classes. (UE 5.8)
+- [Animation Notifies](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) — Adding to Notify tracks, NotifyState ranges, and trigger conditions (UE 5.8).
+- [Data Assets](https://dev.epicgames.com/documentation/en-us/unreal-engine/data-assets-in-unreal-engine) — How Data Assets work and creating asset instances (UE 5.8).
 
 <span id="shared-wind" hidden />
 

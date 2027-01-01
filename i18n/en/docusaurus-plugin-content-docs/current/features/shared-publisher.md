@@ -1,115 +1,137 @@
 ---
 title: "Kawaii Physics Shared Publisher"
+description: "Manage Procedural Wind and nearby Simple World Collision from a single Publisher node and distribute them to multiple KawaiiPhysics nodes."
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
-
 import SharedPublisherComparison from '@site/src/components/SharedPublisherComparison';
 
 # Kawaii Physics Shared Publisher
 
-:::tip Version Info
-Added in v1.22.0
-:::
+<FeatureLead id="when-to-use" since="v1.22+" experimental audience="For Artists, TAs & Programmers" sample="04_Forces (Exhibit 4.14)">
+Centralizes Procedural Wind and nearby Simple World Collision in a single Publisher node and distributes them to multiple meshes on the same character.
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'Hair, clothing, and capes live on separate meshes, so changing wind direction or strength means editing every node',
+      solution: 'Author shared wind once on the Publisher, while each node focuses on its own physics feel (soft hair, heavy cape)',
+    },
+    {
+      problem: 'Multiple meshes each gather nearby walls and props independently, duplicating setup and runtime work',
+      solution: 'The Publisher gathers Simple World Collision once and shares the results with every participating mesh',
+    },
+    {
+      problem: 'Concern that shared settings might accidentally bleed across different characters',
+      solution: 'Sharing is strictly scoped to nodes in the same Actor family with an exact GameplayTag match',
+    },
+  ]}
+/>
 
 :::warning Experimental Feature
-Kawaii Physics Shared Publisher ships as an experimental feature in v1.22. Its settings and behavior may change in the next version.
+Kawaii Physics Shared Publisher ships as an experimental feature in v1.22, and its settings or behavior may change in future versions. In the editor, the node title and the following consumer properties carry "(Experimental)":
 
-In the editor, the node title and the display names of the consumer properties (Simple World Collision's `Source` and `Shared Tag`, Procedural Wind's `Wind Source` and `Shared Wind Tag`, and the Trigger Gust notify's `Gust Target` and `Shared Publisher Tag`) carry "(Experimental)".
+- Simple World Collision: `Source`, `Shared Tag`
+- Procedural Wind: `Wind Source`, `Shared Wind Tag`
+- Trigger Gust Notify: `Gust Target`, `Shared Publisher Tag`
 :::
-
-## Overview {#when-to-use}
-
-When hair, clothing, and a cape use separate meshes, changing the wind on each node takes repeated work. Shared Publisher lets you set the common direction and strength once and pass them to each part.
 
 <SharedPublisherComparison locale="en" />
 
-It can also share Simple World Collision gathering settings and results for nearby walls and props.
+## Two Requirements for Sharing {#details-initial-requirements}
 
-## Sharing Scope and Publishing Conditions {#details-initial-requirements}
+- **Same Actor family**: Identified by walking attachment parents (or parent Actors when unattached) up to the root Actor. Matching tags do not share across separate Actor families.
+- **Always-updated AnimGraph branch**: Publishing happens during **Update**. Placing the Publisher on a zero-weight blend branch or inactive state stops publishing even if the pose pin is connected.
 
-- Meshes must belong to the same Actor family, identified by following attachment parents, or parent Actors when no attachment parent exists, to a root.
-- Provide an always-updated AnimGraph branch for the publisher.
+To share hand-authored body collision shapes between nodes instead, use [Shared Collision](/docs/features/shared-collision).
 
-Matching tags alone do not share across families. The [Shared Collision](/docs/features/shared-collision) available before v1.22 sends hand-authored shapes between nodes and has a different role.
+## Setup in 4 Steps {#details-initial-setup}
 
-## Setup Procedure {#details-initial-setup}
+1. Place one **Kawaii Physics Shared Publisher** node in the body mesh's Post Process AnimBP, or on an always-updated trunk right before Output Pose.
+2. Choose the publisher's `Shared Group Tag` (default: `KawaiiPhysics.Shared.Default`). Keep **only one** publisher per Actor family and tag.
+3. **Collision consumers**: Enable `Use Simple World Collision`, set `Source` to `Shared` or `Auto`, and set `Shared Tag` to the publisher's tag.
+4. **Wind consumers**: Add Procedural Wind, set `Wind Source` to `Shared` or `Auto`, and set `Shared Wind Tag` to the publisher's tag.
 
-1. Place one publisher in the body mesh's Post Process AnimBP, or on an always-updated trunk immediately before Output Pose.
-2. Set its `Shared Group Tag`. The default is `KawaiiPhysics.Shared.Default`. Use only one publisher per family and tag.
-3. On collision consumers, enable `Use Simple World Collision`, select `Shared` or `Auto` for `Source`, and set `Shared Tag` to the publisher's Shared Group Tag.
-4. Add Procedural Wind to wind consumers, select `Shared` or `Auto` for `Wind Source`, and set `Shared Wind Tag` to the publisher's Shared Group Tag.
+:::note About `Simple World Collision readers` in Preview Status
+In the publisher's Details panel (`Preview Status`), `Simple World Collision readers` counts only collision consumers—Procedural Wind consumers are not included. If you share only wind, the count can remain `0` while wind publishes normally (check that the serial number is advancing).
+:::
 
-Publishing happens during **Update**. A zero-weight branch or inactive state stops publishing even when the pose is connected. Publisher `Enabled` defaults to true. When false, it keeps its heartbeat and publishes a disabled state: no collision push-out and zero wind.
+### Tag Matching Rules {#tags}
 
-The `Simple World Collision readers` count in the publisher's `Preview Status` (Details) covers only Simple World Collision consumers. Consumers that receive wind through Procedural Wind are not included. If you share only wind, the count can stay at 0 while wind is still being published.
-
-### Tag Roles {#tags}
-
-The tag has a different name on the publisher and on each consumer.
+Consumer tags are matched **exactly** against the publisher's `Shared Group Tag` (parent tags do not match—for example, if the publisher uses `KawaiiPhysics.Shared.Default`, a consumer set to `KawaiiPhysics.Shared` will not connect).
 
 | Where | Property | Role |
 |---|---|---|
-| Publisher | `Shared Group Tag` | Decides the shared group it publishes to. This is the only tag that matters on the publisher |
-| Collision consumer (Kawaii Physics node) | Simple World Collision's `Shared Tag` | Selects the publisher to read by its Shared Group Tag |
-| Wind consumer (Procedural Wind) | `Shared Wind Tag` | Selects the publisher to read by its Shared Group Tag |
-
-A consumer's tag is matched **exactly** against the publisher's Shared Group Tag; a parent tag does not match. For example, if the publisher uses `KawaiiPhysics.Shared.Default`, a consumer set to `KawaiiPhysics.Shared` is not shared. `Shared Wind Tag` is a setting of the consumer's Procedural Wind and is not used on the publisher. Even for the wind in the publisher's `Shared Wind`, the consumer's `Shared Wind Tag` must match the publisher's `Shared Group Tag`.
+| Publisher | `Shared Group Tag` | Identifies the published group (the only tag that matters on the publisher) |
+| Collision consumer (Kawaii Physics node) | Simple World Collision's `Shared Tag` | Selects which publisher to read by its `Shared Group Tag` |
+| Wind consumer (Procedural Wind) | `Shared Wind Tag` | Selects which publisher to read by its `Shared Group Tag` (unused on the publisher) |
 
 ### Sample {#sample}
 
-Official sample exhibit 4.14 (`04_Forces`) is a Shared Publisher example. `ABP_04_14_Publisher` is the publisher, and `ABP_04_14_Consumer` is the consumer that receives the wind. Changing the publisher's wind direction also changes the consumer's wind direction. This exhibit shares only wind; the publisher's Simple World Collision gathering is disabled.
+Try official sample exhibit 4.14 (`04_Forces`). Changing the wind direction in `ABP_04_14_Publisher` immediately updates the wind received by `ABP_04_14_Consumer` (this exhibit shares wind only, with Simple World Collision gathering disabled).
 
-## Shared and Per-Node Settings {#tuning}
+## Where to Tune What {#tuning}
 
-| Change you want | Where to tune it |
+| Change You Want | Where to Tune It |
 |---|---|
-| Common wind direction and strength for hair and clothing | The publisher's `Shared Wind` |
-| Softer hair or a heavier-looking cape | Each Kawaii Physics node's physics settings |
-| A common gathering area and set of nearby collision targets | The publisher's `Simple World Collision` |
+| Common wind direction and strength across hair and clothing | Publisher's `Shared Wind` |
+| Softer hair vs. a heavier cape | Each Kawaii Physics node's physics settings |
+| Shared gather radius and target filtering for nearby props | Publisher's `Simple World Collision` |
 
 ### Sharing Nearby Collision {#details-collision-sharing}
 
-Configure the interval, Object Types, radius, convex handling, ground, and SkeletalMesh handling in the publisher's `Simple World Collision` settings. During sharing, corresponding consumer gather values are ignored. An `Auto` consumer uses its own values only when it falls back to Local.
+Gather interval, Object Types, gather radius, convex handling, ground, and SkeletalMesh settings are all configured on the publisher's `Simple World Collision`. While shared, the consumer's local gather settings are ignored and used only if `Auto` falls back to `Local`.
 
 | Publisher Setting | Default | Purpose |
 |---|---|---|
-| Enabled, inside Simple World Collision | true | Enable collision sharing independently |
-| Gather Scope | ActorFamily | Combine bounds of all meshes participating in the same entry; SkeletalMeshComponent uses the publisher mesh bounds |
-| Gather Interval | 0.2 seconds | Gather new targets; 0 gathers every frame |
-| Object Types | Empty | Empty uses WorldStatic and WorldDynamic |
-| Override Gather Radius / Gather Radius | false / 200 cm | Specify a radius instead of the automatic bounds range |
-| Override Collision Channel / Collision Channel | false / Pawn | When disabled, use the owning mesh ObjectType to test Block responses |
-| Gather Family Members | false | Gather participating meshes for mutual collision |
-| Skeletal Mesh Collision | None | None, Bounding Box, or Physics Asset |
+| `Enabled` (inside Simple World Collision) | `true` | Enables collision sharing independently |
+| `Gather Scope` | `ActorFamily` | Combines bounds of all participating meshes (`SkeletalMeshComponent` uses only the publisher mesh bounds) |
+| `Gather Interval` | `0.2` s | Interval for gathering new targets (`0` gathers every frame) |
+| `Object Types` | Empty | Object Types to gather (empty uses `WorldStatic` and `WorldDynamic`) |
+| `Override Gather Radius` / `Gather Radius` | `false` / `200 cm` | Overrides the automatic bounds-based gather radius |
+| `Override Collision Channel` / `Collision Channel` | `false` / `Pawn` | Overrides the query Collision Channel (when off, tests `Block` against the owning mesh's ObjectType) |
+| `Gather Family Members` | `false` | Gathers participating family meshes for mutual collision |
+| `Skeletal Mesh Collision` | `None` | How nearby SkeletalMeshes are represented (`None`, `Bounding Box`, or `Physics Asset`) |
 
-For mutual collision within the family, enable `Gather Family Members`, include `Pawn` in `Object Types`, and select a suitable `Skeletal Mesh Collision` mode. Each consumer excludes its own mesh shapes. Targets must also Block the query Collision Channel.
+<details>
+<summary>Requirements for mutual collision between family meshes</summary>
+
+Enable `Gather Family Members`, include `Pawn` in `Object Types`, and select a suitable `Skeletal Mesh Collision` mode. Targets must also `Block` the query Collision Channel. Each consumer automatically excludes its own mesh shapes.
+
+</details>
 
 ### Sharing Wind {#details-wind-sharing}
 
-The publisher's `Shared Wind` distributes 13 fields from wind direction through `Random Force Period`, plus phase clocks and the active gusts (up to 8). Phase Offset, Seed, Enabled, bone filters, and force space remain consumer settings. Changing only the consumer's shared parameters does not override the publisher during sharing.
+The publisher's `Shared Wind` distributes 13 parameters from wind direction through `Random Force Period`, along with the wind phase clock and active gusts (up to 8). `Phase Offset`, `Seed`, `Enabled`, bone filters, and force space remain per-consumer settings.
 
-While shared, the wind clock advances with the `Time Scale` of the publisher's `Shared Wind`. The `Time Scale` of the consumer's Procedural Wind is not used while shared; it only applies while no publisher exists and the wind runs locally. While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, the consumer's wind is 0 and the wind clock also stops.
-
-While shared, the wind phase advances with the world's game time so that it stays aligned with the publisher. Changing the consumer node's [TimeScale](/docs/parameters/physics#timescale) does not change how the phase advances. Applying the wind force to the bones advances in the node's physics time, like other external forces.
-
-With `Wind Preset Data Asset` and `Wind Preset Tag` set, initialization and reinitialization apply the selected preset to Shared Wind. Successful publisher application also sets Shared Wind's `Enabled=true` and `TimeScale=1`, alongside the eleven preset fields. This differs from the ordinary runtime wind preset API, which preserves those two values. See [wind presets](/docs/features/procedural-wind#wind-presets) for details. These are properties of the publisher's own Shared Wind; applying the preset does not rewrite the consumer's properties with the same names. While sharing, however, the published enabled state and phase clock use the publisher's values.
-
-| Consumer Source | Collision without a Publisher | Wind without a Publisher |
+| Consumer `Source` | Collision Without Publisher | Wind Without Publisher |
 |---|---|---|
-| Local | Gather locally | Compute locally |
-| Shared | No push-out | Continue with local time accumulation |
-| Auto | Fall back to Local | Fall back to Local |
+| `Local` | Gathers locally | Computes locally |
+| `Shared` | No push-out | Continues with local time accumulation |
+| `Auto` | Falls back to `Local` | Falls back to `Local` |
 
-A present publisher with `Enabled=false` differs from an absent publisher. Its disabled state is shared; `Auto` does not reactivate the feature by switching to Local merely because the publisher is disabled.
+:::note Publisher `Enabled = false` Is Not "Absent"
+When a publisher is present with `Enabled = false`, it continues sending its heartbeat and shares a disabled state (no collision push-out and zero wind). An `Auto` consumer will not switch to `Local` and re-enable itself just because the publisher is disabled.
+:::
 
-## Setup and Runtime Control {#runtime-control}
+<details>
+<summary>Wind phase clock, TimeScale, and preset application details</summary>
 
-The [Kawaii Physics Shared Publisher Reference](/docs/features/shared-publisher#details-initial-requirements) covers placement, sharing tags, and Source behavior when a publisher is absent. Use [UKawaiiPhysicsLibrary](/docs/api/transient-effects#publisher-runtime-control) for gameplay-triggered changes and [GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics) for reading shared state.
+- **Phase clock & `Time Scale`**: While shared, the wind phase advances using world game time and the publisher `Shared Wind`'s `Time Scale` so all consumers stay in sync. Changing the consumer Procedural Wind's `Time Scale` or the node's [TimeScale](/docs/parameters/physics#timescale) does not alter phase progression (applying the force to bones still integrates in the node's physics time).
+- **Disabled behavior**: While the publisher's `Enabled` or its `Shared Wind` `Enabled` is off, consumer wind is `0` and the phase clock stops.
+- **Initialization wind preset**: When `Wind Preset Data Asset` and `Wind Preset Tag` are set, initialization and reinitialization apply the eleven preset fields to `Shared Wind` and also set `Enabled = true` and `TimeScale = 1` (unlike the standard runtime wind preset API, which preserves those two fields). See [Wind Presets](/docs/features/procedural-wind#wind-presets) for details.
+
+</details>
+
+## Runtime Control & Diagnostics {#runtime-control}
+
+- Gameplay-triggered updates to shared parameters or gusts: [UKawaiiPhysicsLibrary (Shared Publisher runtime control)](/docs/api/transient-effects#publisher-runtime-control)
+- Inspecting active sharing state at runtime: [GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics)
 
 ## Related UE documentation {#ue-docs}
 
-- [Gameplay Tags](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-gameplay-tags-in-unreal-engine) — Review the tag dictionary and hierarchy; consult each reference for KawaiiPhysics matching rules. (UE 5.8)
+- [Gameplay Tags](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-gameplay-tags-in-unreal-engine) — Tag dictionary and hierarchy reference; consult each KawaiiPhysics section for exact matching rules (UE 5.8).
 
 <span id="prerequisites" hidden />
 <span id="setup" hidden />

@@ -3,151 +3,142 @@ sidebar_position: 6
 title: "Sync Bone"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Sync Bone
 
-:::tip Version Info
-Added in v1.20.0. Significantly enhanced in v1.21.0 with apply direction, distance attenuation, scale curves, and more.
-:::
+<FeatureLead since="v1.20+ (enhanced in v1.21)" audience="Artists & Technical Artists" sample="05_Advanced (Exhibit 5.4)">
+Transfers position movement from a source bone (such as a leg) directly onto simulated bones (such as a skirt), providing a lightweight way to prevent clipping that collisions alone struggle to stop.
+</FeatureLead>
 
-The Sync Bone feature applies the movement of a specified bone (the sync source) to physics-controlled bones. It is effective for preventing skirts from penetrating through legs.
+<ProblemSolution
+  items={[
+    {
+      problem: 'When a character lifts a leg high, colliders alone cannot push the skirt out fast enough and the leg sinks through',
+      solution: 'Adding leg-bone displacement directly to skirt bones lifts the skirt proactively alongside the leg',
+    },
+    {
+      problem: 'Trying to handle extreme poses with colliders alone becomes tedious to tune and expensive to compute',
+      solution: 'A lightweight offset from the reference pose pairs cleanly with colliders and Bone Constraints for reliable stability',
+    },
+    {
+      problem: 'Distant skirt bones move too much, or unwanted directions of leg motion distort the skirt',
+      solution: 'Pinpoint the exact influence area with Distance Attenuation, per-axis ApplyDirection, and bone-length scale curves',
+    },
+  ]}
+/>
 
-## Overview
-
-Previously, collisions were used to prevent penetration of skirts and similar meshes, but it could be difficult to handle complex shapes and movements. With the Sync Bone feature, you can reflect the movement of bones such as legs onto physics bones without using collisions.
+<DocVideo
+  src="/video/sample/sync-bone.mp4"
+  poster="/video/sample/sync-bone.jpg"
+  alt="Without SyncBones the leg pushes into the skirt; with SyncBones the skirt lifts together with the leg"
+  caption="Official sample exhibit 5.4: Right transfers calf_l / calf_r motion to the skirt so it rises together with the leg and resists clipping."
+/>
 
 ## How It Works
 
-```
+Sync Bone calculates the source bone's **position delta from its reference pose** and adds that offset to the target physics bones after applying direction filters, scale, and distance attenuation (source rotation is not transferred).
+
+```text
 Leg Bone (Sync Source = Bone)
-    ↓ Get the position offset from the reference pose
-[Sync Bone Processing]
-    ↓ Apply to physics bones (considering apply direction, scale, and distance attenuation)
-Skirt Bone (Sync Target = TargetRoots)
+    ↓ Compute position delta from reference pose
+[Sync Bone Evaluation]
+    ↓ Apply direction filter, scale, and distance attenuation
+Skirt Bones (Sync Targets = TargetRoots)
 ```
 
-When the source bone moves away from its reference-pose position, that offset is reflected onto the physics bones, preventing penetration. Only the position offset is used; the source bone's rotation is not applied.
+## 3-Step Setup (Preventing Skirt–Leg Clipping)
 
-<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="Without SyncBones the leg pushes into the skirt; with SyncBones the skirt lifts together with the leg" caption="Close-up recorded from official sample exhibit 5.4. The right side adds calf_l/calf_r motion to the skirt, so it lifts with the leg and is less likely to sink into it." />
+1. Select the KawaiiPhysics node and add an entry to **Sync Bones** under the `Force` category.
+2. Set the source `Bone` to a leg bone (e.g., `thigh_l` / `thigh_r`) and add nearby skirt bones (e.g., `skirt_front_l_01`, `skirt_side_l_01`) to `TargetRoots`.
+3. Start with a **low `GlobalScale` (`0.3–0.5`)** and gradually dial it up while testing animations.
 
-## Setup
+**Tuning Tips**
 
-1. Select the KawaiiPhysics node
-2. Add elements to the **Sync Bones** array (`Force` category)
-3. Set the sync source bone (`Bone`) and the sync targets (`TargetRoots`)
+- **`bIncludeChildBones` (default `true`)**: Keep enabled to propagate the sync automatically down each `TargetRoots` chain.
+- **`ApplyDirectionX / Y / Z`**: Restrict each axis to `Positive`, `Negative`, or `None`—for example, pushing the skirt only when the leg swings outward.
+- **Distance Attenuation (`bEnableDistanceAttenuation`)**: Enable to reduce excessive pull on skirt bones far away from the source leg.
 
-### FKawaiiPhysicsSyncBone
+:::warning
+Setting `GlobalScale` too high overrides natural physics sway and can look stiff or unnatural. Start around `0.3–0.5` and combine with distance attenuation as needed.
+:::
 
-| Property | Type | Description |
-|----------|------|-------------|
-| Bone | FBoneReference | Sync source bone (e.g., a leg bone) |
-| TargetRoots | TArray\<FKawaiiPhysicsSyncTargetRoot\> | Sync target bones/chains (see below) |
-| GlobalScale | FVector | Overall amount of movement applied (0.0-1.0, default (1,1,1)) |
-| ScaleCurveByDeltaDistance | FRuntimeFloatCurve | Curve that scales the correction amount based on the source's movement distance (X: movement distance, Y: scale) |
-| ApplyDirectionX / Y / Z | ESyncBoneDirection | Direction in which movement is applied for each axis (default Both) |
+## Combining with Collisions & Bone Constraint
 
-### FKawaiiPhysicsSyncTargetRoot (Specifying Sync Targets)
+Sync Bone is fast and easy to set up, but it does not perform geometric contact checks. **Combining Sync Bone with Collisions and Bone Constraint** gives the most natural, penetration-free skirt results.
 
-Each element of `TargetRoots` configures the sync target bone and how the influence is applied to the chain below it.
-
-| Property | Type | Description |
-|----------|------|-------------|
-| Bone | FBoneReference | Bone to apply the sync to |
-| bIncludeChildBones | bool | Whether to also target all child bones of this bone (default true) |
-| ScaleCurveByBoneLengthRate | FRuntimeFloatCurve | Applies a scale to the influence based on the length ratio from the TargetRoot (X: LengthRate, Y: Scale) |
-
-When `bIncludeChildBones` is enabled, the child bones of the specified bone are automatically expanded as sync targets (`ChildTargets`). Using `ScaleCurveByBoneLengthRate`, you can apply the influence gradually, for example stronger on bones closer to the TargetRoot and weaker toward the tip.
-
-### ESyncBoneDirection (Apply Direction)
-
-For each axis, you can specify which direction of movement is applied.
-
-| Value | Description |
-|-------|-------------|
-| Both | Apply movement in both directions (default) |
-| Positive | Apply only positive-direction movement |
-| Negative | Apply only negative-direction movement |
-| None | Do not apply movement |
-
-For example, when you only want to push out the skirt when the leg moves outward, you can limit the axis and direction.
-
-## Distance Attenuation
-
-This setting attenuates the apply amount (Alpha) based on the distance between the sync source bone and the sync target. It helps suppress excessive influence on distant bones.
-
-| Property | Type | Description |
-|----------|------|-------------|
-| bEnableDistanceAttenuation | bool | Enable distance attenuation (default false) |
-| AttenuationInnerRadius | float (cm) | No attenuation within this distance |
-| AttenuationOuterRadius | float (cm) | Maximum attenuation is applied beyond this distance |
-| MaxAttenuationRate | float | Maximum attenuation amount (0 = no attenuation, 1 = apply amount becomes 0) |
-
-```
-Distance ≤ Inner          : No attenuation (full apply)
-Inner < Distance < Outer  : Interpolated based on distance
-Distance ≥ Outer          : Maximum attenuation (MaxAttenuationRate)
-```
-
-## Usage Example: Preventing Skirt Leg Penetration
-
-Set the leg bones as the sync source (`Bone`) and nearby skirt bones as the sync targets (`TargetRoots`).
-
-```
-Sync Source: thigh_l / thigh_r (leg bones)
-Sync Target: skirt_front_l_01, skirt_side_l_01 ... (skirt bones)
-```
-
-- First set `GlobalScale` to a low value (0.3-0.5), then gradually increase it to fine-tune.
-- Enabling `bIncludeChildBones` lets you apply the sync to the entire skirt chain at once.
-- If you only want to reflect the movement when the leg moves toward the body, limit the `ApplyDirection`.
-
-## Combining with Collision
-
-By combining the Sync Bone feature with Collision, more reliable penetration prevention is possible.
+| Method | Strengths | Trade-offs |
+|---|---|---|
+| **Collision** | Physically accurate pushback | More setup effort, higher CPU cost |
+| **Sync Bone** | Lightweight, easy to configure, proactively lifts ahead of large motion | Not geometrically exact |
 
 ![SyncBone + Collision Comparison](/img/features/syncbone-collision-compare.webp)
 
-*Penetration prevention effect of combining SyncBone and Collision*
-
-## Combining with BoneConstraint
-
-By combining the Sync Bone feature with the BoneConstraint feature, more natural skirt expression is possible.
+*Comparison showing improved penetration resistance when combining Sync Bone with collisions.*
 
 ![SyncBone + BoneConstraint + Collision](/img/features/syncbone-full-demo.webp)
 
-*A complete demo combining SyncBone, BoneConstraint, and Collision*
+*Full setup combining Sync Bone, Bone Constraint, and collisions.*
 
-- **Sync Bone**: Prevents penetration with the legs
-- **BoneConstraint**: Maintains the distance between skirt bones
-
-```
-[BoneConstraint] ← Maintains distance between bones
+```text
+[BoneConstraint] ← Keeps horizontal spacing between skirt chains
        ↓
-Skirt Bones
+  Skirt Bones
        ↑
-   [Sync Bone] ← Reflects leg movement
+   [Sync Bone] ← Pre-lifts with leg motion (+ Collisions for exact final pushback)
 ```
 
-## Notes
+For even finer surface coverage, you can also layer in [Bone Subdivision](/docs/features/bone-subdivision).
 
-:::warning
-- If `GlobalScale` is too high, physics movement may become unnatural. Start with low values (0.3-0.5) and adjust from there.
-- Using distance attenuation together helps suppress excessive influence on distant bones.
-:::
+<details>
+<summary>Full Property Reference (FKawaiiPhysicsSyncBone / SyncTargetRoot / ApplyDirection / Distance Attenuation)</summary>
 
-## Comparison with Collisions
+### `FKawaiiPhysicsSyncBone`
 
-| Method | Benefits | Drawbacks |
-|--------|----------|-----------|
-| Collision | Physically accurate | Complex setup, high computational cost |
-| Sync Bone | Lightweight, easy setup | Less physically accurate |
+| Property | Type | Description |
+|---|---|---|
+| `Bone` | `FBoneReference` | Sync source bone (e.g., a leg bone) |
+| `TargetRoots` | `TArray<FKawaiiPhysicsSyncTargetRoot>` | Array of target bones/chains |
+| `GlobalScale` | `FVector` | Global movement multiplier (`0.0–1.0`, default `(1, 1, 1)`) |
+| `ScaleCurveByDeltaDistance` | `FRuntimeFloatCurve` | Scales influence by source displacement distance (X: distance, Y: scale) |
+| `ApplyDirectionX / Y / Z` | `ESyncBoneDirection` | Allowed movement direction per axis (default `Both`) |
 
-In many cases, combining Sync Bone and collisions achieves the best results. Combining it with Bone Subdivision enables even finer penetration prevention.
+### `FKawaiiPhysicsSyncTargetRoot`
+
+| Property | Type | Description |
+|---|---|---|
+| `Bone` | `FBoneReference` | Target root bone |
+| `bIncludeChildBones` | `bool` | Automatically expands all descendants as `ChildTargets` (default `true`) |
+| `ScaleCurveByBoneLengthRate` | `FRuntimeFloatCurve` | Scales influence along the chain from TargetRoot (X: LengthRate, Y: Scale) |
+
+### `ESyncBoneDirection`
+
+| Value | Description |
+|---|---|
+| `Both` | Apply movement in both directions (default) |
+| `Positive` | Apply positive-direction movement only |
+| `Negative` | Apply negative-direction movement only |
+| `None` | Do not apply movement on this axis |
+
+### Distance Attenuation
+
+| Property | Type | Description |
+|---|---|---|
+| `bEnableDistanceAttenuation` | `bool` | Enables distance-based attenuation (default `false`) |
+| `AttenuationInnerRadius` | `float` (cm) | Inner radius with zero attenuation (full strength within this distance) |
+| `AttenuationOuterRadius` | `float` (cm) | Outer radius where maximum attenuation is reached |
+| `MaxAttenuationRate` | `float` | Maximum attenuation amount (`0` = no attenuation, `1` = zero influence) |
+
+```text
+Distance <= Inner          : No attenuation (full apply)
+Inner < Distance < Outer   : Interpolated by distance
+Distance >= Outer          : Maximum attenuation (MaxAttenuationRate)
+```
+
+</details>
 
 ## Related Pages
 
 - [Collision Setup](/docs/features/collision-setup)
+- [Bone Constraint](/docs/features/bone-constraint)
 - [Bone Subdivision](/docs/features/bone-subdivision)
-- [Limits Parameters](/docs/parameters/limits)
+- [Limit Parameters](/docs/parameters/limits)
 - [Data Assets](/docs/features/data-assets)

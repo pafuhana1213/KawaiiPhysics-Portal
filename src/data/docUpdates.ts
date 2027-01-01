@@ -43,6 +43,20 @@ export const UPDATED_BADGE_DAYS = 14;
 
 export const docUpdates: DocUpdateEntry[] = [
   {
+    id: 'docs-redesign-2027',
+    date: '2027-01-02',
+    title: 'ドキュメントの構成・デザイン・レイアウトを刷新',
+    summary:
+      '上部ナビバーを「ガイド / リファレンス / 内部設計」の3つの独立サイドバーへ再編し、ライト/ダークモード切替と日本語向けタイポグラフィを導入しました。日英全ページについて、課題とメリットの対比カード・実機動画先行・早見表・詳細の折りたたみによる2層構造へ整理しています。',
+    items: [
+      {doc: 'intro', kind: 'updated', note: '目的別カードと悩み別逆引きのドキュメントハブへ刷新', badge: false},
+      {doc: 'features/physics-setup', kind: 'updated', note: 'ガイド全ページを「課題→メリット」対比・動画先行・2層構造へ統一', badge: false},
+      {doc: 'parameters/physics', kind: 'updated', note: 'パラメータリファレンス全ページに1行早見表とコンパクトな仕様帯を導入', badge: false},
+      {doc: 'api/kawaiiphysics-library', kind: 'updated', note: 'APIリファレンスを用途別早見表・Blueprint/C++タブ・折りたたみ宣言へ整理', badge: false},
+      {doc: 'faq', kind: 'updated', note: '悩み別逆引きカードを追加し回答を簡潔に整理', badge: false},
+    ],
+  },
+  {
     id: 'v1222-release',
     date: '2026-12-24',
     title: 'v1.22.2 のリリースに対応',

@@ -1,27 +1,45 @@
 ---
 sidebar_position: 5
 title: "外力パラメータ"
+description: "KawaiiPhysicsノードの重力・風（WindDirectionalSource）・単純外力・外力プリセット・フィルタリング用タグのリファレンス。"
 ---
 
 # 外力パラメータ
 
 <!-- AUTO-GENERATED: このページはソースコードから自動生成されます -->
 
-外部から適用される力（外力）に関するパラメータです。
+<FeatureLead audience="リファレンス">
+KawaiiPhysics ノードへ外部から力を加えるパラメータ仕様一覧です。基本的な使い方は <Link to="/docs/features/wind-and-forces">風と外力ガイド</Link>、プリセットごとの設定は <Link to="/docs/features/external-force-presets">外力プリセット</Link> をご覧ください。
+</FeatureLead>
 
-[ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
+[ソースコードを見る（AnimNode_KawaiiPhysics.h）](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
 
-## Gravity
+## パラメータ早見表
+
+| パラメータ | カテゴリ | 型 | デフォルト | 役割 |
+|---|---|---|---|---|
+| [`Gravity`](#gravity) | Force | `FVector` | `(0, 0, 0)` | ボーンに適用する重力ベクトル |
+| [`bUseLegacyGravity`](#buselegacygravity) | Force (Advanced) | `bool` | `false` | v1.19 以前の重力挙動との互換設定 |
+| [`bUseDefaultGravityZProjectSetting`](#busedefaultgravityzprojectsetting) | Force | `bool` | `false` | `Gravity` にプロジェクト設定の `DefaultGravityZ` 絶対値を乗算 |
+| [`bUseWorldSpaceGravity`](#buseworldspacegravity) | Force | `bool` | `true` | 重力をワールド座標系で適用 |
+| [`bEnableWind`](#benablewind) | Force | `bool` | `false` | `WindDirectionalSource` の影響を有効化 |
+| [`WindScale`](#windscale) | Force | `float` | `1.0` | `WindDirectionalSource` の影響倍率 |
+| [`WindDirectionNoiseAngle`](#winddirectionnoiseangle) | Force | `float` | `0.0` | 風向に与えるランダムなノイズ角度（度） |
+| [`SimpleExternalForce`](#simpleexternalforce) | External Force | `FVector` | `(0, 0, 0)` | 毎ステップ一定方向へ押し続ける単純外力 |
+| [`bUseWorldSpaceSimpleExternalForce`](#buseworldspacesimpleexternalforce) | External Force | `bool` | `true` | 単純外力をワールド座標系で適用 |
+| [`ExternalForces`](#externalforces) <VersionBadge>v1.16+</VersionBadge> | External Force | `TArray<FInstancedStruct>` | — | Instanced Struct による外力プリセット配列 |
+| [`CustomExternalForces`](#customexternalforces実験的機能) <VersionBadge variant="experimental">実験的機能</VersionBadge> | External Force | `TArray<TObjectPtr<UKawaiiPhysics_CustomExternalForce>>` | — | Blueprint / C++ 拡張用のカスタム外力配列 |
+| [`KawaiiPhysicsTag`](#kawaiiphysicstag) | Tag | `FGameplayTag` | — | 外力適用・ランタイム制御時のフィルタリング用タグ |
+
+---
+
+## Gravity（重力）
 
 ### Gravity
 
-**重力** - ボーンに適用される重力ベクトルです。
+<ParamMeta type="FVector" defaultValue="(0, 0, 0)" displayName="重力" category="Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | FVector |
-| デフォルト | (0, 0, 0) |
-| カテゴリ | Force |
+ボーンに適用される重力ベクトルです。録画は [風と外力（重力）](/docs/features/wind-and-forces#重力) を参照してください。
 
 ```cpp
 // 下向きの重力を適用（cm/s^2）
@@ -32,116 +50,103 @@ Gravity = FVector(0, 0, -980.0f);
 Gravity = FVector(0, 0, -1.0f);
 ```
 
-録画は [風と外力](/docs/features/wind-and-forces#重力) を参照してください。
-
 ### bUseLegacyGravity
 
-**旧版の重力との互換設定** - 旧版（v1.19以前）の重力の挙動に合わせるための互換設定です。新規のセットアップでは `false` のまま使います。
+<ParamMeta type="bool" defaultValue="false" displayName="旧版の重力との互換設定" category="Force（AdvancedDisplay）" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | false |
-| カテゴリ | Force（AdvancedDisplay） |
+旧版（v1.19 以前）の重力挙動に合わせる互換設定です。新規セットアップでは `false` のままにします（v1.22 で AdvancedDisplay に移動。詳細は [風と外力（Legacy Gravity）](/docs/features/wind-and-forces#legacy-gravity)）。
 
-| 値 | 説明 |
-|-----|------|
-| true | 従来互換（位置に 0.5 * Gravity * dt^2 を加算） |
-| false | AnimDynamics互換（速度に Gravity * dt を加算してから位置更新） |
-
-v1.22でDetailsの詳細項目（AdvancedDisplay）に移りました（公式サンプルプロジェクトにはこの設定の専用展示はありません）。詳しくは [風と外力](/docs/features/wind-and-forces#legacy-gravity) を参照してください。
+| 値 | 計算方式 |
+|---|---|
+| `false` | AnimDynamics 互換（速度に `Gravity * dt` を加算してから位置更新） |
+| `true` | 従来互換（位置に `0.5 * Gravity * dt^2` を加算） |
 
 ### bUseDefaultGravityZProjectSetting
 
-**プロジェクト設定の重力使用** - `Gravity` ベクトルにプロジェクト設定の `DefaultGravityZ`（絶対値）を乗算するフラグです。
+<ParamMeta type="bool" defaultValue="false" displayName="プロジェクト設定の重力使用" category="Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | false |
-| カテゴリ | Force |
+`Gravity` ベクトルにプロジェクト設定の `DefaultGravityZ`（絶対値）を乗算します。
 
 ### bUseWorldSpaceGravity
 
-**ワールド空間重力** - 重力をワールド座標系で扱うかどうかのフラグです。
+<ParamMeta type="bool" defaultValue="true" displayName="ワールド空間重力" category="Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | true |
-| カテゴリ | Force |
+重力をワールド座標系で扱います（`false` でコンポーネント空間）。
 
-## Wind
+---
+
+## Wind（WindDirectionalSource 連携）
 
 ### bEnableWind
 
-**風の有効化** - 外力として WindDirectionalSource の影響を受けるかどうかのフラグです。
+<ParamMeta type="bool" defaultValue="false" displayName="風の有効化" category="Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | false |
-| カテゴリ | Force |
+レベル上の `WindDirectionalSource` の影響を受けるかどうかのフラグです。
 
 ### WindScale
 
-**風のスケール** - WindDirectionalSource による風の影響度です。同じレベルの Cloth や SpeedTree と風の強さのバランスを合わせたい場合などに調整します。
+<ParamMeta type="float" defaultValue="1.0" displayName="風のスケール" category="Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | float |
-| デフォルト | 1.0 |
-| 編集条件 | `bEnableWind == true` |
-| カテゴリ | Force |
+`bEnableWind == true` で有効。`WindDirectionalSource` による風の影響度です。同じレベルの Cloth や SpeedTree と強さを合わせる際に調整します。
+
+### WindDirectionNoiseAngle
+
+<ParamMeta type="float" defaultValue="0.0" range="0.0 以上（度）" displayName="風方向ノイズ" category="Force" />
+
+`bEnableWind == true` で有効。風向きに与えるランダムなゆらぎ角度（度）で、機械的な揺れを和らげます。
 
 ![Wind External Force](/img/features/wind-externalforce.png)
 
 *Wind Directional Source との連携イメージです。*
 
-:::note
-`WindScale` は `bEnableWind` が `true` の場合のみ有効です。
-:::
+---
 
-### WindDirectionNoiseAngle
-
-**風方向ノイズ** - WindDirectionalSource による風方向に与えるノイズ（角度）です。風向きにランダムなゆらぎを与え、機械的な揺れを和らげます。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | float |
-| デフォルト | 0.0 |
-| 単位 | 度 |
-| 範囲 | 0 以上 |
-| 編集条件 | `bEnableWind == true` |
-| カテゴリ | Force |
-
-## Simple External Force
+## Simple External Force（単純外力）
 
 ### SimpleExternalForce
 
-**単純な外力ベクトル** - 任意の方向へボーンを押します。毎ステップ、位置に `SimpleExternalForce * DeltaTime` を加えます。Verlet積分のため、加えた変位は次のステップの速度にも残り、一定の向きに押し続ける力として働きます（[画像](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ)）。
+<ParamMeta type="FVector" defaultValue="(0, 0, 0)" displayName="単純な外力ベクトル" category="Force|External Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | FVector |
-| デフォルト | (0, 0, 0) |
-| カテゴリ | Force&#124;External Force |
+任意の方向へボーンを押すベクトルです。毎ステップ、位置に `SimpleExternalForce * DeltaTime` を加算します。Verlet 積分のため加えた変位が次ステップの速度にも残り、一定の向きに押し続ける力として働きます（[画像](/docs/features/wind-and-forces#simpleexternalforce直接プロパティ)）。
 
 ### bUseWorldSpaceSimpleExternalForce
 
-**ワールド空間外力** - 単純な外力をワールド座標系で扱うかどうかのフラグです。
+<ParamMeta type="bool" defaultValue="true" displayName="ワールド空間外力" category="Force|External Force" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | true |
-| カテゴリ | Force&#124;External Force |
+`SimpleExternalForce` をワールド座標系で扱います。
+
+---
 
 ## External Force プリセット
 
-:::tip バージョン情報
-v1.16.0で追加
+### ExternalForces
+
+<ParamMeta type="TArray<FInstancedStruct>" displayName="外力プリセット（Instanced Struct）" category="Force|External Force" since="v1.16.0+" />
+
+外力プリセット（Basic / Curve / Gravity / Procedural Wind 等）の配列です。C++ で独自プリセットを追加できます。
+
+### CustomExternalForces（実験的機能）
+
+<ParamMeta type="TArray<TObjectPtr<UKawaiiPhysics_CustomExternalForce>>" displayName="CustomExternalForces(EXPERIMENTAL)" category="Force|External Force" />
+
+<VersionBadge variant="experimental">実験的機能</VersionBadge> Blueprint・C++ で独自プリセットを追加できるオブジェクト型の配列です。
+
+:::warning
+実験段階のため、動作が不安定な場合があります。AnimNode をクリックするか、Animation Blueprint をコンパイルしないと正常に動作しないことがあります。
 :::
+
+<details>
+<summary>C++ 宣言・プリセット設定画面とデモを見る</summary>
+
+```cpp
+UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Force|External Force",
+    meta = (BaseStruct = "/Script/KawaiiPhysics.KawaiiPhysics_ExternalForce", ExcludeBaseStruct))
+TArray<FInstancedStruct> ExternalForces;
+
+UPROPERTY(EditAnywhere, BlueprintReadWrite, Instanced, Category = "Force|External Force",
+    meta=(DisplayName="CustomExternalForces(EXPERIMENTAL)"))
+TArray<TObjectPtr<UKawaiiPhysics_CustomExternalForce>> CustomExternalForces;
+```
 
 ![External Forceプリセットシステム](/img/generated/external-force-presets.svg)
 
@@ -155,44 +160,19 @@ v1.16.0で追加
 
 *External Force プリセットによる揺れの制御例です。*
 
-### ExternalForces
+</details>
 
-**外力プリセット（Instanced Struct）** - 外力のプリセット配列です。C++で独自のプリセットを追加できます。
+---
 
-```cpp
-UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Force|External Force",
-    meta = (BaseStruct = "/Script/KawaiiPhysics.KawaiiPhysics_ExternalForce", ExcludeBaseStruct))
-TArray<FInstancedStruct> ExternalForces;
-```
-
-### CustomExternalForces（実験的機能）
-
-**カスタム外力（Instanced Property）** - Blueprint・C++で独自のプリセットを追加できます。
-
-```cpp
-UPROPERTY(EditAnywhere, BlueprintReadWrite, Instanced, Category = "Force|External Force",
-    meta=(DisplayName="CustomExternalForces(EXPERIMENTAL)"))
-TArray<TObjectPtr<UKawaiiPhysics_CustomExternalForce>> CustomExternalForces;
-```
-
-:::warning
-この機能は実験段階のため、動作が不安定な場合があります。AnimNode をクリックするか、Animation Blueprint をコンパイルしないと正常に動作しないことがあります。
-:::
-
-## タグ
+## タグ・AnimNotify・ランタイム API
 
 ### KawaiiPhysicsTag
 
-**フィルタリング用タグ** - External Force などで使用するフィルタリング用の GameplayTag です。
+<ParamMeta type="FGameplayTag" displayName="フィルタリング用タグ" category="Tag" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | FGameplayTag |
-| カテゴリ | Tag |
+External Force の適用やランタイム API で対象ノードを絞り込むための GameplayTag です。
 
 ![Filter Tag](/img/features/filter-tag.png)
-
-*GameplayTag によるフィルタリング設定です。*
 
 ```cpp
 // タグを使用した外力の適用
@@ -201,34 +181,25 @@ FilterTags.AddTag(FGameplayTag::RequestGameplayTag("KawaiiPhysics.Hair"));
 UKawaiiPhysicsLibrary::AddExternalForcesOnComponent(MeshComp, ExternalForces, Owner, FilterTags);
 ```
 
-## AnimNotifyによる外力制御
+### AnimNotify / ランタイム制御との連携
 
-:::tip バージョン情報
-v1.17.0で追加
-:::
+- **AnimNotify** <VersionBadge>v1.17.0+</VersionBadge>：アニメーション中の任意タイミングで外力を適用できます（[AnimNotify ガイド](/docs/features/animnotify)）。
+- **Blueprint / C++ API**：`AddExternalForceWithExecResult` / `AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent` で動的に外力を追加・削除できます（[ランタイム制御](/docs/advanced/runtime-control) / [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library#external-force-api)）。
 
-AnimNotifyを使用してアニメーション中に外力を制御できます。
+<details>
+<summary>AnimNotify / Blueprint ノードの画面例を見る</summary>
 
 ![AnimNotifyState External Force](/img/features/animnotify-externalforce.webp)
 
 *AnimNotifyState による外力の適用例です。*
 
-## ランタイム制御・Blueprint API
-
-外力はBlueprintから動的に追加・除去できます（`AddExternalForce` / `AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent`）。
-
 ![Blueprint Nodes](/img/features/bp-externalforce-nodes.png)
 
 *Blueprint 用の外力制御ノードです。*
 
-手順とシグネチャは以下を参照してください。
-
-- 使い方の流れ: [ランタイム制御](/docs/advanced/runtime-control)
-- 全関数の一覧: [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library#external-force-api)
+</details>
 
 ## 関連ページ
-
-このページは外力パラメータの**リファレンス**です。実際の使い方は以下のガイドを参照してください。
 
 - [風と外力](/docs/features/wind-and-forces) — 風・重力・外力の基本的な使い方（入門）
 - [外力プリセット](/docs/features/external-force-presets) — Basic / Curve / Gravity / Wind プリセットの詳細

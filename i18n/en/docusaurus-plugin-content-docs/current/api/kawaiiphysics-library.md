@@ -1,34 +1,57 @@
 ---
 sidebar_position: 2
 title: "UKawaiiPhysicsLibrary"
+description: "Complete Blueprint Function Library (UKawaiiPhysicsLibrary) quick reference, thread safety notes, C++ signatures, and usage examples."
 ---
 
 # UKawaiiPhysicsLibrary
 
 <!-- AUTO-GENERATED: This page is auto-generated from source code -->
 
-API reference for the Blueprint Function Library.
+<FeatureLead audience="Blueprint / C++ Reference">
+Complete function reference for the <code>UBlueprintFunctionLibrary</code> that controls running KawaiiPhysics nodes from Blueprint and C++. For task-oriented workflows, see the <Link to="/docs/advanced/runtime-control">Runtime Control guide</Link>.
+</FeatureLead>
 
-[View Source](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsLibrary.h)
+[View Source (KawaiiPhysicsLibrary.h)](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsLibrary.h)
 
 ## APIs by Task {#api-by-task}
 
-- [Node Properties and Presets](/docs/api/runtime-properties)
-- [Transient Effects and Wind](/docs/api/transient-effects)
-- [Runtime Diagnostic Data](/docs/api/runtime-diagnostics)
+| Goal | Key APIs | Section / Page |
+|---|---|---|
+| Obtain or collect node references | `ConvertToKawaiiPhysics` / `CollectKawaiiPhysicsNodes*` | [Getting Node References](#getting-node-references) |
+| Reset physics after teleports or transitions | `ResetDynamics` | [Physics Reset and Warm-up](#physics-reset-and-warm-up) |
+| Modify physics settings, bones, subdivision, or collisions | `SetPhysicsSettings` / `SetRootBoneName` / `SetBoneSubdivision*` | [Bone and Subdivision Settings](#bone-and-subdivision-settings) / [Physics Settings and Teleport Thresholds](#physics-settings-and-teleport-thresholds) |
+| Control external forces, gravity, wind, or Shared Collision | `AddExternalForceWithExecResult` / `SetGravity` / `SetSharedCollision*` | [External Forces, Collision, and Shared Collision](#external-forces-collision-and-shared-collision) / [External Force API](#external-force-api) |
+| Read/write arbitrary node properties or apply presets <VersionBadge>v1.22+</VersionBadge> | `SetNode*Property` / `ApplyPresetDataAsset` / `*OnComponent` | [Node Properties and Presets](/docs/api/runtime-properties) |
+| Control temporary multipliers, gusts, wind presets, or Shared Publisher <VersionBadge>v1.22+</VersionBadge> | `StartPhysicsSettingsMultiplier*` / `StartProceduralWindGust*` | [Transient Effects and Wind](/docs/api/transient-effects) |
+| Query evaluated bone positions and collision diagnostics <VersionBadge>v1.22+</VersionBadge> | `GetRuntimeNodeInfosOnComponent` / `Get*DebugInfo` | [Runtime Diagnostic Data](/docs/api/runtime-diagnostics) |
 
-## Class Definition
+<details>
+<summary>View class definition</summary>
 
 ```cpp
 UCLASS()
 class KAWAIIPHYSICS_API UKawaiiPhysicsLibrary : public UBlueprintFunctionLibrary
 ```
 
-## Getting Node Reference
+</details>
 
-### ConvertToKawaiiPhysics
+---
 
-Gets KawaiiPhysics reference from AnimNode.
+## Getting Node References
+
+| Function | Type / Threading | Description |
+|---|---|---|
+| `ConvertToKawaiiPhysics` | `BlueprintCallable` / `BlueprintThreadSafe` | Converts `FAnimNodeReference` to `FKawaiiPhysicsReference` with `Result` exec branch |
+| `ConvertToKawaiiPhysicsPure` | `BlueprintPure` / `BlueprintThreadSafe` | Pure version of `FAnimNodeReference` to `FKawaiiPhysicsReference` conversion |
+| `CollectKawaiiPhysicsNodes` | **C++ Only** | Collects node references from `UAnimInstance*` or `USkeletalMeshComponent*` filtered by `FilterTags` |
+
+:::note Bulk collection and component operations from Blueprint
+`CollectKawaiiPhysicsNodes` is a C++-only helper without `UFUNCTION`. From Blueprint, use `CollectKawaiiPhysicsNodesFromAnimInstance` / `CollectKawaiiPhysicsNodesFromComponent`, or component-level helpers such as `AddExternalForcesOnComponent` and `SetAlphaOnComponent` ([Node Properties and Presets](/docs/api/runtime-properties#details-changes)).
+:::
+
+<details>
+<summary>View C++ signatures (Getting Node References)</summary>
 
 ```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
@@ -37,13 +60,7 @@ static FKawaiiPhysicsReference ConvertToKawaiiPhysics(
     const FAnimNodeReference& Node,
     EAnimNodeReferenceConversionResult& Result
 );
-```
 
-### ConvertToKawaiiPhysicsPure
-
-Gets KawaiiPhysics reference from AnimNode (Pure version).
-
-```cpp
 UFUNCTION(BlueprintPure, Category = "Kawaii Physics",
     meta = (BlueprintThreadSafe, DisplayName = "Convert to Kawaii Physics (Pure)"))
 static void ConvertToKawaiiPhysicsPure(
@@ -51,18 +68,8 @@ static void ConvertToKawaiiPhysicsPure(
     FKawaiiPhysicsReference& KawaiiPhysics,
     bool& Result
 );
-```
 
-### CollectKawaiiPhysicsNodes
-
-Collects KawaiiPhysics node references in bulk from an AnimInstance (ABP) or a SkeletalMeshComponent. Can be filtered by GameplayTag.
-
-:::note
-This is a **C++-only helper** — it is not a `UFUNCTION`, so it cannot be called directly from Blueprint (two overloads are provided: an AnimInstance version and a SkeletalMeshComponent version). To access nodes in bulk from Blueprint, use the Component-based functions such as `AddExternalForcesToComponent` / `SetAlphaToComponent`.
-:::
-
-```cpp
-// Collect from AnimInstance (ABP)
+// C++ only: Collect from AnimInstance (ABP)
 static bool CollectKawaiiPhysicsNodes(
     TArray<FKawaiiPhysicsReference>& Nodes,
     UAnimInstance* AnimInstance,
@@ -70,7 +77,7 @@ static bool CollectKawaiiPhysicsNodes(
     bool bFilterExactMatch
 );
 
-// Collect from SkeletalMeshComponent
+// C++ only: Collect from SkeletalMeshComponent
 static bool CollectKawaiiPhysicsNodes(
     TArray<FKawaiiPhysicsReference>& Nodes,
     USkeletalMeshComponent* MeshComp,
@@ -79,317 +86,24 @@ static bool CollectKawaiiPhysicsNodes(
 );
 ```
 
-## Physics Reset
+</details>
 
-### ResetDynamics
+---
 
-Resets the physics state of KawaiiPhysics node.
+## Physics Reset and Warm-up
+
+| Function | Type / Threading | Description |
+|---|---|---|
+| `ResetDynamics` | `BlueprintCallable` / `BlueprintThreadSafe` | Resets physics state (e.g., after teleport, animation switch, or scene transition) |
+| `SetNeedWarmUp` / `GetNeedWarmUp` | `Callable` / `Pure` (`BlueprintThreadSafe`) | Sets or gets the warm-up trigger flag |
+
+<details>
+<summary>View C++ signatures (Physics Reset and Warm-up)</summary>
 
 ```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static FKawaiiPhysicsReference ResetDynamics(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
 
-**Use Cases:**
-- Reset after teleport
-- Animation switching
-- Scene transitions
-
-## Bone Settings
-
-### SetRootBoneName / GetRootBoneName
-
-Set/get root bone name.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetRootBoneName(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) FName& RootBoneName
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FName GetRootBoneName(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetExcludeBoneNames / GetExcludeBoneNames
-
-Set/get exclude bone names.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetExcludeBoneNames(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) TArray<FName>& ExcludeBoneNames
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static TArray<FName> GetExcludeBoneNames(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Bone Subdivision
-
-Runtime control for bone subdivision (see [Bone Subdivision](/docs/features/bone-subdivision)). Changing the Count values triggers re-initialization on the next Evaluate.
-
-### SetBoneSubdivisionCount / GetBoneSubdivisionCount
-
-Set/get the vertical dummy subdivision count (clamped to 0-10).
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneSubdivisionCount(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    int32 BoneSubdivisionCount
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static int32 GetBoneSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneSubdivisionCollisionOnly / GetBoneSubdivisionCollisionOnly
-
-Set/get the collision-only mode.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneSubdivisionCollisionOnly(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bBoneSubdivisionCollisionOnly
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetBoneSubdivisionCollisionOnly(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneConstraintSubdivisionCount / GetBoneConstraintSubdivisionCount
-
-Set/get the horizontal (bridge dummy) subdivision count (clamped to 0-10).
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneConstraintSubdivisionCount(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    int32 BoneConstraintSubdivisionCount
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static int32 GetBoneConstraintSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetBoneConstraintSubdivisionFeedbackScale / GetBoneConstraintSubdivisionFeedbackScale
-
-Set/get the feedback strength (a runtime scalar; no re-initialization required).
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetBoneConstraintSubdivisionFeedbackScale(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float BoneConstraintSubdivisionFeedbackScale
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetBoneConstraintSubdivisionFeedbackScale(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Physics Settings
-
-### SetPhysicsSettings / GetPhysicsSettings
-
-Set/get physics settings.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetPhysicsSettings(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UPARAM(ref) FKawaiiPhysicsSettings& PhysicsSettings
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsSettings GetPhysicsSettings(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetDummyBoneLength / GetDummyBoneLength
-
-Set/get dummy bone length.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetDummyBoneLength(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float DummyBoneLength
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetDummyBoneLength(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Teleport Threshold
-
-### SetTeleportDistanceThreshold / GetTeleportDistanceThreshold
-
-Set/get teleport distance threshold.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetTeleportDistanceThreshold(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float TeleportDistanceThreshold
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetTeleportDistanceThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetTeleportRotationThreshold / GetTeleportRotationThreshold
-
-Set/get teleport rotation threshold.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetTeleportRotationThreshold(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float TeleportRotationThreshold
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetTeleportRotationThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## External Forces
-
-### SetGravity / GetGravity
-
-Set/get gravity vector.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetGravity(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    FVector Gravity
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FVector GetGravity(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetEnableWind / GetEnableWind
-
-Set/get wind enable setting.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetEnableWind(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bEnableWind
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetEnableWind(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetWindScale / GetWindScale
-
-Set/get wind scale.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetWindScale(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    float WindScale
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static float GetWindScale(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Collision
-
-### SetAllowWorldCollision / GetAllowWorldCollision
-
-Set/get world collision enable setting.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetAllowWorldCollision(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bAllowWorldCollision
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool GetAllowWorldCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetLimitsDataAsset / GetLimitsDataAsset
-
-Set/get collision Data Asset.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetLimitsDataAsset(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    UKawaiiPhysicsLimitsDataAsset* LimitsDataAsset
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static UKawaiiPhysicsLimitsDataAsset* GetLimitsDataAsset(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Shared Collision
-
-Switches the Source/Target/group tag for shared collision (see [Shared Collision](/docs/features/shared-collision)). Each setter internally calls `RequestSharedCollisionReinit()`, and changes are re-initialized thread-safely on the next Evaluate (on the worker thread, not via PreUpdate). Category is `Kawaii Physics|Shared Collision`.
-
-### SetSharedCollisionSource / GetSharedCollisionSource
-
-Set/get whether this node acts as a shared collision Source.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetSharedCollisionSource(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bSharedCollisionSource
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static bool GetSharedCollisionSource(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetUseSharedCollision / GetUseSharedCollision
-
-Set/get whether this node acts as a shared collision Target.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetUseSharedCollision(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    bool bUseSharedCollision
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static bool GetUseSharedCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-### SetSharedCollisionGroupTag / GetSharedCollisionGroupTag
-
-Set/get the shared collision group tag.
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference SetSharedCollisionGroupTag(
-    const FKawaiiPhysicsReference& KawaiiPhysics,
-    FGameplayTag SharedCollisionGroupTag
-);
-
-UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
-static FGameplayTag GetSharedCollisionGroupTag(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-## Warm-up
-
-### SetNeedWarmUp / GetNeedWarmUp
-
-Set/get warm-up enable setting.
-
-```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static FKawaiiPhysicsReference SetNeedWarmUp(
     const FKawaiiPhysicsReference& KawaiiPhysics,
@@ -400,13 +114,274 @@ UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe)
 static bool GetNeedWarmUp(const FKawaiiPhysicsReference& KawaiiPhysics);
 ```
 
-## External Force API
+</details>
 
-### AddExternalForce
+---
 
-Adds an external force.
+## Bone and Subdivision Settings
+
+Changing subdivision counts (`BoneSubdivisionCount`, `BoneConstraintSubdivisionCount`) schedules bone-chain re-initialization on the next Evaluate (`FeedbackScale` does not require re-initialization). See [Bone Subdivision](/docs/features/bone-subdivision) for details.
+
+| Function Pair (Set / Get) | Type | Threading / Notes |
+|---|---|---|
+| `SetRootBoneName` / `GetRootBoneName` | `FName` | `BlueprintThreadSafe` / Root bone name |
+| `SetExcludeBoneNames` / `GetExcludeBoneNames` | `TArray<FName>` | `BlueprintThreadSafe` / Excluded bone names |
+| `SetBoneSubdivisionCount` / `GetBoneSubdivisionCount` | `int32` | `BlueprintThreadSafe` / Vertical dummy count (clamped `0`–`10`, triggers re-init) |
+| `SetBoneSubdivisionCollisionOnly` / `GetBoneSubdivisionCollisionOnly` | `bool` | `BlueprintThreadSafe` / Collision-only mode |
+| `SetBoneConstraintSubdivisionCount` / `GetBoneConstraintSubdivisionCount` | `int32` | `BlueprintThreadSafe` / Horizontal bridge dummy count (clamped `0`–`10`, triggers re-init) |
+| `SetBoneConstraintSubdivisionFeedbackScale` / `GetBoneConstraintSubdivisionFeedbackScale` | `float` | `BlueprintThreadSafe` / Feedback strength (dynamic scalar, no re-init required) |
+
+<details>
+<summary>View C++ signatures (Bone and Subdivision Settings)</summary>
 
 ```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetRootBoneName(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) FName& RootBoneName
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FName GetRootBoneName(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetExcludeBoneNames(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) TArray<FName>& ExcludeBoneNames
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static TArray<FName> GetExcludeBoneNames(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneSubdivisionCount(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    int32 BoneSubdivisionCount
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static int32 GetBoneSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneSubdivisionCollisionOnly(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bBoneSubdivisionCollisionOnly
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetBoneSubdivisionCollisionOnly(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneConstraintSubdivisionCount(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    int32 BoneConstraintSubdivisionCount
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static int32 GetBoneConstraintSubdivisionCount(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetBoneConstraintSubdivisionFeedbackScale(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float BoneConstraintSubdivisionFeedbackScale
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetBoneConstraintSubdivisionFeedbackScale(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## Physics Settings and Teleport Thresholds
+
+| Function Pair (Set / Get) | Type | Threading / Description |
+|---|---|---|
+| `SetPhysicsSettings` / `GetPhysicsSettings` | `FKawaiiPhysicsSettings` | `BlueprintThreadSafe` / Complete core physics settings struct |
+| `SetDummyBoneLength` / `GetDummyBoneLength` | `float` | `BlueprintThreadSafe` / Tip dummy bone length |
+| `SetTeleportDistanceThreshold` / `GetTeleportDistanceThreshold` | `float` | `BlueprintThreadSafe` / Teleport distance threshold |
+| `SetTeleportRotationThreshold` / `GetTeleportRotationThreshold` | `float` | `BlueprintThreadSafe` / Teleport rotation threshold |
+
+<details>
+<summary>View C++ signatures (Physics Settings and Teleport Thresholds)</summary>
+
+```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetPhysicsSettings(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UPARAM(ref) FKawaiiPhysicsSettings& PhysicsSettings
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsSettings GetPhysicsSettings(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetDummyBoneLength(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float DummyBoneLength
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetDummyBoneLength(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetTeleportDistanceThreshold(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float TeleportDistanceThreshold
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetTeleportDistanceThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetTeleportRotationThreshold(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float TeleportRotationThreshold
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetTeleportRotationThreshold(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## External Forces, Collision, and Shared Collision
+
+Shared Collision setters (category `Kawaii Physics|Shared Collision`) internally invoke `RequestSharedCollisionReinit()`, re-initializing thread-safely on the next Evaluate (worker thread) without going through `PreUpdate` ([Shared Collision](/docs/features/shared-collision)).
+
+| Function Pair (Set / Get) | Type | Threading / Description |
+|---|---|---|
+| `SetGravity` / `GetGravity` | `FVector` | `BlueprintThreadSafe` / Gravity vector |
+| `SetEnableWind` / `GetEnableWind` | `bool` | `BlueprintThreadSafe` / Enable WindDirectionalSource |
+| `SetWindScale` / `GetWindScale` | `float` | `BlueprintThreadSafe` / Wind influence scale |
+| `SetAllowWorldCollision` / `GetAllowWorldCollision` | `bool` | `BlueprintThreadSafe` / Enable World Collision |
+| `SetLimitsDataAsset` / `GetLimitsDataAsset` | `UKawaiiPhysicsLimitsDataAsset*` | `BlueprintThreadSafe` / Collision Data Asset |
+| `SetSharedCollisionSource` / `GetSharedCollisionSource` | `bool` | `BlueprintThreadSafe` / Toggle Shared Collision Source |
+| `SetUseSharedCollision` / `GetUseSharedCollision` | `bool` | `BlueprintThreadSafe` / Toggle Shared Collision Target |
+| `SetSharedCollisionGroupTag` / `GetSharedCollisionGroupTag` | `FGameplayTag` | `BlueprintThreadSafe` / Shared Collision group tag |
+
+<details>
+<summary>View C++ signatures (External Forces, Collision, and Shared Collision)</summary>
+
+```cpp
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetGravity(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    FVector Gravity
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FVector GetGravity(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetEnableWind(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bEnableWind
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetEnableWind(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetWindScale(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    float WindScale
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static float GetWindScale(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetAllowWorldCollision(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bAllowWorldCollision
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static bool GetAllowWorldCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetLimitsDataAsset(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    UKawaiiPhysicsLimitsDataAsset* LimitsDataAsset
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
+static UKawaiiPhysicsLimitsDataAsset* GetLimitsDataAsset(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetSharedCollisionSource(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bSharedCollisionSource
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static bool GetSharedCollisionSource(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetUseSharedCollision(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    bool bUseSharedCollision
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static bool GetUseSharedCollision(const FKawaiiPhysicsReference& KawaiiPhysics);
+
+UFUNCTION(BlueprintCallable, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FKawaiiPhysicsReference SetSharedCollisionGroupTag(
+    const FKawaiiPhysicsReference& KawaiiPhysics,
+    FGameplayTag SharedCollisionGroupTag
+);
+
+UFUNCTION(BlueprintPure, Category = "Kawaii Physics|Shared Collision", meta=(BlueprintThreadSafe))
+static FGameplayTag GetSharedCollisionGroupTag(const FKawaiiPhysicsReference& KawaiiPhysics);
+```
+
+</details>
+
+---
+
+## External Force API {#external-force-api}
+
+### AddExternalForceWithExecResult and Deprecated APIs {#addexternalforcewithexecresult}
+
+v1.22.0 standardized naming across single-node and component-wide APIs. Legacy names remain available for compatibility, but new code should use the recommended APIs ([Changes since v1.21](/docs/api/runtime-properties#details-changes)).
+
+| Function | Status | Threading / Role |
+|---|---|---|
+| `AddExternalForceWithExecResult` | **Recommended** | `BlueprintThreadSafe` / Adds an external force with `ExecResult` exec branches |
+| `AddExternalForce` | Deprecated (v1.22.0) | `BlueprintThreadSafe` / Adds an external force (`bool` return) → use `AddExternalForceWithExecResult` |
+| `AddExternalForcesToComponent` | Deprecated (v1.22.0) | `BlueprintThreadSafe` / Adds forces to component → use `AddExternalForcesOnComponent` |
+| `RemoveExternalForcesFromComponent` | Deprecated (v1.22.0) | `BlueprintThreadSafe` / Removes forces from component → use `RemoveExternalForcesOnComponent` |
+| `SetAlphaToComponent` | Deprecated (v1.22.0) | `BlueprintThreadSafe` / Sets Alpha on component nodes → use `SetAlphaOnComponent` |
+| `GetAlphaFromComponent` | Deprecated (v1.22.0) | `BlueprintThreadSafe` / Gets Alpha from first matching node → use `GetAlphaOnComponent` |
+
+### External Force Property Access
+
+Reads and writes properties on an external force entry by index in a type-safe manner. `Set*` returns `FKawaiiPhysicsReference` (chainable) and `Get*` returns the typed value; all output `ExecResult` (`EKawaiiPhysicsAccessExternalForceResult`) via `ExpandEnumAsExecs`.
+
+| Value Type | Set / Get Functions |
+|---|---|
+| `bool` | `SetExternalForceBoolProperty` / `GetExternalForceBoolProperty` |
+| `int32` | `SetExternalForceIntProperty` / `GetExternalForceIntProperty` |
+| `float` | `SetExternalForceFloatProperty` / `GetExternalForceFloatProperty` |
+| `FVector` | `SetExternalForceVectorProperty` / `GetExternalForceVectorProperty` |
+| `FRotator` | `SetExternalForceRotatorProperty` / `GetExternalForceRotatorProperty` |
+| `FTransform` | `SetExternalForceTransformProperty` / `GetExternalForceTransformProperty` |
+| Wildcard (any type) | `SetExternalForceWildcardProperty` / `GetExternalForceWildcardProperty` |
+
+:::note Wildcard variant notes
+The Wildcard functions use Blueprint `CustomThunk`, return `void` (passing values by reference), and do not return `FKawaiiPhysicsReference`. Prefer the dedicated typed variants when the property type is known.
+:::
+
+<details>
+<summary>View C++ signatures (External Force / Alpha / Property Access)</summary>
+
+```cpp
+// Deprecated (v1.22.0): Prefer AddExternalForceWithExecResult in new code
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool AddExternalForce(
     const FKawaiiPhysicsReference& KawaiiPhysics,
@@ -414,13 +389,8 @@ static bool AddExternalForce(
     UObject* Owner,
     bool bIsOneShot = false
 );
-```
 
-### AddExternalForceWithExecResult
-
-Adds an external force (with execution result).
-
-```cpp
+// Recommended: Exposes Valid/NotValid exec branches
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
     meta=(BlueprintThreadSafe, ExpandEnumAsExecs = "ExecResult"))
 static FKawaiiPhysicsReference AddExternalForceWithExecResult(
@@ -429,13 +399,8 @@ static FKawaiiPhysicsReference AddExternalForceWithExecResult(
     FInstancedStruct& ExternalForce,
     UObject* Owner
 );
-```
 
-### AddExternalForcesToComponent
-
-Adds external forces to SkeletalMeshComponent.
-
-```cpp
+// Deprecated (v1.22.0): Prefer AddExternalForcesOnComponent in new code
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool AddExternalForcesToComponent(
     USkeletalMeshComponent* MeshComp,
@@ -445,13 +410,8 @@ static bool AddExternalForcesToComponent(
     bool bFilterExactMatch = false,
     bool bIsOneShot = false
 );
-```
 
-### RemoveExternalForcesFromComponent
-
-Removes external forces from SkeletalMeshComponent.
-
-```cpp
+// Deprecated (v1.22.0): Prefer RemoveExternalForcesOnComponent in new code
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool RemoveExternalForcesFromComponent(
     USkeletalMeshComponent* MeshComp,
@@ -459,15 +419,8 @@ static bool RemoveExternalForcesFromComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-## Alpha Control
-
-### SetAlphaToComponent
-
-Sets Alpha value to all KawaiiPhysics nodes in the component.
-
-```cpp
+// Deprecated (v1.22.0): Prefer SetAlphaOnComponent / GetAlphaOnComponent in new code
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool SetAlphaToComponent(
     USkeletalMeshComponent* MeshComp,
@@ -475,13 +428,7 @@ static bool SetAlphaToComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-### GetAlphaFromComponent
-
-Gets Alpha value from the first matching KawaiiPhysics node in the component.
-
-```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
 static bool GetAlphaFromComponent(
     USkeletalMeshComponent* MeshComp,
@@ -489,15 +436,8 @@ static bool GetAlphaFromComponent(
     UPARAM(ref) FGameplayTagContainer& FilterTags,
     bool bFilterExactMatch = false
 );
-```
 
-## External Force Property Access
-
-### SetExternalForceBoolProperty / GetExternalForceBoolProperty
-
-Set/get external force bool property.
-
-```cpp
+// External Force property access (bool example; Int / Float / Vector / Rotator / Transform follow the same pattern)
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
     meta=(BlueprintThreadSafe, ExpandEnumAsExecs = "ExecResult"))
 static FKawaiiPhysicsReference SetExternalForceBoolProperty(
@@ -518,26 +458,18 @@ static bool GetExternalForceBoolProperty(
 );
 ```
 
-### Other Type Property Access
+</details>
 
-The following types are also supported with the same pattern. The `Set*` functions return `FKawaiiPhysicsReference` (chainable) and the `Get*` functions return the corresponding typed value. All output `ExecResult` (`EKawaiiPhysicsAccessExternalForceResult`) via `ExpandEnumAsExecs`.
+---
 
-- `int32`: SetExternalForceIntProperty / GetExternalForceIntProperty
-- `float`: SetExternalForceFloatProperty / GetExternalForceFloatProperty
-- `FVector`: SetExternalForceVectorProperty / GetExternalForceVectorProperty
-- `FRotator`: SetExternalForceRotatorProperty / GetExternalForceRotatorProperty
-- `FTransform`: SetExternalForceTransformProperty / GetExternalForceTransformProperty
-- Wildcard: SetExternalForceWildcardProperty / GetExternalForceWildcardProperty
+## Usage Examples
 
-:::note
-The Wildcard versions are `CustomThunk` implementations that handle any type, and they return `void` (values are passed via reference parameters). Unlike the typed versions, they do not return `FKawaiiPhysicsReference`. When the type is known in advance, prefer the dedicated versions (Int / Float / Vector, etc.).
-:::
-
-## Blueprint Usage Example
+<Tabs>
+<TabItem value="bp" label="Blueprint" default>
 
 ### Reset After Teleport
 
-```
+```text
 Event: On Teleport
   → Get Anim Instance from Mesh
   → Get Linked Anim Graph Instance by Tag
@@ -548,18 +480,19 @@ Event: On Teleport
 
 ### Apply External Force
 
-```
+```text
 Event: On Impact
   → Create External Force (Instanced Struct)
-  → Add External Forces to Component
+  → Add External Forces on Component
     → Mesh Comp: Self
     → Owner: Self
     → Filter Tags: "KawaiiPhysics.Hair"
 ```
 
-## C++ Usage Example
+</TabItem>
+<TabItem value="cpp" label="C++">
 
-Set the Linked Anim Graph's tag to `HairPhysics`. Register `KawaiiPhysics.Hair` as a Gameplay Tag and assign it to the target node's `KawaiiPhysicsTag` property.
+This example assumes the Linked Anim Graph tag is `HairPhysics` and the target node's `KawaiiPhysicsTag` is `KawaiiPhysics.Hair`.
 
 ```cpp
 #include "KawaiiPhysicsLibrary.h"
@@ -606,14 +539,13 @@ void AMyCharacter::OnTeleport()
 
 void AMyCharacter::ApplyImpact(FVector Direction, float Force)
 {
-    // Add external force
     FGameplayTagContainer FilterTags;
     FilterTags.AddTag(FGameplayTag::RequestGameplayTag("KawaiiPhysics.Hair"));
 
     TArray<FInstancedStruct> ExternalForces;
-    // Set up external forces...
+    // Configure external forces...
 
-    UKawaiiPhysicsLibrary::AddExternalForcesToComponent(
+    UKawaiiPhysicsLibrary::AddExternalForcesOnComponent(
         GetMesh(),
         ExternalForces,
         this,
@@ -622,7 +554,13 @@ void AMyCharacter::ApplyImpact(FVector Direction, float Force)
 }
 ```
 
+</TabItem>
+</Tabs>
+
 ## Related
 
 - [FAnimNode_KawaiiPhysics](/docs/api/animnode-kawaiiphysics)
+- [Node Properties and Presets](/docs/api/runtime-properties)
+- [Transient Effects and Wind](/docs/api/transient-effects)
+- [Runtime Diagnostic Data](/docs/api/runtime-diagnostics)
 - [External Forces Parameters](/docs/parameters/external-forces)

@@ -1,55 +1,86 @@
 ---
 title: "KawaiiPhysicsAudit Commandlet"
+description: "Commandlet and Editor API reference for running automated, non-interactive KawaiiPhysics node configuration audits in CI or batch pipelines."
 ---
-
-import DocFigure from '@site/src/components/DocFigure';
 
 # KawaiiPhysicsAudit Commandlet
 
-:::tip Version Info
-Added in v1.22.0
-:::
+<FeatureLead since="v1.22.0+" audience="CI / Automation Reference">
+Specification reference for running non-interactive audits in CI or batch pipelines via the Commandlet or Editor API. For the interactive editor window workflow, see <Link to="/docs/features/node-audit">Kawaii Node Audit</Link>.
+</FeatureLead>
 
-Run non-interactive audits through the commandlet or Editor API. See [Kawaii Node Audit](/docs/features/node-audit) for the UI workflow. Data fields returned or exported by audits are described below.
+## Quick Reference by Task
+
+| Task | Tool / API | Details |
+|---|---|---|
+| Check preset drift from CI or the command line | `UnrealEditor-Cmd.exe -run=KawaiiPhysicsAudit` | [Commandlet Arguments & Exit Codes](#commandlet) |
+| Run a read-only audit from Blueprint or Python | `AuditKawaiiPhysicsNodes` | [Editor API](#editor-api) |
+| Inspect JSON / CSV fields and `FKawaiiPhysicsNodeAuditEntry` | `Summary` / `Entries` / `DiffValues` | [Audit Entries](#details-audit-fields) |
+
+---
 
 ## Audit Entries {#details-audit-fields}
 
-`FKawaiiPhysicsNodeAuditEntry` contains ABP path, graph name, NodeGuid, root bone, tag, `MatchedPresetPath`, `bMatchesPreset`, and `DiffProperties`. It also records subdivision counts, World/Shared/Simple World Collision settings, wind, external-force count, and WarmUpFrames. These are asset **settings**, not measurements of performance or actual collision success.
+`FKawaiiPhysicsNodeAuditEntry` records saved asset **configuration settings** (not runtime FPS, CPU cost, or live collision outcomes).
 
-When multiple presets match, `MatchedPresetPath` identifies the first, while `MatchedPresetCount` reports the total. A count of two or more signals possible overlapping TargetTags. `DiffValues` defaults to empty unless requested through the API's `bIncludeDiffValues = true` or the commandlet's `-IncludeDiffValues`.
+| Category | Recorded Fields |
+|---|---|
+| Identification | Animation Blueprint path, graph name, `NodeGuid`, `RootBone`, tag |
+| Preset matching | `MatchedPresetPath` (first match when multiple match), `MatchedPresetCount` (total matches), `bMatchesPreset`, `DiffProperties`, `DiffValues` |
+| Feature settings snapshot | Bone subdivision counts, World / Shared / Simple World Collision settings, wind, external force count, `WarmUpFrames` |
 
-UI JSON contains `Summary` and `Entries`. UI `TotalAnimBlueprints` is the number of distinct ABPs in the current list; the commandlet counts ABPs under the scanned Content paths. Do not interpret those totals as identical populations. CSV is a compact table with `AnimBlueprint,Graph,Tag,RootBone,Matches,DiffCount,DiffProperties`.
+<details>
+<summary>Multiple preset matches, DiffValues, UI vs. Commandlet totals, and CSV format</summary>
+
+- **Multiple matches**: When `MatchedPresetCount >= 2`, check for overlapping `TargetTags` across presets.
+- **`DiffValues`**: Empty by default; populated only when requested via `bIncludeDiffValues = true` (API) or `-IncludeDiffValues` (Commandlet).
+- **JSON `TotalAnimBlueprints` difference**: Both UI and Commandlet JSON outputs include `Summary` and `Entries`, but **UI** counts distinct AnimBPs in the currently displayed list, whereas the **Commandlet** counts all AnimBPs scanned under the specified Content paths.
+- **CSV export (UI)**: Compact table with columns `AnimBlueprint,Graph,Tag,RootBone,Matches,DiffCount,DiffProperties`.
+
+</details>
+
+---
 
 ## KawaiiPhysicsAudit Commandlet {#commandlet}
 
-Replace the executable, project, and output paths in this example. Audit does not apply presets; it only writes the specified JSON report.
+The audit runs read-only and never applies presets. Specify `-Output` to write a JSON report, or omit it to log individual entries.
 
 ```text
 UnrealEditor-Cmd.exe "C:\Projects\Example\Example.uproject" -run=KawaiiPhysicsAudit -ContentPaths=/Game/Characters -Output="C:\Reports\KawaiiPhysicsAudit.json" -IncludeDiffValues -unattended
 ```
 
+### Command-Line Arguments
+
 | Argument | Behavior |
 |---|---|
-| `-ContentPaths=/Game/Characters,/Game/Accessories` | Comma-separated Content roots. Empty or omitted means `/Game` |
-| `-FilterTags=Tag.One,Tag.Two` | Node tag filter. Empty or omitted matches all |
-| `-Exact` or `-FilterExactMatch` | Exact matching; omitted allows matching child tags |
-| `-IncludeDiffValues` | Includes values for differences in non-matching entries |
-| `-Output=...` | JSON report path; omitted logs individual entries. There is no CSV-switch argument |
+| `-ContentPaths=/Game/Characters,/Game/Accessories` | Comma-separated Content roots (empty or omitted defaults to `/Game`) |
+| `-FilterTags=Tag.One,Tag.Two` | Filter by node tag (empty or omitted matches all nodes) |
+| `-Exact` or `-FilterExactMatch` | Exact tag matching (omitted allows matching child tags) |
+| `-IncludeDiffValues` | Include value pairs (`DiffValues`) for differing properties |
+| `-Output=...` | JSON report output path (omitted logs individual entries; no CSV flag) |
 
-Unknown filter tags are skipped with a warning. If all are unknown, the resulting empty filter audits all nodes; check the log and actual target count.
+:::warning Unregistered Filter Tags
+Unknown `FilterTags` are skipped with a warning. If every specified tag is unknown, the resulting empty filter audits **all nodes**—always check the log and audited node count.
+:::
 
-| Exit code | Meaning |
+### Exit Codes and JSON Structure
+
+| Exit Code | Meaning |
 |---|---|
-| `0` | Audit succeeded with no preset drift |
-| `1` | A node with a matching preset has differing properties |
-| `2` | Audit or JSON output failed |
+| `0` | Audit succeeded with no preset drift on matched nodes |
+| `1` | One or more nodes with a matching preset have differing properties |
+| `2` | Audit execution or JSON write failed |
 
-Nodes with no matching preset do not count as drift. Code zero does not establish that every node has a preset; inspect Entries and match counts too. `Summary` includes `TotalAnimBlueprints`, `TotalNodes`, and `PresetDriftCount`; `Entries` is the audit-entry array.
+:::note Unmatched Nodes
+Nodes with no matching preset do not count as drift. Exit code `0` alone does not guarantee every node has an assigned preset—also inspect `Summary` (`TotalAnimBlueprints`, `TotalNodes`, `PresetDriftCount`) and `Entries`.
+:::
+
+---
 
 ## AuditKawaiiPhysicsNodes {#editor-api}
 
-`AuditKawaiiPhysicsNodes(ContentPaths, FilterTags, bFilterExactMatch, OutEntries, bIncludeDiffValues = false)` returns read-only audit success. A dry-run `ApplyPresetToProject` checks targets for one specified preset. See [UKawaiiPhysicsEditorLibrary](/docs/api/editor-library).
+`AuditKawaiiPhysicsNodes(ContentPaths, FilterTags, bFilterExactMatch, OutEntries, bIncludeDiffValues = false)` performs a read-only audit and returns success. To preview targets for one specific preset, use `ApplyPresetToProject` with `bDryRun = true` ([UKawaiiPhysicsEditorLibrary](/docs/api/editor-library)).
 
-## Related UE documentation {#ue-docs}
+## Related UE Documentation {#ue-docs}
 
-- [Command-Line Arguments](https://dev.epicgames.com/documentation/en-us/unreal-engine/command-line-arguments-in-unreal-engine) — Review executable flags and key-value syntax; audit-specific arguments are listed on this page. (UE 5.8)
+- [Command-Line Arguments](https://dev.epicgames.com/documentation/en-us/unreal-engine/command-line-arguments-in-unreal-engine) — Review executable flags and key-value syntax (UE 5.8). Audit-specific arguments are listed above.

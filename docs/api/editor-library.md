@@ -1,65 +1,94 @@
 ---
 title: "UKawaiiPhysicsEditorLibrary"
+description: "Animation BlueprintのKawaiiPhysicsノードをBlueprint / Pythonから収集・配置・編集・プリセット一括適用するエディタ向けライブラリのリファレンス。"
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-import DocFigure from '@site/src/components/DocFigure';
-
 # UKawaiiPhysicsEditorLibrary
 
-:::tip バージョン情報
-v1.22.0で追加
-:::
+<FeatureLead since="v1.22.0+" audience="エディタ / 自動化リファレンス">
+Animation Blueprint（AnimBP）のグラフノードを Blueprint や Python から収集・配置・編集・一括プリセット適用するためのエディタ向けライブラリです。実行中のノード操作は <Link to="/docs/api/runtime-properties">UKawaiiPhysicsLibrary</Link>、エディタ UI からの適用・監査は <Link to="/docs/features/settings-presets">UKawaiiPhysicsPresetDataAsset</Link> と <Link to="/docs/features/node-audit">Kawaii Node Audit</Link> をご覧ください。
+</FeatureLead>
 
-## 概要 {#when-to-use}
+## やりたいこと別早見表 {#when-to-use}
 
-衣装ごとにノードを配置し、対象ボーンやプリセットを設定する作業をBlueprintやPythonから繰り返し実行できます。`UKawaiiPhysicsEditorLibrary` は、Animation Blueprint（AnimBP）のグラフノードを収集・配置・編集するためのエディタ向けライブラリです。
+衣装ごとにノードを配置し、対象ボーンやプリセットを設定する作業を Blueprint や Python から繰り返し実行できます。
 
-実行中のノード操作は[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)を、エディタ画面からの設定適用・比較は[UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets)と[Kawaii Node Audit](/docs/features/node-audit)を参照してください。
+| やりたいこと | 主な API | 詳細 |
+|---|---|---|
+| AnimBP アセットや既存ノードハンドルを収集する | `FindAnimBlueprintAssets*` / `CollectKawaiiPhysicsGraphNodes` | [収集とノードハンドル](#details-handles) |
+| 新規ノード・Shared Publisher を検証して配置・コンパイルする | `ValidatePlacementRequests` / `AddKawaiiPhysicsNodes` / `CompileAnimBlueprintWithMessages` | [ノード配置と接続](#details-authoring) |
+| 入力ポーズ設定・整列・AnimNode Function バインドを行う | `SetAnimGraphInput*` / `LayoutKawaiiPhysicsAnimGraph` / `BindGraphNodeAnimNodeFunction` | [入力ポーズ・レイアウト・関数バインド](#details-graph-tools) |
+| プロパティ文字列・JSON 外力・プリセット差分/一括適用を操作する | `SetGraphNodePropertyFromString` / `*ExternalForces*Json` / `ApplyPresetToProject` | [属性・外力・プリセット](#details-properties-and-presets) |
+
+---
 
 ## 収集とノードハンドル {#details-handles}
 
-`CollectKawaiiPhysicsGraphNodes(AnimBlueprint, FilterTags, bFilterExactMatch = false)` は `FKawaiiPhysicsGraphNodeHandle` の配列を返します。`FilterTags` が空の場合はすべてのノードが対象になります。取得したハンドルを使用する前に `IsGraphNodeHandleValid` で有効性を確認してください。なお、Shared Publisherノードには専用の `CollectKawaiiPhysicsSharedPublisherGraphNodes` と別のハンドル型を使用します。
+| API | 概要 |
+|---|---|
+| `CollectKawaiiPhysicsGraphNodes(AnimBlueprint, FilterTags, bFilterExactMatch = false)` | `FKawaiiPhysicsGraphNodeHandle` の配列を返す（`FilterTags` が空なら全ノード対象）。使用前に `IsGraphNodeHandleValid` で有効性を確認 |
+| `CollectKawaiiPhysicsSharedPublisherGraphNodes` | Shared Publisher ノード専用の収集関数（通常ノードとは別ハンドル型） |
+| `FindAnimBlueprintAssets(ContentPaths)` | 対象のアセットパス一覧を返す（`ContentPaths` が空の場合は `/Game` 配下を検索） |
+| `FindAnimBlueprintAssetsReferencingTags` | タグで候補 AnimBP アセットを事前に絞り込む |
 
-`FindAnimBlueprintAssets(ContentPaths)` は対象のアセットパス一覧を返します（`ContentPaths` が空の場合は `/Game` 配下を検索）。`FindAnimBlueprintAssetsReferencingTags` を使うと、タグで候補アセットを事前に絞り込めます。取得したアセットパスはアセットのロードやノード確認に利用できます。なお、`FindGraphNodeByGuid` や `FAssetData` を返す関数はC++専用のため、Blueprint公開関数と区別して使用してください。
+:::note C++ 専用ヘルパーとの区別
+`FindGraphNodeByGuid` や `FAssetData` を返す関数は C++ 専用です。Blueprint / Python からは上記の公開関数を使用してください。
+:::
+
+---
 
 ## ノード配置と接続 {#details-authoring}
 
-1. `FKawaiiPhysicsNodePlacementRequest` に `RootBone`、除外ボーン、追加の `RootBone`、タグ、および必要に応じてプリセットを指定します。プリセット未指定時はノードのデフォルト値が、タグ未指定時はプリセット側のタグが使用されます。
-2. `ValidatePlacementRequests` を呼び出してエラーや警告を確認します。`Warning:` で始まる項目は警告を示し、戻り値が空配列であれば問題ありません。
-3. `AddKawaiiPhysicsNodes` でノードを追加します。`MatchKey` のデフォルトは `None` で、既存ノードと照合する場合は `Tag` / `RootBone` / `TagAndRootBone` から選択できます。
-4. 入力ポーズと配置を確認したうえで、`CompileAnimBlueprintWithMessages` でコンパイルします。戻り値はエラーなしが `0`、エラーがある場合はその件数（正の整数）、AnimBPが `null` の場合は `-1` です。`OutMessages` には `Error` / `Warning` / `Note` の種別付きでメッセージが返されます。
+### 基本ワークフロー
 
-配置リクエストのデフォルト設定は `bAutoPosition = true`、**`bAutoConnect = false`** です。自動接続を有効にすると、Resultノードの直前へ直列に接続します。両方が有効なリクエストが含まれる場合は、Resultノード上流のチェーンを横一列に整列します。ただし、既存のグラフ構造によっては意図どおりに接続できない場合があります。
+1. `FKawaiiPhysicsNodePlacementRequest` に `RootBone`、除外ボーン、追加 `RootBone`、タグ、必要に応じてプリセットを指定します（プリセット未指定時はデフォルト値、タグ未指定時はプリセット側のタグを使用）。
+2. `ValidatePlacementRequests` でエラーや警告を確認します（`Warning:` 開始は警告、空配列で問題なし）。
+3. `AddKawaiiPhysicsNodes` でノードを追加します（`MatchKey` デフォルトは `None`、既存照合は `Tag` / `RootBone` / `TagAndRootBone`）。
+4. 入力ポーズと配置を確認し、`CompileAnimBlueprintWithMessages` でコンパイルします。
 
-`AddKawaiiPhysicsSharedPublisherNode` はデフォルトで `bReuseExisting = true`、`bAutoConnect = true` となっており、同じタグの既存Publisherを再利用できます。通常ノード配置のデフォルト値とは異なる点に注意してください。
+<details>
+<summary>デフォルト接続挙動・Shared Publisher の違い・コンパイル戻り値</summary>
+
+- **通常ノードのデフォルト**: `bAutoPosition = true`、**`bAutoConnect = false`**。自動接続を有効にすると Result ノード直前へ直列接続し、両方が有効なリクエストがあれば Result 上流のチェーンを横一列に整列します（既存グラフ構造によっては意図どおりに接続できない場合があります）。
+- **Shared Publisher のデフォルト**: `AddKawaiiPhysicsSharedPublisherNode` はデフォルトで `bReuseExisting = true`、`bAutoConnect = true` となっており、同一タグの既存 Publisher を再利用できます。通常ノードとデフォルト値が異なる点に注意してください。
+- **`CompileAnimBlueprintWithMessages` の戻り値**: `0` = エラーなし、正の整数 = エラー件数、`-1` = AnimBP が `null`。`OutMessages` には `Error` / `Warning` / `Note` 種別付きメッセージが返ります。
+
+</details>
+
+---
 
 ## 入力ポーズ・レイアウト・関数バインド {#details-graph-tools}
 
 | API | 操作と戻り値の要点 |
 |---|---|
-| `SetAnimGraphInputAnimation` | Resultから上流をたどり、既存SequencePlayerの差し替え、または未接続入力への追加・接続（必要に応じて空間変換ノードを挿入） |
-| `SetAnimGraphInputPose` | `InPose` 入力の追加（既存SequencePlayerを置換、接続済みInput Poseは維持）。戻り値は新規作成数（`0` または `1`）、失敗時は `-1` と `OutError` |
-| `IsAnimGraphInputPoseConnected` | 上記Input Poseの接続状態の読み取り確認（グラフ変更なし） |
-| `LayoutKawaiiPhysicsAnimGraph` | Result上流の先頭にある接続済みポーズチェーンの整列（チェーン外ノードは移動なし） |
-| `BindGraphNodeAnimNodeFunction` | AnimNode Functionの作成・バインド（`None` 指定時はバインド解除のみで関数グラフを保持）。戻り値は新規作成数（`0` または `1`）、失敗時は `-1` |
+| `SetAnimGraphInputAnimation` | Result から上流をたどり、既存 SequencePlayer の差し替え、または未接続入力への追加・接続（必要に応じて空間変換ノードを挿入） |
+| `SetAnimGraphInputPose` | `InPose` 入力の追加（既存 SequencePlayer を置換、接続済み Input Pose は維持）。戻り値は新規作成数（`0` / `1`）、失敗時は `-1` と `OutError` |
+| `IsAnimGraphInputPoseConnected` | Input Pose の接続状態の読み取り確認（グラフ変更なし） |
+| `LayoutKawaiiPhysicsAnimGraph` | Result 上流の先頭にある接続済みポーズチェーンの整列（チェーン外ノードは移動なし） |
+| `BindGraphNodeAnimNodeFunction` | AnimNode Function の作成・バインド（`None` 指定時はバインド解除のみで関数グラフを保持）。戻り値は新規作成数（`0` / `1`）、失敗時は `-1` |
 
-これらのAPIは自動コンパイルを行いません。また、`GetAnimGraphComments` でグラフ上のコメントを取得でき、`FindBonesByPattern` で参照ボーン名を正規表現で検索できます。
+これらの API は自動コンパイルを行いません。また、`GetAnimGraphComments` でグラフ上のコメント取得、`FindBonesByPattern` で参照ボーン名の正規表現検索が可能です。
+
+---
 
 ## 属性・外力・プリセット {#details-properties-and-presets}
 
-- `SetGraphNodePropertyFromString` / `GetGraphNodePropertyAsString` はUEのプロパティ文字列形式を扱います。表示名ではなく内部プロパティ名を渡し、成否を確認してください。BlueprintのWildcard版ペアでは `EKawaiiPhysicsEditorAccessResult` を使用します。
-- `SetGraphNodeRootBoneName` / `SetGraphNodeTag` は専用のSetterです。Shared Publisherやプリセット向けにも、それぞれ文字列ベースのSetter / Getterが用意されています。
-- `GetGraphNodeExternalForcesAsJson` は `_structType` と編集可能フィールドを持つ配列を返し、空スロットは `null` で出力します。`SetGraphNodeExternalForcesFromJson` は**配列全体を置換**します。省略したフィールドにはデフォルト値が適用され、失敗時は `-1` と `OutError` を返してノードを変更しません。
-- `ApplyPresetToGraphNode`、`GetGraphNodePresetDiffProperties` / `GetGraphNodePresetDiffValues`、`ExportGraphNodeToPreset` で設定の適用・差分比較・既存プリセットへの書き出しができます。なお、`ExportGraphNodeToPreset` は既存プリセットへの書き出し専用であり、新規アセットを作成する関数ではありません。
-- `SetPresetTargetTags` は未登録のタグを警告してスキップします。空でない入力がすべて無効な場合は変更を行わず `false` を返します。また、対象タグが空のプリセットをプロジェクトへ一括適用しても適用対象はありません。
+| 用途 | 主な API と契約 |
+|---|---|
+| 汎用プロパティ読み書き | `SetGraphNodePropertyFromString` / `GetGraphNodePropertyAsString`（UE プロパティ文字列形式、内部プロパティ名を使用）。Blueprint の Wildcard 版ペアは `EKawaiiPhysicsEditorAccessResult` を使用 |
+| 専用 Setter | `SetGraphNodeRootBoneName` / `SetGraphNodeTag`（Shared Publisher・プリセット向けにも文字列ベースの Setter / Getter を提供） |
+| 外力配列の JSON 入出力 | `GetGraphNodeExternalForcesAsJson`（`_structType` と編集可能フィールドを出力、空スロットは `null`） / `SetGraphNodeExternalForcesFromJson`（**配列全体を置換**。省略フィールドはデフォルト値、失敗時は `-1` と `OutError` を返しノード未変更） |
+| 単体ノードのプリセット操作 | `ApplyPresetToGraphNode`、`GetGraphNodePresetDiffProperties` / `GetGraphNodePresetDiffValues`、`ExportGraphNodeToPreset`（既存プリセットへの書き出し専用、新規アセット作成は行わない） |
+| プリセットのタグ設定 | `SetPresetTargetTags`（未登録タグは警告してスキップ。非空入力がすべて無効なら変更せず `false`。対象タグが空のプリセットを一括適用しても対象なし） |
+| プロジェクト一括適用 | `ApplyPresetToProject(Preset, bDryRun, bCheckOutFiles, OutReport)`（`bDryRun = true` では変更せず監査レポートのみ収集し戻り値 `0`。**自動保存は行わない**） |
 
-`ApplyPresetToProject(Preset, bDryRun, bCheckOutFiles, OutReport)` はプロジェクト内の一致ノードへプリセットを一括適用します。`bDryRun = true` の場合は変更を行わずに監査レポートのみを収集し、適用数の戻り値は `0` になります。一括適用APIは自動保存を行いません。対象条件の詳細は[UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets)と[Kawaii Node Audit](/docs/features/node-audit)を参照してください。
+対象条件の詳細は [UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets) と [Kawaii Node Audit](/docs/features/node-audit) を参照してください。
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [Pythonを使用したエディタのスクリプティング](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/scripting-the-unreal-editor-using-python) — Pythonのエディタでの実行方法と、ゲーム実行時には使えない範囲を確認できます。 (UE 5.8)
+- [Pythonを使用したエディタのスクリプティング](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/scripting-the-unreal-editor-using-python) — Python のエディタでの実行方法と、ゲーム実行時には使えない範囲を確認できます（UE 5.8）。
 
 <span id="artist-preparation" hidden />
 <span id="details-artist-preparation-notes" hidden />

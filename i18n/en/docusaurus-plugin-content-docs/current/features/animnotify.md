@@ -1,303 +1,224 @@
 ---
 sidebar_position: 8
 title: "AnimNotify"
+description: "Drive external forces, Alpha, settings multipliers, and gusts directly from animation timelines using AnimNotify and AnimNotifyState."
 ---
 
-import DocFigure from '@site/src/components/DocFigure';
 import LegacyReference from '@site/src/components/LegacyReference';
 
 # AnimNotify
 
-:::tip Version Info
-Added in v1.17.0
-:::
+<FeatureLead since="v1.17+ (expanded in v1.22)" audience="For Artists & Animators" sample="04_ExternalForces (Exhibit 4.5)">
+Place Notifies directly on an Animation Sequence timeline to control external forces, physics blend strength (Alpha), settings multipliers, and wind gusts in sync with specific frames or intervals.
+</FeatureLead>
 
-Use AnimNotify to control KawaiiPhysics external forces and Alpha during animations.
+<ProblemSolution
+  items={[
+    {
+      problem: 'You want a sudden burst of impact or wind on hair and clothing at the exact moment of a jump landing or attack hit',
+      solution: 'Drop a single Notify on the target frame of the timeline to trigger an instantaneous external force or gust',
+    },
+    {
+      problem: 'You want to soften physics or stiffen clothing during a specific motion to prevent clipping or instability',
+      solution: 'Use a NotifyState interval to smoothly vary Alpha or Damping / Stiffness multipliers from start to end',
+    },
+    {
+      problem: 'Every time an animation is retimed, Blueprint event triggers have to be manually realigned',
+      solution: 'Authoring control directly on the animation asset keeps physics cues automatically aligned with motion edits',
+    },
+  ]}
+/>
 
-## Overview
+<DocVideo
+  src="/video/sample/animnotify-external-force.mp4"
+  poster="/video/sample/animnotify-external-force.jpg"
+  alt="Two idle characters whose twin-tails are pushed sideways by external forces: the AnimNotify character snaps up briefly and settles back, while the AnimNotifyState character holds the blown pose throughout the interval"
+  caption="Official sample Exhibit 4.5: On the left (AnimNotify), a ×300 force fires for a single instant at 0.5 s and quickly settles; on the right (AnimNotifyState), a ×30 force stays active from 0.5 s to 1.7 s."
+/>
 
-KawaiiPhysics v1.21 and earlier provide these three types of AnimNotify:
+## Quick Reference: Which Notify to Choose
 
-| Class | Type | Purpose |
-|-------|------|---------|
-| UAnimNotify_KawaiiPhysicsAddExternalForce | Notify | Add force instantly |
-| UAnimNotifyState_KawaiiPhysicsAddExternalForce | NotifyState | Apply force during interval |
-| UAnimNotifyState_KawaiiPhysicsSetAlpha | NotifyState | Override Alpha during interval |
+**AnimNotify** fires on a single frame (instant / pulse), while **AnimNotifyState** stays active across a start-to-end interval.
 
-The three types above are available in v1.21 and earlier. Additional multiplier and gust Notifies are covered in the [v1.22.0 section below](#settings-multiplier-notifies).
+| Goal | Notify / NotifyState | Type | Version |
+|---|---|---|---|
+| Apply an instant external force (impact, blast) | `KawaiiPhysics: Add ExternalForce (Pulse)` (`UAnimNotify_KawaiiPhysicsAddExternalForce`) | Notify | v1.17+ |
+| Apply a continuous external force over an interval | `UAnimNotifyState_KawaiiPhysicsAddExternalForce` | NotifyState | v1.17+ |
+| Override physics influence (`Alpha`) over an interval | `UAnimNotifyState_KawaiiPhysicsSetAlpha` | NotifyState | v1.20+ |
+| Scale stiffness, damping, etc. for a set duration after trigger | `KawaiiPhysics: Settings Multiplier (Pulse)` | Notify | v1.22+ |
+| Apply settings multipliers across a motion interval | `KawaiiPhysics: Settings Multiplier` | NotifyState | v1.22+ |
+| Trigger a Procedural Wind gust synced to the animation | `KawaiiPhysics: Trigger Gust` | Notify | v1.22+ |
 
-[View Source](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
+[View C++ Source (GitHub)](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
 
-## AnimNotify vs AnimNotifyState
+---
 
-- **AnimNotify**: Triggers on a single frame. Use for instant impacts
-- **AnimNotifyState**: Operates during start-to-end interval. Use for continuous effects
+## Adding External Forces (Add External Force)
+
+Use **Notify (instant)** for jump landings or attack recoil, and **NotifyState (interval)** for flowing hair during a dash or a sustained skill aura. NotifyState automatically adds the forces on begin and removes them on end.
+
+### Setup Steps
+
+1. Open the Animation Sequence.
+2. Right-click the Notify track and select **Add Notify** (or **Add Notify State**) → **KawaiiPhysics Add External Force**.
+3. For a NotifyState, drag the bar handles to adjust the active interval.
+4. Add external force presets to `AdditionalExternalForces` and configure `FilterTags` if needed.
 
 ![AnimNotifyState External Force](/img/features/animnotify-externalforce.webp)
 
-*External force application via AnimNotifyState*
+*Example of applying external force with AnimNotifyState.*
 
----
-
-## AnimNotify_KawaiiPhysicsAddExternalForce
-
-AnimNotify that adds external force instantly.
-
-### Parameters
+<details>
+<summary>Parameters (Add External Force: shared by Notify and NotifyState)</summary>
 
 | Parameter | Type | Category | Description |
-|-----------|------|----------|-------------|
-| AdditionalExternalForces | TArray\<FInstancedStruct\> | ExternalForce | Array of forces to add |
-| FilterTags | FGameplayTagContainer | ExternalForce | Tags to filter application targets |
-| bFilterExactMatch | bool | ExternalForce | Whether to filter by exact tag match |
+|---|---|---|---|
+| `AdditionalExternalForces` | `TArray<FInstancedStruct>` | ExternalForce | Array of external force presets to add |
+| `FilterTags` | `FGameplayTagContainer` | ExternalForce | GameplayTags used to filter target nodes |
+| `bFilterExactMatch` | `bool` | ExternalForce | Whether to match tags only on exact match |
 
-### Use Cases
-
-- Impact on jump landing
-- Recoil on attack hit
-- Instant wind or explosion
-
-### Setup Steps
-
-1. Open Animation Sequence
-2. Right-click on Notifies track → **Add Notify** → **KawaiiPhysics Add External Force**
-3. Add force presets to **AdditionalExternalForces**
-4. Configure **FilterTags** as needed
+</details>
 
 ---
 
-## AnimNotifyState_KawaiiPhysicsAddExternalForce
+## Adjusting Physics Strength (Set Alpha)
 
-AnimNotifyState that applies external force during the interval. Adds force at notify start and automatically removes it at end.
+`UAnimNotifyState_KawaiiPhysicsSetAlpha` overrides the **Alpha (`0.0` = physics OFF / `1.0` = physics ON)** of KawaiiPhysics nodes during the interval. Use it to tone down physics during specific motions or preserve posed silhouettes in cutscenes.
 
-### Parameters
+### Two Source Modes
 
-| Parameter | Type | Category | Description |
-|-----------|------|----------|-------------|
-| AdditionalExternalForces | TArray\<FInstancedStruct\> | ExternalForce | Array of forces to add |
-| FilterTags | FGameplayTagContainer | ExternalForce | Tags to filter application targets |
-| bFilterExactMatch | bool | ExternalForce | Whether to filter by exact tag match |
+- **`Curve` (default)**: Smoothly blends Alpha using an animation float curve (e.g. `KawaiiPhysicsAlpha`).
+- **`Constant`**: Holds a fixed `ConstantAlpha` value (`0.0`–`1.0`) for the entire interval.
 
-### Use Cases
+#### Controlling Alpha with a Curve
 
-- Hair flowing during dash
-- Special effects during skill activation
-- Continuous environmental forces
+1. Add a float curve to the Animation Sequence and name it (e.g. `KawaiiPhysicsAlpha`).
+2. Key values between `0.0` and `1.0` (e.g. start `1.0` → middle `0.0` → end `1.0`).
+3. Set the NotifyState's `Source` to `Curve` and `CurveName` to the matching curve name.
 
-### Setup Steps
-
-1. Open Animation Sequence
-2. Right-click on Notifies track → **Add Notify State** → **KawaiiPhysics Add External Force**
-3. Drag to set application interval
-4. Add force presets to **AdditionalExternalForces**
-
----
-
-## AnimNotifyState_KawaiiPhysicsSetAlpha
-
-AnimNotifyState that overrides KawaiiPhysics node's Alpha during the interval. Adjust KawaiiPhysics intensity using animation curve values.
-
-### Parameters
-
-#### Alpha Settings
-
-| Parameter | Type | Category | Default | Description |
-|-----------|------|----------|---------|-------------|
-| Source | EKawaiiPhysicsSetAlphaSource | Alpha | Curve | Alpha source type |
-| CurveName | FName | Alpha | - | Curve name when Source=Curve |
-| DefaultAlphaIfNoCurve | float | Alpha | 1.0 | Fallback value when curve unavailable (0.0-1.0) |
-| ConstantAlpha | float | Alpha | 1.0 | Constant value when Source=Constant (0.0-1.0) |
-
-#### Filter Settings
-
-| Parameter | Type | Category | Default | Description |
-|-----------|------|----------|---------|-------------|
-| FilterTags | FGameplayTagContainer | Filter | - | Filter target nodes by tags |
-| bFilterExactMatch | bool | Filter | false | Whether to filter by exact tag match |
-
-### Alpha Source (EKawaiiPhysicsSetAlphaSource)
-
-| Value | Description |
-|-------|-------------|
-| Curve | Use animation float curve |
-| Constant | Use constant value |
-
-### Use Cases
-
-- Reduce physics during specific motions
-- Vary physics influence with animation
-- Physics control during cutscenes
-
-### Using Curves
-
-1. Add a float curve to Animation Sequence
-2. Set curve name (e.g., `KawaiiPhysicsAlpha`)
-3. Set the same name in AnimNotifyState's **CurveName**
-4. Control Alpha value (0.0-1.0) with the curve
-
-```
-// Curve example
-Time 0.0: Alpha = 1.0 (full physics)
-Time 0.5: Alpha = 0.0 (physics off)
-Time 1.0: Alpha = 1.0 (full physics)
-```
-
-:::warning Warning When CurveName Is Not Set
-If **Source = Curve** but **CurveName** is left unset (None), a warning is shown in the Message Log (Asset Check) during editor asset validation (e.g., when saving or loading the Animation Sequence).
-
-```
-AnimNotifyState(KawaiiPhysics_SetAlpha) CurveName is empty in <asset path>
-```
-
-Always set **CurveName** when using curve-based control. Note that if CurveName is set but the curve value cannot be retrieved (e.g., the animation does not contain a curve with that name), no warning is shown and **DefaultAlphaIfNoCurve** is used instead.
+:::warning Warning When CurveName Is Empty
+If `Source = Curve` is selected while `CurveName` is left empty (`None`), editor asset validation (on save or load) logs the warning `AnimNotifyState(KawaiiPhysics_SetAlpha) CurveName is empty` in the Message Log. If `CurveName` is set but the animation does not contain a curve with that name, no warning is logged and `DefaultAlphaIfNoCurve` (default `1.0`) is used as a fallback.
 :::
 
-### Using Constant Value
+<details>
+<summary>Parameters (AnimNotifyState_KawaiiPhysicsSetAlpha)</summary>
 
-```cpp
-// Set physics to 50% during interval
-Source = EKawaiiPhysicsSetAlphaSource::Constant;
-ConstantAlpha = 0.5f;
-```
+| Parameter | Type | Category | Default | Description |
+|---|---|---|---|---|
+| `Source` | `EKawaiiPhysicsSetAlphaSource` | Alpha | `Curve` | Source of the Alpha value (`Curve` / `Constant`) |
+| `CurveName` | `FName` | Alpha | - | Float curve name referenced when `Source = Curve` |
+| `DefaultAlphaIfNoCurve` | `float` | Alpha | `1.0` | Fallback value when the curve cannot be read (`0.0`–`1.0`) |
+| `ConstantAlpha` | `float` | Alpha | `1.0` | Fixed value used when `Source = Constant` (`0.0`–`1.0`) |
+| `FilterTags` | `FGameplayTagContainer` | Filter | - | GameplayTags used to filter target nodes |
+| `bFilterExactMatch` | `bool` | Filter | `false` | Whether to match tags only on exact match |
 
----
-
-## GameplayTag Filtering
-
-The external-force and Alpha Notifies above support node filtering by GameplayTag. Trigger Gust, added in v1.22.0, uses different tags for Nodes and Shared Publisher targets.
-
-### Setup
-
-1. Set **KawaiiPhysicsTag** on KawaiiPhysics node
-
-```cpp
-// In Animation Blueprint's KawaiiPhysics node
-KawaiiPhysicsTag = FGameplayTag::RequestGameplayTag("KawaiiPhysics.Hair");
-```
-
-2. Set target tags in AnimNotify's **FilterTags**
-3. Specify match condition with **bFilterExactMatch**
-
-### Filter Behavior
-
-| bFilterExactMatch | Behavior |
-|-------------------|----------|
-| false | Matches specified tag and its children (parent tags also allowed) |
-| true | Exact match only |
-
-### Example: Distinguishing Multiple KawaiiPhysics Nodes
-
-```
-// GameplayTag hierarchy
-KawaiiPhysics
-├── Hair
-│   ├── Front
-│   └── Back
-├── Skirt
-└── Cape
-```
-
-```cpp
-// Apply force to Hair only
-FilterTags.AddTag("KawaiiPhysics.Hair");
-bFilterExactMatch = false; // Hair.Front, Hair.Back also targeted
-
-// Apply force to Hair.Front only
-FilterTags.AddTag("KawaiiPhysics.Hair.Front");
-bFilterExactMatch = true; // Exact match only
-```
+</details>
 
 ---
 
-## Best Practices
+## Settings Multiplier / Trigger Gust (v1.22+) {#settings-multiplier-notifies}
 
-### 1. NotifyState Interval Settings
+<VersionBadge>v1.22+</VersionBadge>
 
-- Align start/end with natural animation breaks
-- Use Alpha curve near start/end to avoid abrupt changes
+### When to Use {#new-notifies-when-to-use}
 
-### 2. Performance Considerations
+Without modifying your base physics setup, you can author animation-driven moments—such as softening hair on landing, stiffening clothing during an attack, or firing a gust on a sword swing—directly on the timeline.
 
-- Avoid triggering many AnimNotifies simultaneously
-- Keep complex force calculations minimal
+### Choosing a Notify {#new-notifies-choose}
 
-### 3. Debugging
-
-- Set `bDrawDebug = true` on force presets to visualize vectors
-- Verify behavior in Animation Editor preview
-
----
-
-## Settings Multiplier / Trigger Gust (v1.22.0) {#settings-multiplier-notifies}
-
-:::tip Version Info
-Added in v1.22.0
-:::
-
-### Overview {#new-notifies-when-to-use}
-
-You may want softer hair at a landing or looser clothing during an attack. If timing is driven only by gameplay events, revising the animation also requires adjusting when those calls occur.
-
-The new Notifies record multiplier or gust timing on the animation. They help artists adjust the event time or interval. Use these alongside the existing external-force and Alpha Notifies described above.
-
-### Notify Types {#new-notifies-choose}
-
-| Goal | Type |
+| Goal | Notify Type |
 |---|---|
-| Change motion for a duration after an event | `KawaiiPhysics: Settings Multiplier (Pulse)` |
-| Apply multipliers during an action interval | NotifyState `KawaiiPhysics: Settings Multiplier` |
-| Trigger a gust with the animation | `KawaiiPhysics: Trigger Gust` |
+| Change sway behavior for a fixed duration after an event | `KawaiiPhysics: Settings Multiplier (Pulse)` |
+| Apply multipliers across an action interval | NotifyState `KawaiiPhysics: Settings Multiplier` |
+| Trigger a wind gust synced to the animation | `KawaiiPhysics: Trigger Gust` |
 
-### Adding Settings Multiplier (Pulse) {#new-notifies-artist-setup}
+### Quick Setup: Settings Multiplier (Pulse) {#new-notifies-artist-setup}
 
-1. Open the Animation Sequence.
-2. Select the time when the effect should begin.
-3. Add `KawaiiPhysics: Settings Multiplier (Pulse)` on the Notify track (the following setting is an example).
-4. Set Stiffness in `SettingsScale` to 0.5; leave other scales at 1.
-5. Play and compare motion before and after the Notify.
+This example halves `Stiffness` temporarily at a landing frame:
 
-### Settings Multiplier (Pulse) {#new-notifies-pulse}
+1. Open the Animation Sequence and scrub to the frame where the effect should begin.
+2. Add `KawaiiPhysics: Settings Multiplier (Pulse)` to the Notify track.
+3. In `SettingsScale`, set `Stiffness` to `0.5` (leave the other multipliers at `1`).
+4. Set `Duration` to the total active time (including fades).
+5. Play the animation and compare the motion before and after the Notify.
 
-Duration includes both fades. Zero or negative Duration does nothing. Pulse does not keep a stop handle; use NotifyState or an API for an event requiring early release.
+### Settings Multiplier (Pulse) Details {#new-notifies-pulse}
 
-### Settings Multiplier NotifyState {#new-notifies-state}
+- `Duration` is the total time including fade-in and fade-out (values `<= 0` do nothing).
+- Pulse does not retain a stop handle. If you need to cancel the effect early, use the NotifyState or the [transient-effect runtime API](/docs/api/transient-effects#settings-blueprint).
 
-NotifyState applies `SettingsScale` over its interval. `Curve` uses the animation curve named by `CurveName` as weight.
+### Settings Multiplier NotifyState Details {#new-notifies-state}
 
-Envelope accumulates NotifyTick `FrameDeltaTime`. It may drift from the interval with changed PlayRate, reverse playback, or scrubbing. Use Curve when the weight must follow animation time under those conditions. Missing curves default to weight 1, so check the curve name.
+Applies `SettingsScale` over the NotifyState interval using one of two weight modes: `Envelope` or `Curve`.
 
-When a Montage is interrupted, or Curve mode ends, the current weight fades out over `BlendOutTime`. Check that interrupted playback returns as intended too.
+- **`Curve` mode**: Reads the animation curve named by `CurveName` as the weight. Use this mode when the weight must stay **accurately synced under PlayRate changes, reverse playback, or timeline scrubbing**. (Missing curves default to weight `1`, so double-check the curve name.)
+- **`Envelope` mode**: Accumulates NotifyTick `FrameDeltaTime`, so elapsed time can drift from the interval when PlayRate changes, playback reverses, or the timeline is scrubbed.
+- **Interruption and end release**: When a Montage is interrupted or Curve mode ends, the current weight fades back to baseline over `BlendOutTime`.
 
 ### Trigger Gust {#new-notifies-trigger-gust}
 
-Add an enabled Procedural Wind to the target node's External Forces. Leaving Gust Direction at zero inherits direction and related settings from that wind.
+Before using this Notify, add an enabled [Procedural Wind](/docs/features/procedural-wind) to the target node's `External Forces`.
 
-Add `KawaiiPhysics: Trigger Gust` to the Notify track, set `Strength`, `RiseTime`, `HoldTime`, and `DecayTime`, then play the animation. `Strength` defaults to 0, which produces no gust.
+1. Add `KawaiiPhysics: Trigger Gust` to the Notify track.
+2. Set `Strength` (defaults to `0`, so set a value greater than `0`), `RiseTime`, `HoldTime`, and `DecayTime`.
+3. Leave `Gust Direction` at zero to inherit the wind direction already configured on the node.
 
-For this mesh, use `Gust Target=Kawaii Physics Nodes`. To send to hair and clothing together, prepare a [Kawaii Physics Shared Publisher](/docs/features/shared-publisher), select `Shared Publisher`, and set `Shared Publisher Tag` to the publisher's `Shared Group Tag` (matched exactly; a parent tag does not match). Filter Tags and Gust Direction are not used in that mode.
+#### Sending a Gust to Multiple Meshes (Shared Publisher)
+
+<VersionBadge variant="experimental">Experimental (v1.22)</VersionBadge>
+
+- To target nodes on the same mesh, set `Gust Target` to **`Kawaii Physics Nodes`**.
+- To trigger hair and clothing meshes together, set up a [Kawaii Physics Shared Publisher](/docs/features/shared-publisher), set `Gust Target` to **`Shared Publisher`**, and set `Shared Publisher Tag` to an **exact match** of the publisher's `Shared Group Tag` (parent tags do not match; in `Shared Publisher` mode, `Filter Tags` and `Gust Direction` are unused).
 
 :::warning Experimental Feature
-Shared Publisher is an experimental feature in v1.22. Its settings and behavior may change in the next version. In the editor, the display names of Trigger Gust's `Gust Target` and `Shared Publisher Tag` carry "(Experimental)".
+Shared Publisher is an experimental feature in v1.22, and its settings or behavior may change in future releases. In the editor, `Gust Target` and `Shared Publisher Tag` carry `(Experimental)` in their display names.
 :::
 
-[Property and playback contracts](/docs/api/animation-notifies)
+For complete property definitions and playback contracts, see the [Animation Notifies Reference](/docs/api/animation-notifies).
 
 <span id="new-notifies-check" hidden />
 
 <LegacyReference redirect renderAnchors={false} targets={{"new-notifies-check": "/en/docs/features/animnotify#new-notifies-trigger-gust"}} to="/en/docs/features/animnotify#new-notifies-trigger-gust" label="Related specifications and usage" />
 
+---
+
+## GameplayTag Filtering
+
+External-force, Alpha, and Settings Multiplier Notifies all support `GameplayTag` filtering so you can target specific body parts or chains. (Only Trigger Gust in `Shared Publisher` mode uses `Shared Publisher Tag` instead.)
+
+### Setup Steps
+
+1. Assign `KawaiiPhysicsTag` on each KawaiiPhysics node in the AnimGraph (e.g. `KawaiiPhysics.Hair.Front`).
+2. Add the target tag(s) to the Notify's `FilterTags`.
+3. Choose the matching rule with `bFilterExactMatch`.
+
+| `bFilterExactMatch` | Matched Nodes | Example when specifying `KawaiiPhysics.Hair` |
+|---|---|---|
+| `false` (default) | The specified tag and all descendant tags | Matches `Hair`, `Hair.Front`, and `Hair.Back` |
+| `true` | Exact tag match only | Matches `Hair` only (`Hair.Front` is excluded) |
+
+<details>
+<summary>Practical Tips (Preventing Pops & Visual Debugging)</summary>
+
+- **Avoid abrupt transitions**: Align NotifyState start and end points with natural motion beats, and use curves or `BlendOutTime` on Alpha and Multiplier Notifies to prevent sudden snaps.
+- **Limit simultaneous triggers**: Avoid stacking many heavy external-force Notifies on the same frame.
+- **Verify in the preview viewport**: Enable `bDrawDebug = true` on external-force presets to visualize force vectors directly in the Animation Editor.
+
+</details>
+
 ## Related Pages
 
-- [External Force Presets](/docs/features/external-force-presets) - External force preset details
-- [External Forces Parameters](/docs/parameters/external-forces) - AnimNode external force parameters
-- [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) - Blueprint API
+- [Settings Multiplier](/docs/features/settings-multipliers) — Field boundary conditions and lifetime rules
+- [External Force Presets](/docs/features/external-force-presets) — Force preset types and tuning
+- [External Forces Parameters](/docs/parameters/external-forces) — AnimNode external-force parameters
+- [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) — Blueprint / C++ runtime control
 
 <LegacyReference targets={{"programmer-details": "/en/docs/api/animation-notifies#programmer-details"}} to="/en/docs/api/animation-notifies" label="Read the detailed Notify reference" />
 
 <LegacyReference targets={{"new-notifies-references": "/en/docs/features/animnotify#ue-docs"}} to="/en/docs/features/animnotify#ue-docs" label="Read Related Documentation" />
 
-## Related UE documentation {#ue-docs}
+## Related UE Documentation {#ue-docs}
 
-- [Animation Notifies](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) — Review Notify tracks, NotifyState intervals, and event firing conditions. (UE 5.8)
+- [Animation Notifies](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) — Review Notify tracks, NotifyState intervals, and trigger conditions (UE 5.8).
 
 <LegacyReference redirect targets={{"new-notifies-result": "/en/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-tuning": "/en/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-common-pitfalls": "/en/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-prerequisites": "/en/docs/features/animnotify#new-notifies-artist-setup"}} to="/en/docs/features/animnotify#new-notifies-artist-setup" label="Usage" />

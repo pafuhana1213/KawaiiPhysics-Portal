@@ -1,297 +1,217 @@
 ---
 sidebar_position: 8
 title: "AnimNotify"
+description: "アニメーションのタイミングや区間に合わせて、外力・Alpha・設定倍率・突風を直接制御するAnimNotifyガイド。"
 ---
 
-import DocFigure from '@site/src/components/DocFigure';
 import LegacyReference from '@site/src/components/LegacyReference';
-import DocVideo from '@site/src/components/DocVideo';
 
 # AnimNotify
 
-:::tip バージョン情報
-v1.17.0で追加
-:::
+<FeatureLead since="v1.17+（v1.22で拡張）" audience="アーティスト・アニメーター向け" sample="04_ExternalForces（展示 4.5）">
+Animation Sequence のタイムライン上に Notify を置くだけで、モーションのタイミングや区間に合わせて外力・物理の強さ（Alpha）・設定倍率・突風を直接コントロールできます。
+</FeatureLead>
 
-AnimNotifyを使用して、アニメーション中にKawaiiPhysicsの外力やAlphaを制御できます。
+<ProblemSolution
+  items={[
+    {
+      problem: 'ジャンプ着地や攻撃ヒットの瞬間だけ、髪や服に勢いよく衝撃や風を与えたい',
+      solution: 'タイムラインの該当フレームに Notify を1つ置くだけで、瞬間的な外力や突風を発生させられます',
+    },
+    {
+      problem: '特定のモーション中だけ物理を弱めたり、衣装を硬くして破綻を防ぎたい',
+      solution: 'NotifyState で開始〜終了区間を指定し、Alpha や Damping / Stiffness の倍率を滑らかに変化させられます',
+    },
+    {
+      problem: 'モーション尺を修正するたびに、Blueprint 側のイベント発火タイミングを合わせ直すのが大変',
+      solution: 'アニメーションアセット自体に制御を持たせられるため、モーション編集に自動で追従します',
+    },
+  ]}
+/>
 
-## 概要
+<DocVideo
+  src="/video/sample/animnotify-external-force.mp4"
+  poster="/video/sample/animnotify-external-force.jpg"
+  alt="待機モーションのキャラクター2体のツインテールが外力で横へ流され、AnimNotifyの方は一瞬はね上がってすぐ戻り、AnimNotifyStateの方は区間のあいだ流れたままになる録画"
+  caption="公式サンプル展示 4.5：左（AnimNotify）は0.5秒で一瞬だけ×300の力を加えてすぐ戻り、右（AnimNotifyState）は0.5〜1.7秒のあいだ×30の力をかけ続けます。"
+/>
 
-外力の適用やAlphaの制御を行う基本のAnimNotifyとして、次の3種類を提供しています。
+## どれを選ぶか（早見表）
 
-| クラス | 種類 | 用途 |
-|--------|------|------|
-| UAnimNotify_KawaiiPhysicsAddExternalForce | Notify | 瞬間的に外力を追加 |
-| UAnimNotifyState_KawaiiPhysicsAddExternalForce | NotifyState | 区間中に外力を適用 |
-| UAnimNotifyState_KawaiiPhysicsSetAlpha | NotifyState | 区間中にAlphaを上書き |
+**AnimNotify** は単一フレームで発火（瞬間・パルス）、**AnimNotifyState** は開始〜終了の区間中ずっと効きます。
 
-v1.22.0で追加された設定倍率や突風を制御するNotifyについては、[Settings Multiplier / Trigger Gust（v1.22.0）](#settings-multiplier-notifies)を参照してください。
+| やりたいこと | 使う Notify / NotifyState | 種類 | バージョン |
+|---|---|---|---|
+| 瞬間的に外力（衝撃・爆風）を加える | `KawaiiPhysics: Add ExternalForce (Pulse)`（`UAnimNotify_KawaiiPhysicsAddExternalForce`） | Notify | v1.17+ |
+| 区間中ずっと外力をかけ続ける | `UAnimNotifyState_KawaiiPhysicsAddExternalForce` | NotifyState | v1.17+ |
+| 区間中の物理のかかり具合（Alpha）を変える | `UAnimNotifyState_KawaiiPhysicsSetAlpha` | NotifyState | v1.20+ |
+| 発火から一定時間だけ硬さ・減衰などを変える | `KawaiiPhysics: Settings Multiplier (Pulse)` | Notify | v1.22+ |
+| 区間中に硬さ・減衰などの倍率を効かせる | `KawaiiPhysics: Settings Multiplier` | NotifyState | v1.22+ |
+| モーションに合わせて Procedural Wind の突風を起こす | `KawaiiPhysics: Trigger Gust` | Notify | v1.22+ |
 
-[ソースを見る](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
+[C++ ソースを見る（GitHub）](https://github.com/pafuhana1213/KawaiiPhysics/tree/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNotifies)
 
-## AnimNotify vs AnimNotifyState
+---
 
-- **AnimNotify**: 単一フレームでトリガーされます。瞬間的な衝撃などに使用します。
-- **AnimNotifyState**: 開始〜終了の区間で動作します。継続的な効果に使用します。
+## 外力を加える（Add External Force）
 
-<DocVideo src="/video/sample/animnotify-external-force.mp4" poster="/video/sample/animnotify-external-force.jpg" alt="待機モーションのキャラクター2体のツインテールが外力で横へ流され、AnimNotifyの方は一瞬はね上がってすぐ戻り、AnimNotifyStateの方は区間のあいだ流れたままになる録画" caption="公式サンプル展示4.5の実機録画です。2体とも待機モーションで、力の向きはどちらも+Y（World）です。左はAnimNotify_KawaiiPhysicsAddExternalForceで、0.5秒の時点で一度だけ×300の力を加えるため、ツインテールが一瞬はね上がってすぐ戻ります。右はAnimNotifyState_KawaiiPhysicsAddExternalForceで、0.5〜1.7秒の区間に×30の力を加え続けるため、そのあいだツインテールが流れたままになります。" />
+ジャンプ着地・攻撃の反動には **Notify（瞬間）**、ダッシュ中の髪の流れやスキル発動中のオーラには **NotifyState（区間）** を使います。NotifyState は開始時に外力を追加し、終了時に自動削除します。
+
+### 設定手順
+
+1. Animation Sequence を開きます。
+2. Notify トラックで右クリックし、**Add Notify**（または **Add Notify State**）→ **KawaiiPhysics Add External Force** を追加します。
+3. NotifyState の場合は、バーをドラッグして適用区間を調整します。
+4. `AdditionalExternalForces` に外力プリセットを追加し、必要に応じて `FilterTags` を設定します。
 
 ![AnimNotifyState External Force](/img/features/animnotify-externalforce.webp)
 
-*AnimNotifyStateによる外力の適用例です。*
+*AnimNotifyState による外力の適用例です。*
 
----
-
-## AnimNotify_KawaiiPhysicsAddExternalForce
-
-瞬間的に外力を追加するAnimNotifyです。
-
-### パラメータ
+<details>
+<summary>パラメータ一覧（Add External Force：Notify / NotifyState 共通）</summary>
 
 | パラメータ | 型 | カテゴリ | 説明 |
-|-----------|-----|----------|------|
-| AdditionalExternalForces | TArray\<FInstancedStruct\> | ExternalForce | 追加する外力の配列 |
-| FilterTags | FGameplayTagContainer | ExternalForce | 適用対象をフィルタリングするTag |
-| bFilterExactMatch | bool | ExternalForce | Tagの完全一致によるフィルタリングの有効化 |
+|---|---|---|---|
+| `AdditionalExternalForces` | `TArray<FInstancedStruct>` | ExternalForce | 追加する外力プリセットの配列 |
+| `FilterTags` | `FGameplayTagContainer` | ExternalForce | 適用対象を絞り込む GameplayTag |
+| `bFilterExactMatch` | `bool` | ExternalForce | Tag の完全一致のみを対象にするか |
 
-### 使用シーン
-
-- ジャンプ着地時の衝撃
-- 攻撃ヒット時の反動
-- 瞬間的な風や爆発
-
-### 設定手順
-
-1. Animation Sequenceを開きます。
-2. Notifyトラックで右クリックし、**Add Notify** → **KawaiiPhysics Add External Force** を選択します。
-3. **AdditionalExternalForces** に外力プリセットを追加します。
-4. 必要に応じて **FilterTags** を設定します。
+</details>
 
 ---
 
-## AnimNotifyState_KawaiiPhysicsAddExternalForce
+## 物理の効き具合を変える（Set Alpha）
 
-区間中に外力を適用するAnimNotifyStateです。Notifyの開始時に外力を追加し、終了時に自動的に削除します。
+`UAnimNotifyState_KawaiiPhysicsSetAlpha` は、指定区間中の KawaiiPhysics ノードの **Alpha（0.0 = 物理OFF / 1.0 = 物理ON）** を上書きします。特定モーション中だけ物理を弱めたり、カットシーンでポーズを崩さないようにしたいときに使います。
 
-### パラメータ
+### 2つの指定方法（Source）
 
-| パラメータ | 型 | カテゴリ | 説明 |
-|-----------|-----|----------|------|
-| AdditionalExternalForces | TArray\<FInstancedStruct\> | ExternalForce | 追加する外力の配列 |
-| FilterTags | FGameplayTagContainer | ExternalForce | 適用対象をフィルタリングするTag |
-| bFilterExactMatch | bool | ExternalForce | Tagの完全一致によるフィルタリングの有効化 |
+- **`Curve`（デフォルト）**：アニメーションのフロートカーブ（例：`KawaiiPhysicsAlpha`）の値で滑らかにブレンドします。
+- **`Constant`**：区間中ずっと `ConstantAlpha`（0.0〜1.0）の固定値にします。
 
-### 使用シーン
+#### カーブで制御する手順
 
-- ダッシュ中の髪の流れ
-- スキル発動中の特殊エフェクト
-- 環境による継続的な力
+1. Animation Sequence にフロートカーブを追加し、名前を付けます（例：`KawaiiPhysicsAlpha`）。
+2. カーブに 0.0〜1.0 のキーを打ちます（例：開始 `1.0` → 中間 `0.0` → 終了 `1.0`）。
+3. NotifyState の `Source` を `Curve`、`CurveName` に同じ名前を設定します。
 
-### 設定手順
-
-1. Animation Sequenceを開きます。
-2. Notifyトラックで右クリックし、**Add Notify State** → **KawaiiPhysics Add External Force** を選択します。
-3. ドラッグして適用区間を設定します。
-4. **AdditionalExternalForces** に外力プリセットを追加します。
-
----
-
-## AnimNotifyState_KawaiiPhysicsSetAlpha
-
-区間中にKawaiiPhysicsノードのAlphaを上書きするAnimNotifyStateです。アニメーションカーブの値でKawaiiPhysicsのかかり具合を調整できます。
-
-### パラメータ
-
-#### Alpha設定
-
-| パラメータ | 型 | カテゴリ | デフォルト | 説明 |
-|-----------|-----|----------|-----------|------|
-| Source | EKawaiiPhysicsSetAlphaSource | Alpha | Curve | Alphaの取得元 |
-| CurveName | FName | Alpha | - | Source=Curveのときに参照するカーブ名 |
-| DefaultAlphaIfNoCurve | float | Alpha | 1.0 | カーブが取得できないときのフォールバック値（0.0〜1.0） |
-| ConstantAlpha | float | Alpha | 1.0 | Source=Constantのときに使う固定値（0.0〜1.0） |
-
-#### フィルタ設定
-
-| パラメータ | 型 | カテゴリ | デフォルト | 説明 |
-|-----------|-----|----------|-----------|------|
-| FilterTags | FGameplayTagContainer | Filter | - | 適用対象をフィルタリングするTag |
-| bFilterExactMatch | bool | Filter | false | Tagの完全一致によるフィルタリングの有効化 |
-
-### Alpha Source (EKawaiiPhysicsSetAlphaSource)
-
-| 値 | 説明 |
-|---|---|
-| Curve | アニメーションのフロートカーブを使用 |
-| Constant | 固定値を使用 |
-
-### 使用シーン
-
-- 特定モーション中に物理を弱める
-- アニメーションに合わせて物理の影響度を変化
-- カットシーン中の物理制御
-
-### カーブを使用する場合
-
-1. Animation Sequenceにフロートカーブを追加します。
-2. カーブ名を設定します（例: `KawaiiPhysicsAlpha`）。
-3. AnimNotifyStateの **CurveName** に同じ名前を設定します。
-4. カーブでAlpha値（0.0〜1.0）を制御します。
-
-```
-// カーブの例
-Time 0.0: Alpha = 1.0 (物理フル)
-Time 0.5: Alpha = 0.0 (物理オフ)
-Time 1.0: Alpha = 1.0 (物理フル)
-```
-
-:::warning CurveName未設定時の警告
-**Source = Curve** のまま **CurveName** が未設定（None）の場合、エディタでのアセット検証時（Animation Sequenceの保存・読み込み時など）にMessage Log（Asset Check）へ警告が表示されます。
-
-```
-AnimNotifyState(KawaiiPhysics_SetAlpha) CurveName is empty in <アセットパス>
-```
-
-カーブ制御を使う場合は必ず **CurveName** を設定してください。なお、`CurveName` を設定していてもカーブの値が取得できない場合（アニメーションに該当カーブが存在しないなど）は、警告は出ずに **DefaultAlphaIfNoCurve** の値が使用されます。
+:::warning CurveName 未設定時の警告
+`Source = Curve` のまま `CurveName` が空（`None`）の場合、アセット検証時（保存・読み込み時）に Message Log へ `AnimNotifyState(KawaiiPhysics_SetAlpha) CurveName is empty` の警告が出ます。なお、`CurveName` を指定していても該当カーブがアニメーションに存在しない場合は、警告を出さず `DefaultAlphaIfNoCurve`（デフォルト `1.0`）が使われます。
 :::
 
-### 固定値を使用する場合
+<details>
+<summary>パラメータ一覧（AnimNotifyState_KawaiiPhysicsSetAlpha）</summary>
 
-```cpp
-// 区間中は物理を50%に
-Source = EKawaiiPhysicsSetAlphaSource::Constant;
-ConstantAlpha = 0.5f;
-```
+| パラメータ | 型 | カテゴリ | デフォルト | 説明 |
+|---|---|---|---|---|
+| `Source` | `EKawaiiPhysicsSetAlphaSource` | Alpha | `Curve` | Alpha の取得元（`Curve` / `Constant`） |
+| `CurveName` | `FName` | Alpha | - | `Source = Curve` 時に参照するフロートカーブ名 |
+| `DefaultAlphaIfNoCurve` | `float` | Alpha | `1.0` | カーブが取得できないときのフォールバック値（0.0〜1.0） |
+| `ConstantAlpha` | `float` | Alpha | `1.0` | `Source = Constant` 時に使う固定値（0.0〜1.0） |
+| `FilterTags` | `FGameplayTagContainer` | Filter | - | 適用対象を絞り込む GameplayTag |
+| `bFilterExactMatch` | `bool` | Filter | `false` | Tag の完全一致のみを対象にするか |
 
----
-
-## GameplayTagによるフィルタリング
-
-上記の外力・Alpha NotifyはGameplayTagによるノードのフィルタリングに対応しています。v1.22.0で追加されたTrigger Gustは、Nodes宛てとShared Publisher宛てで使うタグが異なります。
-
-### 設定方法
-
-1. KawaiiPhysicsノードの **KawaiiPhysicsTag** を設定します。
-
-```cpp
-// Animation Blueprint内のKawaiiPhysicsノード
-KawaiiPhysicsTag = FGameplayTag::RequestGameplayTag("KawaiiPhysics.Hair");
-```
-
-2. AnimNotifyの **FilterTags** に対象Tagを設定します。
-3. **bFilterExactMatch** で一致条件を指定します。
-
-### フィルタ動作
-
-| bFilterExactMatch | 動作 |
-|-------------------|------|
-| false | 指定したTagおよびその配下の子Tagにマッチ |
-| true | 指定したTagに完全一致するノードのみにマッチ |
-
-### 例: 複数のKawaiiPhysicsノードを区別
-
-```
-// GameplayTag階層
-KawaiiPhysics
-├── Hair
-│   ├── Front
-│   └── Back
-├── Skirt
-└── Cape
-```
-
-```cpp
-// Hairのみに外力を適用
-FilterTags.AddTag("KawaiiPhysics.Hair");
-bFilterExactMatch = false; // Hair.Front, Hair.Backも対象
-
-// Hair.Frontのみに外力を適用
-FilterTags.AddTag("KawaiiPhysics.Hair.Front");
-bFilterExactMatch = true; // 完全一致のみ
-```
+</details>
 
 ---
 
-## ベストプラクティス
+## Settings Multiplier / Trigger Gust（v1.22+） {#settings-multiplier-notifies}
 
-### 1. NotifyStateの区間設定
+<VersionBadge>v1.22+</VersionBadge>
 
-- 開始・終了をアニメーションの自然な区切りに合わせます。
-- 急激な変化を避けるため、開始/終了付近でAlphaカーブを使用します。
+### どんなときに使うか {#new-notifies-when-to-use}
 
-### 2. パフォーマンス考慮
+ベースとなる物理設定を書き換えずに、「着地の瞬間だけ髪を柔らかくする」「攻撃の間だけ服を硬くする」「剣を振るタイミングに合わせて突風を起こす」といった演出をアニメーション上で直接組めます。
 
-- 多数のAnimNotifyを同時にトリガーしないようにします。
-- 複雑な外力計算は控えめにします。
-
-### 3. デバッグ
-
-- 外力プリセットの `bDrawDebug = true` でベクトルを可視化します。
-- Animation Editorのプレビューで動作を確認します。
-
----
-
-## Settings Multiplier / Trigger Gust（v1.22.0） {#settings-multiplier-notifies}
-
-:::tip バージョン情報
-v1.22.0で追加
-:::
-
-### 概要 {#new-notifies-when-to-use}
-
-`Settings Multiplier` と `Trigger Gust` を使うと、着地の瞬間だけ髪の硬さを変えたり、攻撃動作の間だけ服を柔らかくしたり、モーションに合わせて突風を発生させたりできます。開始時刻や適用区間をアニメーションアセット上に直接配置できるため、モーションを修正した際にもゲーム側イベントの呼び出しタイミングを合わせ直す手間を省けます。前述の外力追加・Alpha制御Notifyと、目的に合わせて使い分けてください。
-
-### Notifyの種類 {#new-notifies-choose}
+### Notify の種類 {#new-notifies-choose}
 
 | やりたいこと | 選ぶ種類 |
 |---|---|
 | 発火から指定秒数だけ揺れ方を変える | `KawaiiPhysics: Settings Multiplier (Pulse)` |
-| 動作の区間中に倍率を効かせる | NotifyStateの `KawaiiPhysics: Settings Multiplier` |
+| 動作の区間中に倍率を効かせる | NotifyState の `KawaiiPhysics: Settings Multiplier` |
 | アニメーションに合わせて突風を起こす | `KawaiiPhysics: Trigger Gust` |
 
-### Settings Multiplier (Pulse)の追加 {#new-notifies-artist-setup}
+### 最短手順：Settings Multiplier (Pulse) {#new-notifies-artist-setup}
 
-1. Animation Sequenceを開きます。
-2. 効果を開始したい時刻にタイムラインを合わせます。
-3. Notifyトラックへ `KawaiiPhysics: Settings Multiplier (Pulse)` を追加します（以下はStiffnessを変更する例です）。
-4. `SettingsScale` のStiffnessを `0.5` に設定し、その他の倍率は `1` のままにします。
-5. アニメーションを再生し、Notifyの前後で揺れ方を比較します。
+以下は、着地などのタイミングで一時的に `Stiffness` を半分にする例です。
 
-### Settings Multiplier (Pulse) {#new-notifies-pulse}
+1. Animation Sequence を開き、効果を始めたい時刻にタイムラインを合わせます。
+2. Notify トラックへ `KawaiiPhysics: Settings Multiplier (Pulse)` を追加します。
+3. `SettingsScale` の `Stiffness` を `0.5` に設定します（他の倍率は `1` のまま）。
+4. `Duration` に効果時間（フェード含む）を設定します。
+5. アニメーションを再生し、Notify の前後で揺れ方を比べます。
 
-`Duration` はフェード時間を含む合計の適用時間です（`0` 以下の場合は動作しません）。Pulseは停止用のハンドルを保持しないため、途中で解除したい場合はNotifyStateまたはランタイムAPIを使用してください。
+### Settings Multiplier (Pulse) の仕様 {#new-notifies-pulse}
 
-### Settings Multiplier NotifyState {#new-notifies-state}
+- `Duration` はフェード時間を含む合計時間です（`0` 以下では動作しません）。
+- Pulse は停止ハンドルを保持しないため、途中で打ち切りたい場合は NotifyState または[ランタイム API](/docs/api/transient-effects#settings-blueprint)を使ってください。
 
-NotifyStateは、配置した区間中に `SettingsScale` の倍率を適用します。`Curve` モードを選択すると、`CurveName` で指定したアニメーションカーブの値が重みとして使われます。
+### Settings Multiplier NotifyState の仕様 {#new-notifies-state}
 
-`Envelope` モードはNotifyTickの `FrameDeltaTime` を累積して経過時間を計算するため、PlayRateの変更・逆再生・タイムラインのスクラブ時には区間の時刻とずれる場合があります。これらの状況でもアニメーションの時刻に正確に同期させたい場合は `Curve` モードを使用してください。カーブが取得できないときのデフォルトの重みは `1` となるため、カーブ名の指定ミスにも注意してください。
+配置した区間中に `SettingsScale` の倍率を適用します。重み付けには `Envelope` と `Curve` の2モードがあります。
 
-Montageが中断された場合やCurveモードが終了した場合は、その時点の重みから `BlendOutTime` 秒かけて元の設定へ戻ります。
+- **`Curve` モード**：`CurveName` で指定したアニメーションカーブの値を重みとして使います。**PlayRate 変更・逆再生・タイムラインスクラブにも正確に同期**させたい場合はこちらを選んでください（カーブ取得失敗時のデフォルト重みは `1` なので名前ミスに注意）。
+- **`Envelope` モード**：NotifyTick の `FrameDeltaTime` を累積して経過時間を計算するため、PlayRate 変更や逆再生・スクラブ時に区間の時刻とずれる場合があります。
+- **中断・終了時の復帰**：Montage が中断された場合や Curve モードが終了した場合は、その時点の重みから `BlendOutTime` 秒かけて元の設定へ戻ります。
 
-### Trigger Gust {#new-notifies-trigger-gust}
+### Trigger Gust（突風を発生させる） {#new-notifies-trigger-gust}
 
-対象ノードの `External Forces` に有効なProcedural Windをあらかじめ追加しておきます。`Gust Direction` をゼロのままにすると、ノード側に設定された風の方向などをそのまま引き継ぎます。
+対象ノードの `External Forces` に有効な [Procedural Wind](/docs/features/procedural-wind) をあらかじめ追加したうえで使います。
 
-Notifyトラックへ `KawaiiPhysics: Trigger Gust` を追加し、`Strength`、`RiseTime`、`HoldTime`、`DecayTime` を設定して再生します。`Strength` のデフォルトは `0` のため、未変更のままでは突風が発生しない点に注意してください。
+1. Notify トラックへ `KawaiiPhysics: Trigger Gust` を追加します。
+2. `Strength`（デフォルト `0` のため必ず 0 より大きく設定）、`RiseTime`、`HoldTime`、`DecayTime` を設定します。
+3. `Gust Direction` をゼロのままにすると、ノード側に設定された風の方向をそのまま引き継ぎます。
 
-同じメッシュ内のノードへ突風を送る場合は `Gust Target` に `Kawaii Physics Nodes` を指定します。髪と服など複数のメッシュへ同時に送りたい場合は [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) を用意し、`Gust Target` を `Shared Publisher` に設定したうえで、`Shared Publisher Tag` をPublisher側の `Shared Group Tag` と同じタグに合わせます（完全一致で照合されるため、親タグでは一致しません）。`Shared Publisher` モードでは `Filter Tags` と `Gust Direction` は使用されません。
+#### 複数メッシュへ同時に突風を送る（Shared Publisher）
 
-:::warning 実験的機能
-Shared Publisherはv1.22時点では実験的機能であり、今後のバージョンで設定や挙動が変更される可能性があります。エディタ上では、Trigger Gustの `Gust Target` と `Shared Publisher Tag` の表示名に「(Experimental)」が付きます。
+<VersionBadge variant="experimental">実験的機能（v1.22）</VersionBadge>
+
+- 同じメッシュ内のノードへ送る場合は `Gust Target` を **`Kawaii Physics Nodes`** にします。
+- 髪と服など別メッシュへ同時に送りたい場合は [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) を用意し、`Gust Target` を **`Shared Publisher`**、`Shared Publisher Tag` を Publisher 側の `Shared Group Tag` と**完全一致**するタグに設定します（親タグでは一致しません。また `Shared Publisher` モードでは `Filter Tags` と `Gust Direction` は使用されません）。
+
+:::warning 実験的機能について
+Shared Publisher は v1.22 時点では実験的機能であり、今後のバージョンで設定や挙動が変わる可能性があります。エディタでは `Gust Target` と `Shared Publisher Tag` に「(Experimental)」と表示されます。
 :::
 
-[プロパティ・再生仕様リファレンス](/docs/api/animation-notifies)
+詳しいプロパティと再生仕様は [アニメーション Notify リファレンス](/docs/api/animation-notifies) を参照してください。
 
 <span id="new-notifies-check" hidden />
 
 <LegacyReference redirect renderAnchors={false} targets={{"new-notifies-check": "/docs/features/animnotify#new-notifies-trigger-gust"}} to="/docs/features/animnotify#new-notifies-trigger-gust" label="関連する仕様・操作へ" />
 
+---
+
+## GameplayTagによるフィルタリング {#gameplaytagによるフィルタリング}
+
+外力・Alpha・Settings Multiplier の各 Notify は、`GameplayTag` で「どの部位のノードだけに効かせるか」を絞り込めます（Trigger Gust の `Shared Publisher` 宛てのみ `Shared Publisher Tag` を使用）。
+
+### 設定手順
+
+1. AnimGraph 内の KawaiiPhysics ノードに `KawaiiPhysicsTag` を設定します（例：`KawaiiPhysics.Hair.Front`）。
+2. Notify の `FilterTags` に対象タグを追加します。
+3. `bFilterExactMatch` で一致条件を選びます。
+
+| `bFilterExactMatch` | マッチするノード | 例：`KawaiiPhysics.Hair` を指定した場合 |
+|---|---|---|
+| `false`（デフォルト） | 指定タグとその配下の子タグすべて | `Hair` / `Hair.Front` / `Hair.Back` にマッチ |
+| `true` | 指定タグに完全一致するノードのみ | `Hair` のみ（`Hair.Front` は除外） |
+
+<details>
+<summary>運用のコツ（急な変化の防止・デバッグ確認）</summary>
+
+- **急激な切り替えを避ける**：NotifyState の開始・終了をモーションの自然な区切りに合わせ、Alpha や Multiplier ではカーブや `BlendOutTime` を活用すると不自然な跳ねを防げます。
+- **同時発火を抑える**：同じフレームに多数の外力 Notify を重ねすぎないようにし、複雑な外力計算は控えめにしてください。
+- **プレビューで確認する**：外力プリセットの `bDrawDebug = true` を有効にすると、Animation Editor 上で力のベクトルを視覚的に確認できます。
+
+</details>
+
 ## 関連ページ
 
-- [外力プリセット](/docs/features/external-force-presets) - 外力プリセットの詳細
-- [External Forces パラメータ](/docs/parameters/external-forces) - AnimNodeの外力パラメータ
-- [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) - Blueprint API
+- [Settings Multiplier](/docs/features/settings-multipliers) — 倍率の境界条件や寿命の仕様
+- [外力プリセット](/docs/features/external-force-presets) — 外力プリセットの種類と調整
+- [External Forces パラメータ](/docs/parameters/external-forces) — AnimNode の外力パラメータ
+- [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) — Blueprint / C++ からの制御
 
 <LegacyReference targets={{"programmer-details": "/docs/api/animation-notifies#programmer-details"}} to="/docs/api/animation-notifies" label="Notifyの詳細リファレンスへ" />
 
@@ -299,6 +219,6 @@ Shared Publisherはv1.22時点では実験的機能であり、今後のバー�
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [アニメーション通知](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/animation-notifies-in-unreal-engine) — Notifyトラックへの追加、NotifyStateの区間、発火条件を確認できます（UE 5.8）。
+- [アニメーション通知](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/animation-notifies-in-unreal-engine) — Notify トラックへの追加、NotifyState の区間、発火条件を確認できます（UE 5.8）。
 
 <LegacyReference redirect targets={{"new-notifies-result": "/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-tuning": "/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-common-pitfalls": "/docs/features/animnotify#new-notifies-artist-setup", "new-notifies-prerequisites": "/docs/features/animnotify#new-notifies-artist-setup"}} to="/docs/features/animnotify#new-notifies-artist-setup" label="使用手順" />

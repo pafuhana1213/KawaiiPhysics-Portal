@@ -1,463 +1,399 @@
 ---
 sidebar_position: 2
 title: "Physics Parameters"
+description: "Complete parameter reference for KawaiiPhysics node physics, simulation space, bone setup, subdivision, warm-up, and curves."
 ---
-
-import DocVideo from '@site/src/components/DocVideo';
 
 # Physics Parameters
 
 <!-- AUTO-GENERATED: This page is auto-generated from source code -->
 
-Parameters that control the basic behavior of physics simulation.
+<FeatureLead audience="Reference">
+Complete specification of all parameters controlling physics simulation, coordinate spaces, and bone chains on the KawaiiPhysics node. For practical sway tuning workflows, see <Link to="/docs/features/physics-setup">Adjusting the Sway</Link>.
+</FeatureLead>
 
-[View Source](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
+[View Source (AnimNode_KawaiiPhysics.h)](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/AnimNode_KawaiiPhysics.h)
 
-:::tip About This Page
-This is the **complete reference** for physics parameters. For how to tune the sway, see [Adjusting the Sway](/docs/features/physics-setup); to learn the concepts first, see [Basic Concepts](/docs/getting-started/basic-concepts); for other task-oriented usage, see [Bone Chain Setup](/docs/features/bone-chain) / [Curve Editor](/docs/features/curve-editor) / [Bone Subdivision](/docs/features/bone-subdivision).
-:::
+## Parameter Quick Reference
 
-## FKawaiiPhysicsSettings
+Find the parameter you need below and jump directly to its details.
 
-A struct that defines the basic physics control settings. It is assigned to the node via the `PhysicsSettings` property. `Damping` (how easily it sways) and `Stiffness` (how strongly it returns) are the core of the physics behavior — the balance between the two determines the overall "softness." Each member can be modulated by bone-length ratio using the [curves](#curve-control) described later.
+### Physics Settings (Core Sway Settings)
+
+| Parameter | Type | Default | Role |
+|---|---|---|---|
+| [`Damping`](#damping) | `float` | `0.1` | How quickly sway settles (higher stops faster) |
+| [`Stiffness`](#stiffness) | `float` | `0.05` | How strongly bones return to the animated pose (higher is stiffer) |
+| [`WorldDampingLocation`](#worlddampinglocation) | `float` | `0.8` | Suppresses reflection of character movement (`1` = no sway from movement) |
+| [`WorldDampingRotation`](#worlddampingrotation) | `float` | `0.8` | Suppresses reflection of character rotation (`1` = no sway from rotation) |
+| [`Radius`](#radius) | `float` | `3.0` | Bone collision radius (UI name: Collision Radius) |
+| [`LimitAngleMode`](#limitanglemode) <VersionBadge>v1.22+</VersionBadge> | `Enum` | `Cone` | Angle limit shape (`Cone` / `Per Axis`) |
+| [`LimitAngle`](#limitangle) | `float` | `0.0` | Conical rotation limit angle in degrees (`0` = unlimited) |
+| [`PerAxisLimitAngle`](#peraxislimitangle) <VersionBadge>v1.22+</VersionBadge> | `Struct` | `±30°` | Per-axis rotation limits around the parent bone (`0` = locked) |
+
+### Simulation & Movement Settings
+
+| Parameter | Type | Default | Role |
+|---|---|---|---|
+| [`SimulationSpace`](#simulationspace) | `Enum` | `ComponentSpace` | Coordinate space for simulation (`Component` / `World` / `BaseBone`) |
+| [`SimulationBaseBone`](#simulationbasebone) | `FBoneReference` | — | Reference bone when `BaseBoneSpace` is selected |
+| [`TargetFramerate`](#targetframerate) | `int32` | `60` | Reference framerate for physics simulation |
+| [`TimeScale`](#timescale) <VersionBadge>v1.22+</VersionBadge> | `float` | `1.0` | Physics time multiplier for this node only (`0.01`–`10`) |
+| [`TeleportDistanceThreshold`](#teleportdistancethreshold) | `float` | `300.0` | Ignores single-frame movement exceeding this distance (cm) |
+| [`TeleportRotationThreshold`](#teleportrotationthreshold) | `float` | `10.0` | Ignores single-frame rotation exceeding this angle (degrees) |
+| [`PlanarConstraint`](#planarconstraint) | `Enum` | `None` | Locks bone motion to the plane perpendicular to a parent bone axis |
+| [`SkelCompMoveScale`](#skelcompmovescale) | `FVector` | `(1, 1, 1)` | Per-axis scale applied to component movement before simulation |
+
+### Bones, Subdivision, Warm-up & Misc
+
+| Parameter | Type | Default | Role |
+|---|---|---|---|
+| [`RootBone`](#rootbone) / [`ExcludeBones`](#excludebones) / [`AdditionalRootBones`](#additionalrootbones) | `FBoneReference` | — | Primary root bone, excluded bones, and additional root chains |
+| [`DummyBoneLength`](#dummybonelength) | `float` | `0.0` | Length of virtual dummy bone appended to terminal bones |
+| [`BoneForwardAxis`](#boneforwardaxis) | `Enum` | `X_Positive` | Bone forward axis (affects dummy placement and angle limits) |
+| [`BoneSubdivisionCount`](#bonesubdivisioncount) | `int32` | `0` | Minimum vertical dummy subdivisions inserted between bones (`0`–`10`) |
+| [`bBoneSubdivisionCollisionOnly`](#bbonesubdivisioncollisiononly) | `bool` | `true` | Limits inter-bone dummies to collision/constraints only (lightweight) |
+| [`bBoneSubdivisionDensifyByRadius`](#bbonesubdivisiondensifybyradius) | `bool` | `false` | Auto-inserts dummies based on `Radius` (up to 50 per segment) |
+| [`BoneConstraintSubdivisionCount`](#boneconstraintsubdivisioncount) | `int32` | `0` | Horizontal subdivisions along BoneConstraints (`0`–`10`) |
+| [`BoneConstraintSubdivisionFeedbackScale`](#boneconstraintsubdivisionfeedbackscale) | `float` | `1.0` | Strength of transferring bridge-dummy push-out to real bones (`0`–`2`) |
+| [`WarmUpFrames`](#warmupframes) / [`bNeedWarmUp`](#bneedwarmup) / [`bUseWarmUpWhenResetDynamics`](#busewarmupwhenresetdynamics) | `int32` / `bool` | `0` / `false` / `true` | Physics idle pre-roll on startup or dynamics reset |
+| [`Curve Control`](#curve-control) | `FRuntimeFloatCurve` | — | Multiplies each parameter along root-to-tip bone-length ratio |
+| [`bUpdatePhysicsSettingsInGame`](#bupdatephysicssettingsingame) / [`ResetBoneTransformWhenBoneNotFound`](#resetbonetransformwhenbonenotfound) | `bool` | `true` / `false` | Per-frame parameter refresh / reset when target bone is missing |
+
+---
+
+## FKawaiiPhysicsSettings (Physics Settings)
+
+The core physics struct assigned to the node's `PhysicsSettings` property. Each member can be modulated by bone-length ratio using [Curve Control](#curve-control).
+
+<details>
+<summary>C++ struct definition (FKawaiiPhysicsSettings)</summary>
 
 ```cpp
 USTRUCT(BlueprintType)
 struct KAWAIIPHYSICS_API FKawaiiPhysicsSettings
 {
-    float Damping = 0.1f;               // Damping
-    float Stiffness = 0.05f;            // Stiffness
-    float WorldDampingLocation = 0.8f;  // Suppression of movement reflection
-    float WorldDampingRotation = 0.8f;  // Suppression of rotation reflection
-    float Radius = 3.0f;                // Collision radius
-    float LimitAngle = 0.0f;            // Rotation limit angle
+    float Damping = 0.1f;
+    float Stiffness = 0.05f;
+    float WorldDampingLocation = 0.8f;
+    float WorldDampingRotation = 0.8f;
+    float Radius = 3.0f;
+    EKawaiiPhysicsLimitAngleMode LimitAngleMode = EKawaiiPhysicsLimitAngleMode::Cone;
+    float LimitAngle = 0.0f;
+    FKawaiiPhysicsPerAxisLimitAngle PerAxisLimitAngle;
 };
 ```
 
+</details>
+
 ### Damping
 
-**Damping Coefficient** - Controls the intensity of swaying. **Smaller** values reflect more acceleration in the physics behavior, so it sways more. Larger values make the motion duller and heavier.
+<ParamMeta type="float" defaultValue="0.1" range="0.0 or higher" category="KawaiiPhysics" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.1 |
-| Range | 0.0 or higher |
-| Category | KawaiiPhysics |
+Controls how quickly sway settles. **Smaller** values feel lighter and sway longer; **larger** values feel heavier and come to rest sooner. See [Adjusting the Sway](/docs/features/physics-setup) for comparison recordings.
 
 ### Stiffness
 
-**Stiffness** - **Higher** values maintain the original shape (the animated pose) more strongly and return to it quickly. Lower values let it sway more freely.
+<ParamMeta type="float" defaultValue="0.05" range="0.0 or higher" category="KawaiiPhysics" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.05 |
-| Range | 0.0 or higher |
-| Category | KawaiiPhysics |
+Restoring force that pulls bones back toward the input animation pose. **Higher** values hold the animated shape more rigidly; **lower** values allow softer, wider sway.
 
 ### WorldDampingLocation
 
-**Suppression of component movement reflection** - Controls how much of the Skeletal Mesh Component's world-space **movement** is reflected into the sway.
+<ParamMeta type="float" defaultValue="0.8" range="0.0 or higher" category="KawaiiPhysics" />
 
-- `0` = movement fully reflected (maximum sway)
-- `1` = follows the component exactly (not reflected into sway)
-- Actual reflection factor = `1 - WorldDampingLocation`
-
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.8 |
-| Range | 0.0 or higher |
-| Category | KawaiiPhysics |
+Suppression factor for reflecting the SkeletalMeshComponent's world-space **movement** into sway (actual reflection factor = `1 - WorldDampingLocation`). `0` reflects movement fully; `1` follows the component exactly (no sway). See [Adjusting the Sway (World Damping)](/docs/features/physics-setup#world-damping) for value comparisons.
 
 ### WorldDampingRotation
 
-**Suppression of component rotation reflection** - The rotation counterpart of the above. Controls the Skeletal Mesh Component's world-space **rotation** in the same way (actual reflection factor = `1 - WorldDampingRotation`).
+<ParamMeta type="float" defaultValue="0.8" range="0.0 or higher" category="KawaiiPhysics" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.8 |
-| Range | 0.0 or higher |
-| Category | KawaiiPhysics |
-
-:::note
-Because they are named "Damping (suppression)," `WorldDampingLocation` / `WorldDampingRotation` are counter-intuitive: **higher values mean less sway** (`1` follows the component exactly = no sway). Set them lower when you want the hair/cloth to trail behind character movement and rotation.
-:::
+Suppression factor for reflecting component **rotation** into sway (actual reflection factor = `1 - WorldDampingRotation`). Note that higher values reduce sway—do not confuse it with a reflection multiplier.
 
 ### Radius
 
-**Collision radius for each bone** - The radius of the collision sphere each bone carries. Used in the push-out calculation against colliders (SphericalLimit, etc.). Its editor display name is **Collision Radius**.
+<ParamMeta type="float" defaultValue="3.0" range="0.0 or higher" displayName="Collision Radius" category="KawaiiPhysics" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 3.0 |
-| Range | 0.0 or higher |
-| Display Name | Collision Radius |
-| Category | KawaiiPhysics |
+Radius (cm) of the collision sphere attached to each bone. Used for push-out resolution against spherical, capsule, and other colliders.
+
+### LimitAngleMode {#limitanglemode}
+
+<ParamMeta type="EKawaiiPhysicsLimitAngleMode" defaultValue="Cone" displayName="Limit Angle Mode" category="KawaiiPhysics" since="v1.22+" />
+
+Selects the shape used to constrain bending angles.
+
+| Value | Description | Property Used |
+|---|---|---|
+| `Cone` | Uniform conical limit centered on the animated pose direction | `LimitAngle` |
+| `Per Axis` | Independent limits per parent bone local axis (supports hinges and one-sided bends) | `PerAxisLimitAngle` |
 
 ### LimitAngle
 
-**Rotation limit angle** - The maximum angular difference (in degrees) between the parent-to-child direction in the input animation and that same direction during simulation. Higher positive values allow a wider angle; `0` disables the limit. Setting it appropriately can suppress erratic, jittery behavior.
+<ParamMeta type="float" defaultValue="0.0 (unlimited)" range="0.0 or higher" category="KawaiiPhysics" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.0 (unlimited) |
-| Range | 0.0 or higher |
-| Category | KawaiiPhysics |
+Maximum angle (degrees) when `LimitAngleMode = Cone`. Limits the angular difference from the input pose direction to prevent erratic motion. `0` disables the limit. See [Adjusting the Sway](/docs/features/physics-setup) for comparison recordings.
+
+### PerAxisLimitAngle {#peraxislimitangle}
+
+<ParamMeta type="FKawaiiPhysicsPerAxisLimitAngle" defaultValue="X/Y/Z: -30 to 30" displayName="Per Axis Limit Angle" category="KawaiiPhysics" since="v1.22+" />
+
+When `LimitAngleMode = Per Axis`, specifies allowed rotation bounds (`Min: -180` to `0`, `Max: 0` to `180`) for each parent bone local axis X / Y / Z. The Details panel provides quick **Lock (0/0)** and **Free (-180/180)** buttons on each axis.
+
+:::warning `0` means the opposite of Cone mode
+In `LimitAngle`, `0` means "unlimited", whereas in `PerAxisLimitAngle`, `0` means "lock that direction."
+:::
+
+<DocVideo
+  src="/video/sample/per-axis-limit-angle.mp4"
+  poster="/video/sample/per-axis-limit-angle.jpg"
+  alt="Comparison recording of three chains: Cone 60, hinge limit, and one-sided limit"
+  caption="Official sample exhibit 2.11: Left is Cone 60, center is a hinge (Y locked, Z ±60), and right is a one-sided bend (Y locked, Z 0 to 60)."
+/>
+
+<details>
+<summary>Detailed behavior (active axes, preview visualization, curve multiplier, Details panel)</summary>
+
+![Details panel configured with Per Axis limit angles](/img/editor/per-axis-limit-angle-details-ja.webp)
+
+*Details panel for the center chain in exhibit 2.11 (editor UI shown in Japanese). Because `BoneForwardAxis` is `X_Positive`, X is the twist axis and is disabled.*
+
+- **Active axes**: The axis matching `BoneForwardAxis` is the twist axis and is ignored; the remaining two axes (e.g., Y and Z for `X_Positive`) define the boundary. Equal bounds form a circle; unequal bounds form an ellipse.
+- **Checking axis orientation**: The AnimBP viewport preview renders the limit boundary, rotation axes, and positive/negative endpoints. A warning appears if `BoneForwardAxis` deviates from the actual bone direction by more than 45° (excluding direct children of Root and dummy bones).
+- **Curves and multipliers**: `LimitAngleCurveData` and the `LimitAngle` multiplier in [Settings Multipliers](/docs/features/settings-multipliers#details-fields) scale every axis `Min` / `Max` (a multiplier of `0` locks all axes).
+
+</details>
+
+---
 
 ## Simulation Settings
 
 ### SimulationSpace
 
-**Simulation Space** - Specifies the coordinate system for physics control.
+<ParamMeta type="EKawaiiPhysicsSimulationSpace" defaultValue="ComponentSpace" category="Physics Settings" />
 
-| Property | Value |
-|----------|-------|
-| Type | EKawaiiPhysicsSimulationSpace |
-| Default | ComponentSpace |
+Coordinate system used for physics calculations. Spaces other than `ComponentSpace` incur a small overhead, but prevent instability from sudden Root bone movement or rotation.
 
 | Value | Description |
-|-------|-------------|
-| ComponentSpace | Simulate in component space |
-| WorldSpace | Simulate in world space. Can avoid influence from sudden Root bone movement/rotation |
-| BaseBoneSpace | Simulate in specified bone space |
+|---|---|
+| `ComponentSpace` | Simulates in component space (default, fastest) |
+| `WorldSpace` | Simulates in world space (avoids artifacts from sudden Root bone movement/rotation) |
+| `BaseBoneSpace` | Simulates in the coordinate space of `SimulationBaseBone` |
 
-:::note
-Using anything other than ComponentSpace causes minor performance degradation, but can avoid influence from sudden Root bone movement/rotation.
-:::
+<details>
+<summary>View SimulationSpace comparison diagram</summary>
+
+![SimulationSpace comparison](/img/generated/simulation-space-comparison.svg)
+
+*(Diagram labels are in Japanese.)*
+
+</details>
 
 ### SimulationBaseBone
 
-**Simulation Base Bone** - The bone used as the reference in the BaseBone coordinate system.
+<ParamMeta type="FBoneReference" category="Physics Settings" />
 
-| Property | Value |
-|----------|-------|
-| Type | FBoneReference |
-| Category | Physics Settings |
-
-:::note
-Only enabled when SimulationSpace is BaseBoneSpace.
-:::
+Reference bone used when `SimulationSpace` is set to `BaseBoneSpace`.
 
 ### TargetFramerate
 
-**Target Framerate** - Target framerate for the physics simulation.
+<ParamMeta type="int32" defaultValue="60" category="Physics Settings" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 60 |
-| Category | Physics Settings |
+Reference framerate (fps) for the physics simulation.
 
 ### TimeScale {#timescale}
 
-:::tip Version Info
-Added in v1.22.0
-:::
+<ParamMeta type="float" defaultValue="1.0" range="0.01–10 (slider 0.01–2)" category="Physics Settings" since="v1.22+" />
 
-**Physics time multiplier** - Slows down or speeds up only this node's physics, separately from world or actor time. `0.5` runs at half speed and `2` at double speed.
+Slows down or speeds up only this node's physics time independently of world or actor time (`0.5` = half speed, `2` = double speed). Prevents sway from fluttering at real-time speed when only the animation is played in slow motion.
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 1.0 |
-| Range | 0.01 - 10 (slider 0.01 - 2) |
-| Pin | Hidden by default (can be shown from Details) |
-| Blueprint | BlueprintReadWrite |
-| Category | Physics Settings |
+<DocVideo
+  src="/video/sample/time-scale.mp4"
+  poster="/video/sample/time-scale.jpg"
+  alt="Both characters play a 0.25x animation; TimeScale 0.25 on the left sways in slow motion while 1.0 on the right sways in real time"
+  caption="Official sample exhibit 2.12: Both characters play a 0.25x run animation. On the left (TimeScale 0.25), the sway matches the animation; on the right (1.0), only the hair sways at real-time speed."
+/>
 
-#### When to use it
+| Method (0.25x animation playback) | Animation Speed | Sway Speed |
+|---|---|---|
+| Do nothing | 0.25x | 1x (only sway is fast) |
+| Actor `CustomTimeDilation = 0.25` | 0.0625x (slower still) | 0.25x |
+| Node `TimeScale = 0.25` | **0.25x** | **0.25x** |
 
-When only the animation is slowed down (a slow-motion version of the animation, or a sequence's `RateScale`), KawaiiPhysics still sways in real time, so only the sway looks fast. Set `TimeScale` to the animation's speed and the sway runs at the same speed.
+<details>
+<summary>Detailed behavior (scope, why 0 is disallowed, fixed substepping, runtime changes)</summary>
 
-<DocVideo src="/video/sample/time-scale.mp4" poster="/video/sample/time-scale.jpg" alt="Both characters play the run animation at 0.25x; the twin tails at TimeScale 0.25 sway as slowly as the animation, and at 1 they flutter at real-time speed" caption="Recorded from official sample exhibit 2.12. Both characters play the run animation at 0.25x (A_KPS_Run_RateScale_0_25, RateScale 0.25). On the left, at TimeScale 0.25, the sway matches the animation; on the right, at 1 (default), only the twin tails move at real-time speed." />
+- **What it affects**: Applied once to the frame's `dt`, so substep accumulation, gravity, integration, external forces ([External Force Presets](/docs/features/external-force-presets) / ProceduralWind), and transient effect lifetimes ([Transient Effects API](/docs/api/transient-effects)) all advance at the same rate. The only exception is shared wind phase from a [Shared Publisher](/docs/features/shared-publisher), which advances in world time.
+- **Difference from external force `TimeScale`**: `TimeScale` on `FKawaiiPhysics_ExternalForce_Curve` or ProceduralWind only scales that individual force's progression. The node's `TimeScale` scales the entire node's physics time.
+- **Why it cannot be `0`**: Clamped to `0.01`–`10` (NaN/infinity becomes `1`). Stopping physics time does not stop the animation pose or component, so resuming would convert accumulated motion into a violent snap. Use `Alpha = 0` to turn off the physics effect instead.
+- **Fixed substepping**: With [Fixed Substepping](/docs/advanced/fixed-substepping) enabled (default), changing `TimeScale` preserves the exact motion trajectory. Above 1x speed, any steps exceeding `MaxSubsteps` per frame are dropped and development builds log a warning once per node.
+- **Runtime changes & presets**: Change via the pin (hidden by default) or `SetNodeFloatProperty` (see [Runtime Control](/docs/advanced/runtime-control#timescale)). Because it is runtime state (`RuntimeOnly`), it is excluded from [preset](/docs/features/settings-presets#runtime-only) copy, apply, and diff.
 
-You can also match them with the actor's `CustomTimeDilation`, but it slows down the AnimBP playback as well, so an animation you have already slowed down becomes even slower.
-
-| Method (run animation playing at 0.25x) | Animation speed | Sway speed |
-|------|------|------|
-| Nothing | 0.25x | 1x (only the sway is fast) |
-| Set the actor's `CustomTimeDilation` to 0.25 | 0.0625x (slower still) | 0.25x |
-| Set the node's `TimeScale` to 0.25 | 0.25x | 0.25x |
-
-#### What it affects
-
-`TimeScale` is applied once to the frame's dt, so everything that uses dt advances at the same speed.
-
-- Substep time accumulation, gravity and integration
-- External forces ([External Force Presets](/docs/features/external-force-presets) and ProceduralWind, including gusts with `bRealTimeEnvelope`)
-- Transient external force lifetimes, gust `Duration`, and temporary physics settings multipliers ([transient effects API](/docs/api/transient-effects))
-
-The exception is the shared ProceduralWind distributed by a [Shared Publisher](/docs/features/shared-publisher). Its phase advances with the world's game time so that it stays aligned with the Publisher.
-
-World and actor time, animation playback speed, and the time of other systems such as Cloth or RBAN do not change.
-
-:::note Not the same as the external forces' TimeScale
-`FKawaiiPhysics_ExternalForce_Curve` and ProceduralWind also have a `TimeScale` field. Those only change how that force's curve or wind advances. The node's `TimeScale` applies to the time of the node's whole physics, including those forces.
-:::
-
-#### Why it cannot be 0
-
-The lower limit is `0.01`; `0` (stopped) is not allowed. Out-of-range values from a pin or Blueprint are also clamped to 0.01-10, and NaN or infinity is treated as `1`.
-
-Stopping the physics time does not stop the animation pose or the component. While stopped, the swaying parts would not follow the head or body, and the moment the physics resumed, all the motion from the stopped period would turn into sway at once.
-
-To remove the physics effect, use `Alpha`. Note that `Alpha` `0` removes the sway and returns to the animation pose; it does not freeze the current swayed shape.
-
-#### Fixed substepping
-
-With [Fixed Substepping](/docs/advanced/fixed-substepping) enabled (the default), changing `TimeScale` gives the same motion played back slower (or faster). In legacy mode, with it disabled, there is still one step per frame and only dt changes, so the result is not the same.
-
-A `TimeScale` above 1 increases the steps needed per frame. Time beyond `MaxSubsteps` steps per frame is dropped, and the physics runs slower than requested. Development builds log a warning once per node in that case. For double speed or more, raise `MaxSubsteps` or lower `TimeScale`.
-
-#### How to change it
-
-Connect the pin to an AnimBP variable, or write it through the node property API (`SetNodeFloatProperty` and so on). See [Runtime Control](/docs/advanced/runtime-control#timescale) for switching it with gameplay or cinematics.
-
-`TimeScale` is runtime state rather than a sway tuning value, so it is excluded from [preset](/docs/features/settings-presets#runtime-only) copy, apply and diff.
+</details>
 
 ### TeleportDistanceThreshold
 
-**Teleport Distance Threshold** - If the SkeletalMeshComponent movement per frame exceeds this value, that movement won't be reflected in physics control.
+<ParamMeta type="float" defaultValue="300.0" range="0.0 or higher" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 300.0 |
+When SkeletalMeshComponent movement in a single frame exceeds this distance (cm), that movement is not reflected into sway. Prevents violent snaps during teleports or respawns (see [Adjusting the Sway (Teleport)](/docs/features/physics-setup#teleport)).
 
 ### TeleportRotationThreshold
 
-**Teleport Rotation Threshold** - If the SkeletalMeshComponent rotation per frame exceeds this value, that rotation won't be reflected in physics control.
+<ParamMeta type="float" defaultValue="10.0" range="0.0 or higher (0 disables)" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 10.0 |
+When single-frame component rotation exceeds this angle (degrees), that rotation is not reflected into sway.
 
-:::note Movement used for the check (since v1.22.0)
-Both thresholds are compared with the component's movement and rotation since the previous frame. Even when some frames run no physics step (a small `TimeScale`, or a frame rate above `TargetFramerate`), the movement accumulated over those frames is not used for the check.
+<details>
+<summary>Movement check change since v1.22.0</summary>
 
-With fixed substepping in v1.21, the accumulated movement was compared, so an ordinary turn could be treated as a teleport.
-:::
+Both thresholds compare movement and rotation since the immediately preceding frame. Even when a frame runs zero physics steps (small `TimeScale` or high framerate), accumulated movement across frames is no longer used for the check (v1.21 compared accumulated movement, which could trigger false teleports during ordinary turns).
+
+</details>
 
 ### PlanarConstraint
 
-**Planar Constraint** - Fixes each bone on the plane that passes through the parent bone and is perpendicular to the parent bone's specified axis. The axis direction comes from the parent bone's rotation in the input pose.
+<ParamMeta type="EPlanarConstraint" defaultValue="None" />
 
-| Property | Value |
-|----------|-------|
-| Type | EPlanarConstraint |
-| Default | None |
+Constrains each bone's movement to the plane passing through its parent bone and perpendicular to the specified parent local axis (`X` / `Y` / `Z`, from the input pose).
 
-| Value | Description |
-|-------|-------------|
-| None | No planar constraint |
-| X | Fix on the plane perpendicular to the parent bone's X axis |
-| Y | Fix on the plane perpendicular to the parent bone's Y axis |
-| Z | Fix on the plane perpendicular to the parent bone's Z axis |
+<details>
+<summary>View PlanarConstraint diagram</summary>
+
+![Effect of PlanarConstraint](/img/generated/planar-constraint-effect.svg)
+
+*(Diagram labels are in Japanese.)*
+
+</details>
 
 ### SkelCompMoveScale
 
-**Component Move Scale** - Scale applied when reflecting SkeletalMeshComponent movement in physics behavior.
+<ParamMeta type="FVector" defaultValue="(1, 1, 1)" />
 
-| Property | Value |
-|----------|-------|
-| Type | FVector |
-| Default | (1, 1, 1) |
+Per-axis component-space scale applied when reflecting component movement into sway. Setting an axis to `0` ignores movement along that axis (see [Adjusting the Sway (World Damping)](/docs/features/physics-setup#world-damping)).
+
+---
 
 ## Bone Settings
 
 ### RootBone
 
-**Control Root Bone** - The specified bone and all bones below it become control targets.
+<ParamMeta type="FBoneReference" category="Bones" />
 
-| Property | Value |
-|----------|-------|
-| Type | FBoneReference |
-| Category | Bones |
+Parent bone of the controlled bone chain (`RootBone` itself does not sway; its descendants do).
 
 ### ExcludeBones
 
-**Exclude Bones** - Removes the specified bones and all bones below them from control targets.
+<ParamMeta type="TArray<FBoneReference>" category="Bones" />
 
-| Property | Value |
-|----------|-------|
-| Type | TArray\<FBoneReference\> |
-| Category | Bones |
+Bones excluded from physics simulation. Each listed bone and all of its descendants are excluded.
 
 ### AdditionalRootBones
 
-**Additional Root Bones** - Adds the specified bones and all bones below them to the control targets (for adding multiple roots).
+<ParamMeta type="TArray<FKawaiiPhysicsRootBoneSetting>" category="Bones" />
 
-| Property | Value |
-|----------|-------|
-| Type | TArray\<FKawaiiPhysicsRootBoneSetting\> |
-| Category | Bones |
-
-Each element has the following properties:
-- `RootBone`: Root bone to control
-- `OverrideExcludeBones`: Exclude bone list dedicated to this root bone
-- `bUseOverrideExcludeBones`: Enables the exclude bone override
+Additional root chains controlled with the same settings in a single node. Each entry contains `RootBone`, `OverrideExcludeBones`, and `bUseOverrideExcludeBones`.
 
 ### DummyBoneLength
 
-**Dummy Bone Length** - If greater than 0, adds a dummy bone at the end of control bones. Adding dummy bones improves physics control of terminal bones.
+<ParamMeta type="float" defaultValue="0.0" range="0.0 or higher" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.0 |
-| Range | 0.0 or higher |
+When greater than `0`, appends a virtual dummy bone past each terminal bone to improve rotation and sway stability at chain tips.
+
+<DocVideo
+  src="/video/sample/dummy-bone-length.mp4"
+  poster="/video/sample/dummy-bone-length.jpg"
+  alt="Comparison recording of DummyBoneLength 0, 5, and 50 on chain tips"
+  caption="Official sample exhibit 1.2: Watch the bottom link. Left (0) hangs straight down, center (5) swings widely, and right (50) follows with a slower arc."
+/>
 
 ### BoneForwardAxis
 
-**Bone Forward Direction** - Forward direction of bones. Affects physics control and dummy bone placement position.
+<ParamMeta type="EBoneForwardAxis" defaultValue="X_Positive" />
 
-| Property | Value |
-|----------|-------|
-| Type | EBoneForwardAxis |
-| Default | X_Positive |
+Forward axis of the bones (`Positive` / `Negative` along `X` / `Y` / `Z`). Affects dummy bone placement and the twist axis for `PerAxisLimitAngle`.
 
-| Value | Description |
-|-------|-------------|
-| X_Positive | +X direction |
-| X_Negative | -X direction |
-| Y_Positive | +Y direction |
-| Y_Negative | -Y direction |
-| Z_Positive | +Z direction |
-| Z_Negative | -Z direction |
+---
 
 ## Bone Subdivision
 
-Inserts virtual dummies between real bones inside the simulation (without modifying the real skeleton) to raise collision resolution. See [Bone Subdivision](/docs/features/bone-subdivision) for details.
+Inserts virtual dummy bones inside the simulation without modifying the real skeleton to close collision gaps. See the [Bone Subdivision guide](/docs/features/bone-subdivision) for details.
 
 ### BoneSubdivisionCount
 
-**Dummy Subdivision Count** - Minimum number of dummy bones to insert between adjacent bones. Improves collision detection (e.g. prevents skirts from penetrating legs). 0 to disable.
+<ParamMeta type="int32" defaultValue="0" range="0–10" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 0 |
-| Range | 0 - 10 |
-| Category | Bones&#124;Bone Subdivision |
+Minimum number of vertical dummy subdivisions inserted between adjacent real bones (`0` disables).
 
 ### bBoneSubdivisionCollisionOnly
 
-**Collision Only** - Skips velocity integration (gravity/wind/etc.) for inter-bone dummies and lets them participate only in collision/constraints from interpolated positions (lightweight). Does not affect the dummy count.
+<ParamMeta type="bool" defaultValue="true" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
-| Edit Condition | `BoneSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
+Active when `BoneSubdivisionCount > 0`. Skips velocity integration (gravity, wind, etc.) on inter-bone dummies so they participate only in collision and constraints (lightweight).
 
-:::warning Behavior change in v1.22
-v1.22 fixes a bug where collision-only subdivision (`BoneSubdivisionCount` > 0 with `bBoneSubdivisionCollisionOnly` enabled) changed how a chain swayed even when it touched nothing. Stiffness now takes effect as set. Assets that used subdivision in v1.21.0 sway differently. `bBoneSubdivisionCollisionOnly` is enabled by default.
+:::warning Behavior fix in v1.22
+v1.22 fixes a bug where collision-only subdivision changed how a chain swayed even when touching nothing; `Stiffness` now takes effect as configured. Assets tuned in v1.21 may sway differently.
 :::
 
 ### bBoneSubdivisionDensifyByRadius
 
-**Densify By Radius** - Adds dummies based on radius so collision spheres roughly cover the gap between bones. Uses `BoneSubdivisionCount` as a minimum and places more where bones are far apart (up to 50 per segment).
+<ParamMeta type="bool" defaultValue="false" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
-| Edit Condition | `BoneSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
+Active when `BoneSubdivisionCount > 0`. Automatically adds dummies based on `Radius` so collision spheres cover gaps between bones (up to 50 per segment).
 
 ### BoneConstraintSubdivisionCount
 
-**Horizontal Subdivision Count** - Number of collision-proxy dummies (bridge dummies) inserted along each horizontal BoneConstraint. Fills gaps between adjacent chains (columns) to prevent penetration. 0 to disable. Independent of `BoneSubdivisionCount`.
+<ParamMeta type="int32" defaultValue="0" range="0–10" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 0 |
-| Range | 0 - 10 |
-| Category | Bones&#124;Bone Subdivision |
+Number of collision-proxy dummies (bridge dummies) inserted along horizontal BoneConstraints to block penetration between adjacent bone columns (independent of `BoneSubdivisionCount`).
 
 ### BoneConstraintSubdivisionFeedbackScale
 
-**Feedback Scale** - Strength of transferring a bridge dummy's collision displacement to its endpoint bones (0 = none, 1 = standard). Lower it if the result is too stiff.
+<ParamMeta type="float" defaultValue="1.0" range="0.0–2.0" category="Bones|Bone Subdivision" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 1.0 |
-| Range | 0.0 - 2.0 |
-| Edit Condition | `BoneConstraintSubdivisionCount > 0` |
-| Category | Bones&#124;Bone Subdivision |
+Active when `BoneConstraintSubdivisionCount > 0`. Controls how strongly collision push-out on a bridge dummy is transferred back to its endpoint real bones (`0` = none, `1` = standard).
 
-## Warm-up Settings
+---
+
+## Warm-up, Curves & Misc
 
 ### WarmUpFrames
 
-**Warm-up Frame Count** - Number of physics idle runs. Used when you want to start/display after physics processing settles.
+<ParamMeta type="int32" defaultValue="0" range="0 or higher" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 0 |
-| Range | 0 or higher |
+Number of physics pre-roll iterations. Useful when you want chains to appear already settled on spawn or reset.
 
 ### bNeedWarmUp
 
-**Enable Warm-up** - Flag to run warm-up on the next evaluation. Warm-up runs when `WarmUpFrames` is 1 or more, and the flag returns to `false` afterwards. Warm-up on `ResetDynamics` is decided by `bUseWarmUpWhenResetDynamics`, not by this flag.
+<ParamMeta type="bool" defaultValue="false" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
+Runs warm-up on the next evaluation when `WarmUpFrames >= 1`, then automatically resets to `false`.
 
 ### bUseWarmUpWhenResetDynamics
 
-**Warm-up on Reset** - Flag to run physics idle during ResetDynamics. It runs when `WarmUpFrames` is 1 or more, even if `bNeedWarmUp` is `false`.
+<ParamMeta type="bool" defaultValue="true" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
+Runs `WarmUpFrames` of pre-roll during `ResetDynamics` (works even when `bNeedWarmUp` is `false`).
 
-## Curve Control
+### Curve Control {#curve-control}
 
-The following parameters can be controlled by curves. The curve is evaluated at the bone-length ratio (length from RootBone to the bone / length of the longest path under RootBone, including dummy bones, 0.0–1.0), and its value is multiplied by the parameter's base value. Endpoints on shorter branches are below `1`. The curve's Y value is a multiplier, not the parameter's actual value (for example, base value `0.05` × curve value `0.5` = applied value `0.025`).
+The curves below are evaluated by bone-length ratio from `RootBone` (`0.0`–`1.0`, relative to the longest path) and act as **multipliers on each base value** (for example, base `0.05` × curve `0.5` = `0.025`). See [Curve Editor](/docs/features/curve-editor) for details.
 
-| Curve | Description |
-|-------|-------------|
-| DampingCurveData | Adjusts Damping parameter |
-| StiffnessCurveData | Adjusts Stiffness parameter |
-| WorldDampingLocationCurveData | Adjusts WorldDampingLocation parameter |
-| WorldDampingRotationCurveData | Adjusts WorldDampingRotation parameter |
-| RadiusCurveData | Adjusts Radius parameter |
-| LimitAngleCurveData | Adjusts LimitAngle parameter |
-
-:::tip
-Using curves allows settings like making the root stiff and the tip soft.
-:::
-
-## Advanced Settings
+| Curve Property | Modulated Parameter |
+|---|---|
+| `DampingCurveData` | `Damping` |
+| `StiffnessCurveData` | `Stiffness` |
+| `WorldDampingLocationCurveData` | `WorldDampingLocation` |
+| `WorldDampingRotationCurveData` | `WorldDampingRotation` |
+| `RadiusCurveData` | `Radius` |
+| `LimitAngleCurveData` | `LimitAngle` / `PerAxisLimitAngle` |
 
 ### bUpdatePhysicsSettingsInGame
 
-**Update Parameters During Game** - Flag to update physics parameters for each bone every frame. Disabling slightly improves performance, but makes it impossible to change physics parameters during runtime.
+<ParamMeta type="bool" defaultValue="true" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
+Refreshes per-bone physics settings every frame. Disabling saves minor overhead, but prevents runtime parameter updates from taking effect.
 
 ### ResetBoneTransformWhenBoneNotFound
 
-**Reset When Bone Not Found** - Flag to reset Transform when control target bone is not found. Generally recommended to keep disabled.
+<ParamMeta type="bool" defaultValue="false" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | false |
+Resets bone transforms when a target bone cannot be found. Normally leave this set to `false`.

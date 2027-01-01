@@ -1,25 +1,55 @@
 ---
 sidebar_position: 7
 title: "Project Settings"
+description: "Reference for project-wide settings under Project Settings > Plugins > Kawaii Physics (Fixed Substepping, Performance Warnings, and more)."
 ---
 
 # Project Settings
 
-KawaiiPhysics exposes project-wide settings under **Project Settings > Plugins > Kawaii Physics**. Values set here apply to every KawaiiPhysics node in the project.
+<FeatureLead since="v1.21.0+" audience="Reference">
+Project-wide settings located under <strong>Project Settings &gt; Plugins &gt; Kawaii Physics</strong> (<code>UKawaiiPhysicsDeveloperSettings</code>) that apply to all KawaiiPhysics nodes in the project. For fixed substepping details, see <Link to="/docs/advanced/fixed-substepping">Fixed Substepping</Link>; for subdivision performance guidance, see <Link to="/docs/features/bone-subdivision">Bone Subdivision</Link>.
+</FeatureLead>
 
-:::tip Version
-These project settings (`KawaiiPhysicsDeveloperSettings`) were added in v1.21.0.
-:::
+[View Source (KawaiiPhysicsDeveloperSettings.h)](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsDeveloperSettings.h)
 
-## Opening the settings
+## Settings Quick Reference
 
-1. Open **Edit > Project Settings** from the editor's top menu.
-2. In the category list on the left, select **Plugins > Kawaii Physics**.
+### Settings Covered on This Page (Simulation / Performance Warnings)
 
-<!-- IMAGE_NEEDED: The Project Settings > Plugins > Kawaii Physics settings screen -->
+| Setting | INI Key | Type | Default | Range | Role |
+|---|---|---|---|---|---|
+| [`Use Fixed Substepping`](#use-fixed-substepping) | `bUseFixedSubstepping` | `bool` | `true` | — | Fixed-timestep execution for framerate-independent motion |
+| [`Max Substeps`](#max-substeps) | `MaxSubsteps` | `int32` | `4` | `1`–`16` | Maximum substeps executed per frame |
+| [`Inter-Bone Dummy Warning Threshold`](#inter-bone-dummy-warning-threshold) | `InterBoneDummyWarningThreshold` | `int32` | `100` | `0` or higher | Warning threshold for vertical inter-bone dummies (`0` disables; editor-only) |
+| [`Bridge Dummy Warning Threshold`](#bridge-dummy-warning-threshold) | `BridgeDummyWarningThreshold` | `int32` | `200` | `0` or higher | Warning threshold for horizontal bridge dummies (`0` disables; editor-only) |
 
-:::note Where settings are stored
-These are a `UDeveloperSettings` class marked `config = Engine`. Changing them writes to your project's `Config/DefaultEngine.ini` under the following section, which is also how you version-control and share them with your team.
+### All Sections in the Settings Panel (v1.22.0)
+
+| Section | Contents | Details |
+|---|---|---|
+| Simulation | Fixed substepping settings | This page |
+| Simple World Collision <VersionBadge>v1.22+</VersionBadge> | Gather radius, fade-in, distance culling, gather caps, etc. | [Simple World Collision](/docs/features/simple-world-collision) |
+| Editor Scripting <VersionBadge>v1.22+</VersionBadge> | Comments and node layout spacing when placing nodes via MCP or editor scripts | [UKawaiiPhysicsEditorLibrary](/docs/api/editor-library) |
+| Performance Warnings | Warning thresholds for dummy bone counts | This page |
+| Wind Scope <VersionBadge>v1.22+</VersionBadge> | Wind presets used by Wind Scope | [Wind Scope](/docs/features/wind-scope) |
+
+---
+
+## Opening the Settings and Config Storage
+
+1. Open **Edit > Project Settings** from the editor top menu.
+2. Select **Plugins > Kawaii Physics** in the left category list.
+
+<details>
+<summary>View settings screenshots and DefaultEngine.ini format</summary>
+
+![Project Settings showing Plugins - Kawaii Physics with Simulation, Simple World Collision, and Editor Scripting sections](/img/editor/project-settings-ja.webp)
+
+*Opened in the official sample project (Japanese editor UI, all default values).*
+
+![Scrolled view of Plugins - Kawaii Physics showing Simple World Collision, Editor Scripting, Performance Warnings, and Wind Scope sections](/img/editor/project-settings-sections-ja.webp)
+
+Settings are stored via `UDeveloperSettings` (`config = Engine`) in `Config/DefaultEngine.ini`, making them easy to version-control and share across a team.
 
 ```ini
 [/Script/KawaiiPhysics.KawaiiPhysicsDeveloperSettings]
@@ -28,77 +58,52 @@ MaxSubsteps=4
 InterBoneDummyWarningThreshold=100
 BridgeDummyWarningThreshold=200
 ```
-:::
+
+</details>
+
+---
 
 ## Simulation
 
-Settings for how the simulation integrates over time.
+Settings controlling simulation time integration.
 
 ### Use Fixed Substepping
 
-**Enable fixed substepping** - Runs the whole simulation with fixed-timestep substepping (`FixedDt = 1 / TargetFramerate`) to remove frame-rate dependence. CPU cost rises at low fps as the substep count grows.
+<ParamMeta type="bool" defaultValue="true" displayName="bUseFixedSubstepping" category="Simulation" />
 
-| Property | Value |
-|----------|-------|
-| Type | bool |
-| Default | true |
-| Category | Simulation |
-| INI key | `bUseFixedSubstepping` |
-
-See [Fixed Substepping](/docs/advanced/fixed-substepping) for how it works and notes on backward compatibility.
+Runs the entire simulation using fixed-timestep substepping (`FixedDt = 1 / TargetFramerate`) to eliminate framerate-dependent behavior. CPU cost increases at low framerates as more substeps run. See [Fixed Substepping](/docs/advanced/fixed-substepping) for internals and backward compatibility.
 
 ### Max Substeps
 
-**Maximum substeps per frame** - The maximum number of substeps per frame. This caps catch-up at low fps / hitches (prevents the spiral of death); time beyond this is dropped.
+<ParamMeta type="int32" defaultValue="4" range="1–16" displayName="MaxSubsteps" category="Simulation" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 4 |
-| Range | 1 - 16 |
-| Edit condition | Editable only when `Use Fixed Substepping` is enabled |
-| Category | Simulation |
-| INI key | `MaxSubsteps` |
+Editable only when `Use Fixed Substepping` is enabled. Caps the maximum number of substeps executed in a single frame to prevent a spiral of death during low fps or hitches; excess time is dropped.
 
-## Performance Warnings
+---
 
-Thresholds that emit a warning to the output log when [Bone Subdivision](/docs/features/bone-subdivision) generates too many dummy bones. When the generated count exceeds a threshold, a single warning log is emitted to flag the potential performance impact.
+## Performance Warnings {#performance-warnings}
+
+Thresholds that emit a one-time warning to the output log when [Bone Subdivision](/docs/features/bone-subdivision) generates an excessive number of dummy bones.
 
 :::note Editor-only settings
-These two are editor-only settings (under `WITH_EDITORONLY_DATA`). The warning logs are meant for checking in Editor / Development builds and have no effect on shipped builds.
+Both properties live under `WITH_EDITORONLY_DATA`. The warnings are intended for checking in Editor / Development builds and do not affect shipped builds.
 :::
 
 ### Inter-Bone Dummy Warning Threshold
 
-**Inter-bone dummy warning threshold** - Warning threshold for the number of inter-bone dummy bones generated by `BoneSubdivisionCount` (vertical subdivision). Set to `0` to disable the warning.
+<ParamMeta type="int32" defaultValue="100" range="0 or higher (0 disables)" displayName="InterBoneDummyWarningThreshold" category="Performance Warnings" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 100 |
-| Range | 0 or more (0 disables) |
-| Category | Performance Warnings |
-| INI key | `InterBoneDummyWarningThreshold` |
+Warning threshold for the number of vertical inter-bone dummy bones generated by `BoneSubdivisionCount`.
 
 ### Bridge Dummy Warning Threshold
 
-**Bridge dummy warning threshold** - Warning threshold for the number of bridge collision-proxy dummy bones generated by `BoneConstraintSubdivisionCount` (horizontal subdivision / Bridge). Set to `0` to disable the warning.
+<ParamMeta type="int32" defaultValue="200" range="0 or higher (0 disables)" displayName="BridgeDummyWarningThreshold" category="Performance Warnings" />
 
-| Property | Value |
-|----------|-------|
-| Type | int32 |
-| Default | 200 |
-| Range | 0 or more (0 disables) |
-| Category | Performance Warnings |
-| INI key | `BridgeDummyWarningThreshold` |
+Warning threshold for the number of horizontal collision-proxy bridge dummy bones generated by `BoneConstraintSubdivisionCount`.
 
 :::tip
-If a warning appears, the first thing to try is lowering `BoneSubdivisionCount` / `BoneConstraintSubdivisionCount` to reduce the generated count. Only raise the threshold when you are intentionally using many dummies. See [Bone Subdivision](/docs/features/bone-subdivision#performance-notes) for details.
+If a warning triggers, first try lowering `BoneSubdivisionCount` / `BoneConstraintSubdivisionCount` to reduce the count. Raise the threshold only when you intentionally rely on many dummies (see [Bone Subdivision Performance Notes](/docs/features/bone-subdivision#performance-notes)).
 :::
-
-## Source Code
-
-- [`KawaiiPhysicsDeveloperSettings.h`](https://github.com/pafuhana1213/KawaiiPhysics/blob/master/Plugins/KawaiiPhysics/Source/KawaiiPhysics/Public/KawaiiPhysicsDeveloperSettings.h) — the settings class definition
 
 ## Related Pages
 
