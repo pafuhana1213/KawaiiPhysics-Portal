@@ -121,16 +121,17 @@
 }
 
 .featureCard {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--kp-surface);
+  border: 1px solid var(--kp-border);
   border-radius: 12px;
   padding: 2rem;
   text-align: center;
+  box-shadow: var(--kp-shadow-sm);
   transition: all 0.3s ease;
 }
 
 .featureCard:hover {
-  border-color: #4ecdc4;
+  border-color: var(--kp-accent);
   transform: translateY(-4px);
 }
 
@@ -140,7 +141,7 @@
 }
 
 .featureDescription {
-  color: var(--ifm-color-secondary-contrast-foreground);
+  color: var(--kp-text-muted);
   font-size: 0.95rem;
   line-height: 1.6;
   margin: 0;
@@ -211,7 +212,7 @@
 /* ===== Adoption Highlight ===== */
 .adoptionSection {
   padding: 2rem 0 4rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--kp-surface-subtle);
 }
 
 .adoptionGrid {
@@ -235,13 +236,14 @@
 .adoptionCard {
   border-radius: 10px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--kp-surface);
+  border: 1px solid var(--kp-border);
+  box-shadow: var(--kp-shadow-sm);
   transition: all 0.3s ease;
 }
 
 .adoptionCard:hover {
-  border-color: #4ecdc4;
+  border-color: var(--kp-accent);
   transform: translateY(-2px);
 }
 
@@ -299,7 +301,7 @@
 
 .adoptionMeta {
   font-size: 0.75rem;
-  color: var(--ifm-color-secondary-contrast-foreground);
+  color: var(--kp-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -311,7 +313,7 @@
 }
 
 .moreLink {
-  color: #4ecdc4;
+  color: var(--kp-accent);
   font-weight: 600;
   font-size: 1.1rem;
   text-decoration: none;
@@ -320,7 +322,7 @@
 
 .moreLink:hover {
   opacity: 0.8;
-  color: #4ecdc4;
+  color: var(--kp-accent);
   text-decoration: underline;
 }
 
@@ -345,22 +347,23 @@
 
 .versionCard {
   text-align: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--kp-surface);
+  border: 1px solid var(--kp-border);
   border-radius: 12px;
   padding: 1.5rem;
+  box-shadow: var(--kp-shadow-sm);
 }
 
 .versionLabel {
   font-size: 0.9rem;
-  color: var(--ifm-color-secondary-contrast-foreground);
+  color: var(--kp-text-muted);
   margin-bottom: 0.5rem;
 }
 
 .versionValue {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #4ecdc4;
+  color: var(--kp-accent);
 }
 
 .versionLinks {
@@ -371,7 +374,7 @@
 }
 
 .versionLink {
-  color: #4ecdc4;
+  color: var(--kp-accent);
   font-weight: 600;
   font-size: 1.1rem;
   text-decoration: none;
@@ -380,7 +383,7 @@
 
 .versionLink:hover {
   opacity: 0.8;
-  color: #4ecdc4;
+  color: var(--kp-accent);
   text-decoration: underline;
 }
 
@@ -388,7 +391,7 @@
 /* ===== Recent doc updates ===== */
 .docUpdatesSection {
   padding: 4rem 0;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--kp-surface-subtle);
 }
 
 .docUpdatesGrid {
@@ -409,8 +412,9 @@
   gap: 0.4rem;
   padding: 1.25rem 1.4rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--kp-surface);
+  border: 1px solid var(--kp-border);
+  box-shadow: var(--kp-shadow-sm);
   color: inherit;
   text-decoration: none;
   transition: all 0.3s ease;
@@ -419,7 +423,7 @@
 .docUpdateCard:hover {
   color: inherit;
   text-decoration: none;
-  border-color: rgba(78, 205, 196, 0.5);
+  border-color: var(--kp-accent);
   transform: translateY(-2px);
 }
 
@@ -428,12 +432,12 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   font-size: 0.85rem;
-  color: var(--ifm-color-emphasis-700);
+  color: var(--kp-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .docUpdateNew {
-  color: #4ecdc4;
+  color: var(--kp-accent);
   font-weight: 600;
 }
 

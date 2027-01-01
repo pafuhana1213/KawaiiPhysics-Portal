@@ -3,9 +3,17 @@
     "message": "KawaiiPhysics",
     "description": "The title in the navbar"
   },
-  "item.label.ドキュメント": {
-    "message": "Docs",
-    "description": "Navbar item with label ドキュメント"
+  "item.label.ガイド": {
+    "message": "Guides",
+    "description": "Navbar item with label ガイド"
+  },
+  "item.label.リファレンス": {
+    "message": "Reference",
+    "description": "Navbar item with label リファレンス"
+  },
+  "item.label.内部設計": {
+    "message": "Internals",
+    "description": "Navbar item with label 内部設計"
   },
   "item.label.採用実績": {
     "message": "Showcase",
@@ -18,9 +26,5 @@
   "item.label.GitHub": {
     "message": "GitHub",
     "description": "Navbar item with label GitHub"
-  },
-  "item.label.v1.22の新機能": {
-    "message": "What's New in v1.22",
-    "description": "Navbar link to the v1.22 feature index"
   }
 }

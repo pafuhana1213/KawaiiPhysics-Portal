@@ -3,147 +3,132 @@ sidebar_position: 9
 title: "Bone Subdivision（ボーン細分化）"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Bone Subdivision（ボーン細分化）
 
-:::tip バージョン情報
-v1.21.0で追加
+<FeatureLead since="v1.21+" audience="アーティスト・TA向け" sample="05_Advanced（展示 5.3）">
+実スケルトンを一切変更せず、シミュレーション内部だけでボーン間やチェーン間に仮想ダミーを挿入し、コリジョン判定の解像度を上げて貫通を防ぎます。
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'ボーン同士の間隔が広いスカートや長い髪で、ボーンとボーンの「間」を脚や障害物がすり抜けてしまう',
+      solution: '縦方向の BoneSubdivisionCount で仮想のボーン間ダミーを挿入し、隙間を埋めて貫通を防ぎます',
+    },
+    {
+      problem: 'スカートの縦チェーン同士の隙間から脚が突き抜けてしまう',
+      solution: '横方向の BoneConstraintSubdivisionCount（Bridge）で拘束線上にコリジョン点を並べ、面で受け止めます',
+    },
+    {
+      problem: '貫通対策のためにリグのボーン数を増やすと、アニメーション作業や描画負荷が増えてしまう',
+      solution: '仮想ダミーは物理計算内部だけで使われ最終出力時に除外されるため、リグやアニメーションに影響しません',
+    },
+  ]}
+/>
+
+<DocVideo
+  src="/video/sample/bone-subdivision.mp4"
+  poster="/video/sample/bone-subdivision.jpg"
+  alt="BoneSubdivisionCount 0の鎖は青い小球をすり抜け、2の鎖は小球に引っかかる録画"
+  caption="公式サンプル展示 5.3：左（Count 0）はボーン間の青い球をすり抜けますが、右（Count 2・コリジョン専用）は仮想ダミーで球に当たり折れ曲がります。"
+/>
+
+## 縦方向の細分化（ボーン間ダミー）
+
+Details の `Bones > Bone Subdivision` カテゴリで設定します（デフォルトでは AnimGraph ピンは非表示です）。
+
+### `BoneSubdivisionCount`（ダミー分割数）
+
+隣接する実ボーンの間に挿入する仮想ダミーの最小分割数です。`0` で無効になります。まずは **`1〜2`** から試すのがおすすめです。
+
+<ParamMeta type="int32" defaultValue="0（無効）" range="0〜10" category="Bones|Bone Subdivision" />
+
+### `bBoneSubdivisionCollisionOnly`（コリジョン専用）
+
+`BoneSubdivisionCount > 0` のときに編集できます。
+
+<ParamMeta type="bool" defaultValue="true" category="Bones|Bone Subdivision" />
+
+- **`true`（デフォルト・推奨）**：重力や風などの速度積分をスキップし、実ボーン間の補間位置からコリジョン・拘束・角度/平面制限のみに参加します。軽量で、多くの貫通対策はこれで十分です。
+- **`false`（フル物理）**：仮想ダミーも速度・重力・風・剛性を含めて計算します。最も自然ですが処理コストが上がります。
+
+:::warning v1.22 での挙動の変更
+v1.21.0 では `bBoneSubdivisionCollisionOnly = true` のとき、Stiffness の基準にボーン間ダミーの前ステップ位置を使っていたため、何にも当たっていない鎖でも揺れ方が変わっていました。v1.22 でこの不具合を修正し、設定どおりの Stiffness が効くようになっています。
+
+v1.21.0 で `BoneSubdivisionCount` を `1` 以上にしていたアセットは v1.22 へ更新すると揺れ方が変わるため、必要に応じて Stiffness 等を再調整してください。
 :::
 
-**Bone Subdivision** は、実スケルトンを一切変更せずに、KawaiiPhysicsのシミュレーション内部だけで実ボーンの間に仮想的な「ボーン間ダミー」を挿入し、コリジョン判定の解像度を上げる機能です。
+### `bBoneSubdivisionDensifyByRadius`（半径による密度補正）
 
-## 解決する課題
+<ParamMeta type="bool" defaultValue="false" category="Bones|Bone Subdivision" />
 
-物理シミュレーション対象のボーン同士が離れていると、その**間**ではコリジョン判定が行われず、形状をすり抜けてしまうことがあります（典型例: 長いボーンで構成されたスカートが脚を貫通する）。
-
-Bone Subdivisionは実ボーンの間にダミーボーンを挿入することで、コリジョンや拘束をより細かく効かせ、この貫通を防ぎます。
-
-<DocVideo src="/video/sample/bone-subdivision.mp4" poster="/video/sample/bone-subdivision.jpg" alt="BoneSubdivisionCount 0の鎖は青い小球をすり抜け、2の鎖は小球に引っかかる録画" caption="公式サンプル展示5.3の実機録画を、球が見える距離まで寄せて撮影したものです。ボーンの間に置いた青い球に対し、Count 0（左）の鎖はそのまま通り抜けますが、Count 2（右）の鎖は挿入された仮想の点で球に当たり、球の横で折れ曲がります。右ではbBoneSubdivisionCollisionOnlyを有効にし、ダミーを当たり判定のみに使用しています。" />
-
-:::note 内部的な動作
-挿入されるダミーは実スケルトンには存在せず（`BoneIndex` が負）、最終出力時に自動で除外されます。結果は実ボーンにのみ反映されるため、リグやアニメーションには影響しません。挿入数はボーン間距離とコリジョン半径から自動補正され、セグメントが重ならないようにクランプされます。
-:::
-
-## 縦方向の細分化（Bone Subdivision）
-
-`Bones > Bone Subdivision` カテゴリで設定します。いずれもデフォルトではAnimGraphのピンが非表示になっており、詳細パネルから設定します。
-
-### BoneSubdivisionCount
-
-**ダミー分割数** - 隣接するボーン間に挿入するダミーボーンの最小分割数です。コリジョン検出の精度を向上させます（`0` で無効）。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | int32 |
-| デフォルト | 0（無効） |
-| 範囲 | 0〜10 |
-| カテゴリ | Bones&#124;Bone Subdivision |
-
-### bBoneSubdivisionCollisionOnly
-
-**コリジョン専用** - 有効にすると、ボーン間ダミーの速度積分（重力・風など）をスキップし、実ボーン間の補間位置からコリジョンと拘束・制限にのみ参加します。軽量で、多くの貫通対策ではこれで十分です。ダミーの配置数には影響しません。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | true |
-| 編集条件 | `BoneSubdivisionCount > 0` |
-| カテゴリ | Bones&#124;Bone Subdivision |
-
-- **true（コリジョン専用・デフォルト）**: 実ボーンのシミュレーション結果を補間してダミーを配置し、コリジョン・Bone Constraint・角度/平面制限に参加します。軽量です。
-- **false（フル物理）**: ダミーも速度・重力・風・剛性を含むシミュレーションに参加します。最も自然ですが処理コストが高くなります。
-
-:::warning v1.22での挙動の変更
-v1.21.0では、コリジョン専用（`bBoneSubdivisionCollisionOnly` が有効）のSubdivisionを使うと、何にも当たっていない鎖でも揺れ方が変わっていました。Stiffnessの基準に、実ボーンの親ではなくボーン間ダミーの前のステップの位置を使っていたためです。v1.22でこの不具合を修正し、Stiffnessが設定どおりに効くようになりました。
-
-`bBoneSubdivisionCollisionOnly` はデフォルトで有効のため、v1.21.0で `BoneSubdivisionCount` を1以上にしていたアセットは、v1.22で揺れ方が変わります。更新後に揺れ方を確認し、必要に応じてStiffnessなどを調整し直してください。
-:::
-
-### bBoneSubdivisionDensifyByRadius
-
-**半径による密度補正** - 半径に応じてダミーを追加配置し、コリジョン球でボーン間をほぼ隙間なく覆います。`BoneSubdivisionCount` を最小値として、ボーン間が半径に対して離れている区間ほど多く配置します（近接区間は最小値のまま、1区間あたり最大50本）。
-
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | false |
-| 編集条件 | `BoneSubdivisionCount > 0` |
-| カテゴリ | Bones&#124;Bone Subdivision |
+有効にすると `BoneSubdivisionCount` を最小値として、ボーン間距離がコリジョン半径より広い区間ほど自動でダミーを追加し、隙間なく覆います（1区間あたり最大 50 本。近接区間は最小値のまま）。
 
 :::warning
-有効中に `Radius` / `RadiusCurve` を変更した場合、ダミー数の再計算には再初期化（Animation Blueprintの再コンパイルなど）が必要なことがあります。
+有効中に `Radius` / `RadiusCurve` を変更した場合、ダミー数の再計算には Animation Blueprint の再コンパイルなどの再初期化が必要なことがあります。
 :::
 
 ## 横方向の細分化（BoneConstraint Subdivision / Bridge）
 
-縦方向だけでなく、隣接するボーンチェーン（列）の**間**を埋める機能です。スカートのように複数の縦チェーンが並ぶ構成で、列と列の隙間からの貫通を防ぎます。`BoneConstraintSubdivisionCount` と `BoneSubdivisionCount` を組み合わせると、布面に2Dグリッド状のコリジョン点が並びます。
-
-横方向の拘束ペアそのものの設定方法は [Bone Constraint（ボーン間拘束）](/docs/features/bone-constraint) を参照してください。
+スカートなど複数の縦チェーンが並ぶ構成で、**横方向の列と列の隙間**をコリジョン点（bridge dummy）で埋める機能です。`BoneSubdivisionCount` と組み合わせると、布面に 2D グリッド状のコリジョン点が並びます（横方向の拘束ペア設定は [Bone Constraint](/docs/features/bone-constraint) を参照）。
 
 ![横方向の細分化（Bridge）の概念図](/img/generated/bridge-subdivision-concept.svg)
 
-*BoneConstraint Subdivisionなし（左）では列の隙間からコリジョンがすり抜けて貫通します。あり（右）では横方向のBone Constraintに沿ってコリジョン点（bridge dummy）が挿入され、隙間を埋めて貫通を防ぎます。*
+*なし（左）では列の隙間から貫通しますが、あり（右）では横方向の拘束線上に bridge dummy が並び、隙間を埋めて防ぎます。*
 
-### BoneConstraintSubdivisionCount
+### `BoneConstraintSubdivisionCount`（横方向分割数）
 
-**横方向分割数** - 横方向のBone Constraintに沿って挿入するコリジョン代理ダミー（bridge dummy）の分割数です。隣接チェーン間の隙間をコリジョン点で埋めて貫通を防ぎます（`0` で無効）。
+<ParamMeta type="int32" defaultValue="0（無効）" range="0〜10" category="Bones|Bone Subdivision" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | int32 |
-| デフォルト | 0（無効） |
-| 範囲 | 0〜10 |
-| カテゴリ | Bones&#124;Bone Subdivision |
+横方向の Bone Constraint に沿って挿入する bridge dummy の分割数です（`BoneSubdivisionCount` とは独立して動作します）。端点のコリジョン球がすでに重なっている接続（間隔 ≦ 2×半径）には挿入されません。
 
-端点コリジョンがすでに重なっている接続（間隔 ≤ 2×半径）には挿入されません。`BoneSubdivisionCount` とは独立して動作します。
+### `BoneConstraintSubdivisionFeedbackScale`（フィードバック強度）
 
-### BoneConstraintSubdivisionFeedbackScale
+<ParamMeta type="float" defaultValue="1.0" range="0.0〜2.0" category="Bones|Bone Subdivision" />
 
-**フィードバック強度** - bridge dummyが受けたコリジョンの押し出しを、両端の実ボーンへ伝える強さです（`0` で伝達なし、`1` で標準）。列の間に入り込んだコリジョンが実ボーンを押し出せるようになり、貫通を防ぐ中核として働きます。反発が強すぎる場合は値を下げてください。
+bridge dummy が受けたコリジョンの押し出しを、両端の実ボーンへ伝える強さです（`0` で伝達なし、`1.0` で標準）。反発が強すぎる場合は値を下げてください。
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | float |
-| デフォルト | 1.0 |
-| 範囲 | 0.0〜2.0 |
-| 編集条件 | `BoneConstraintSubdivisionCount > 0` |
-| カテゴリ | Bones&#124;Bone Subdivision |
+:::tip 個別の拘束を細分化から外す
+個々の `FModifyBoneConstraint` にある `bExcludeFromSubdivision` を ON にすると、特定の拘束だけ bridge 細分化の対象外にできます。
+:::
 
-### bExcludeFromSubdivision（BoneConstraint側）
+## デバッグ表示の色分け
 
-個々の `FModifyBoneConstraint` には `bExcludeFromSubdivision` フラグがあり、特定の拘束をbridge細分化の対象から除外できます。
-
-## デバッグ表示
-
-エディタのデバッグ描画では、ボーンの種類が色分けされます。
+エディタのデバッグ描画では、仮想ダミーと実ボーンを色で区別できます。
 
 | 種類 | 色 |
-|-----|-----|
+|---|---|
 | ボーン間ダミー（inter-bone dummy） | シアン |
 | 末端ダミー（tip dummy） | 赤 |
 | 実ボーン | 黄 |
 
-## パフォーマンス上の注意
+## パフォーマンス上の注意 {#パフォーマンス上の注意}
 
 :::warning
-ダミーボーンは増えるほどコリジョンや拘束の計算コストが上がります。生成数が多すぎる場合は警告ログが出力されます。しきい値は **Project Settings > Plugins > Kawaii Physics** の `Inter-Bone Dummy Warning Threshold`（デフォルト: 100）および `Bridge Dummy Warning Threshold`（デフォルト: 200）で調整でき、`0` で警告を無効化できます（詳細は [プロジェクト設定](/docs/advanced/project-settings#performance-warnings) を参照してください）。
+ダミーボーンが増えるほどコリジョンや拘束の計算コストも上がります。まずは `BoneSubdivisionCount` を **`1〜2`** の小さい値から試し、必要な場合のみ `bBoneSubdivisionDensifyByRadius` を有効にしてください。
 
-まずは `BoneSubdivisionCount` を小さい値（1〜2）から試し、必要に応じて `bBoneSubdivisionDensifyByRadius` を有効化してください。
+生成数が多すぎる場合は警告ログが出力されます。しきい値は **Project Settings > Plugins > Kawaii Physics** の `Inter-Bone Dummy Warning Threshold`（デフォルト `100`）および `Bridge Dummy Warning Threshold`（デフォルト `200`）で調整でき、`0` で警告を無効化できます（詳しくは [プロジェクト設定](/docs/advanced/project-settings#performance-warnings)）。
 :::
 
-## Blueprintからの制御
+<details>
+<summary>内部仕様と Blueprint ランタイム制御</summary>
 
-ランタイムで以下のBlueprint関数から設定を変更できます。
+### 内部動作
+
+挿入される仮想ダミーは実スケルトンには存在せず（`BoneIndex` が負）、最終ポーズ出力時に自動で除外されます。挿入数はボーン間距離とコリジョン半径から自動補正され、セグメントが重ならないようにクランプされます。
+
+### Blueprint からの制御
+
+ランタイムでは [KawaiiPhysics Library](/docs/api/kawaiiphysics-library) の以下関数から変更できます。
 
 | 関数 | 説明 |
-|------|------|
+|---|---|
 | `Set/Get Bone Subdivision Count` | 縦方向ダミー分割数（変更時に再初期化） |
 | `Set/Get Bone Subdivision Collision Only` | コリジョン専用の切り替え |
 | `Set/Get Bone Constraint Subdivision Count` | 横方向ダミー分割数（変更時に再初期化） |
 | `Set/Get Bone Constraint Subdivision Feedback Scale` | フィードバック強度（即時反映） |
 
-詳しくは [KawaiiPhysics Library](/docs/api/kawaiiphysics-library) を参照してください。
+</details>
 
 ## 関連ページ
 

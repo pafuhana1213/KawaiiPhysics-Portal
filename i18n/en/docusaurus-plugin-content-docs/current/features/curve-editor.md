@@ -8,7 +8,6 @@ import HairExample from '@site/static/img/generated/curve-hair-example-en.svg';
 import SkirtExample from '@site/static/img/generated/curve-skirt-example-en.svg';
 
 <span id="カーブエディタ" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
-
 <span id="curve-editor" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
 # Curve Editor
@@ -16,18 +15,39 @@ import SkirtExample from '@site/static/img/generated/curve-skirt-example-en.svg'
 <span id="概要" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="overview" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-Curves let you vary parameters along a bone chain, such as from the roots to the tips of hair or from the waist to the hem of a skirt.
+<FeatureLead audience="Artists & Technical Artists" sample="02_PhysicsSettings (Exhibit 2.6)">
+Smoothly vary physics parameter multipliers along a bone chain—from hair roots to tips, or from a skirt's waist to its hem.
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: 'Uniform stiffness from root to tip makes hair swing like a rigid stick instead of flexing naturally',
+      solution: 'Taper the Stiffness curve from 1.0 at the root down to 0.1 at the tip to preserve root shape while letting tips flow',
+    },
+    {
+      problem: 'Need extra leg-collision clearance at a skirt hem without making the waist collider awkwardly thick',
+      solution: 'Ramp the Radius curve from 1.0 at the waist up to 3.0 at the hem so only the lower skirt gains wider collision clearance',
+    },
+  ]}
+/>
+
+<DocVideo
+  src="/video/sample/curve-stiffness.mp4"
+  poster="/video/sample/curve-stiffness.jpg"
+  alt="A chain with uniform Stiffness 0.2 swings straight as a rod, while the chain with a tapering StiffnessCurve bends gracefully toward the tip"
+  caption="Official sample exhibit 2.6: Both chains use Stiffness = 0.2. Left (no curve) swings straight; right (curve from 1 at root to 0 at tip) flexes smoothly toward the end."
+/>
 
 <span id="カーブの読み方" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="reading-curves" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
 ## Reading the Curve {#reading-the-curve}
 
-The X axis is the **bone-length ratio** from the RootBone (root `0` → tip `1`), and the Y axis is a **multiplier applied to the base value**. The applied value at each position is `base value × curve multiplier`. X=`1` is the endpoint of the longest path under the RootBone, including dummy bones; endpoints on shorter branches are below `1`.
+- **Horizontal Axis (X)**: **Bone-length ratio** from the Root Bone (root `0` → tip `1`). `X = 1` corresponds to the endpoint of the longest path under the Root Bone (including dummy bones); endpoints of shorter branches fall below `1`.
+- **Vertical Axis (Y)**: **Multiplier applied to the base value**. Each bone receives `base value × curve multiplier` (do not enter final raw parameter values on the Y axis).
 
 <RootToTip style={{display: 'block', width: '100%', maxWidth: '420px', height: 'auto'}} />
-
-Enter a multiplier on the curve's Y axis, not the parameter's final value. The same rule applies to the examples below.
 
 <span id="使用例" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="設定例" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
@@ -35,66 +55,70 @@ Enter a multiplier on the curve's Y axis, not the parameter's final value. The s
 <span id="尻尾" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="tail" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-## Examples {#examples}
+## Common Examples {#examples}
 
-These examples use a chain with an endpoint at X=`1`.
-
-*The shape and effect diagrams are schematic. They do not show simulation results or motion range. Purple marks the root and green marks the tip; each point corresponds to the same position on the shape and curve.*
+The schematic diagrams below assume a chain whose tip reaches `X = 1` (purple marks the root and green marks the tip).
 
 <span id="髪の毛" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="髪の毛-先端ほど形に戻る力を弱める" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="hair-reduce-the-return-force-toward-the-tip" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-### Hair: Reduce the Return Force Toward the Tip {#hair}
+### Hair: Reduce Return Force Toward the Tip {#hair}
 
-Stiffness controls how strongly a bone returns toward its input-pose shape relative to its parent bone. To preserve the shape near the root while reducing the return force toward the hair tip, lower the multiplier from root to tip. The RootBone itself follows the input pose.
+To hold the hairstyle silhouette near the root while allowing fluid motion at the tips, taper the `Stiffness` multiplier downward from root to tip (the Root Bone itself follows the input pose).
 
 <HairExample style={{display: 'block', width: '100%', maxWidth: '420px', height: 'auto'}} />
 
-For example, use root `(0, 1.0)` and tip `(1, 0.1)` keys. With a base value of `0.5`, the calculation is `0.5 × 1.0 = 0.5` at the root key and `0.5 × 0.1 = 0.05` at the tip key. In the diagram, the dashed line and hollow hair tip show the input pose; the solid line shows the displaced hair. Actual motion also depends on damping, external forces, and other settings.
+- **Example keys**: root `(0, 1.0)` → tip `(1, 0.1)`
+- **Resulting values**: with a base `Stiffness` of `0.5`, the root uses `0.5 × 1.0 = 0.5` and the tip uses `0.5 × 0.1 = 0.05` (the dashed line represents the input pose and the solid line shows displaced hair).
 
 <span id="スカート" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="スカート-裾ほど衝突半径を大きくする" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="skirt-increase-the-collision-radius-toward-the-hem" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-### Skirt: Increase the Collision Radius Toward the Hem {#skirt}
+### Skirt: Increase Collision Radius Toward the Hem {#skirt}
 
-Radius is the collision radius used for each bone. If you want a wider collision range against the legs near the hem than at the waist, increase the multiplier toward the hem.
+To create wider leg-collision clearance at the hem than at the waist, ramp the `Radius` multiplier upward toward the hem.
 
 <SkirtExample style={{display: 'block', width: '100%', maxWidth: '420px', height: 'auto'}} />
 
-For example, use waist `(0, 1.0)` and hem `(1, 3.0)` keys. With a base Radius of `5 cm`, the radius is `5 cm` at the waist and `15 cm` at the hem. The blue circles show the collision range around the bones; the orange capsules show the leg colliders. **This does not expand the skirt fabric itself.**
+- **Example keys**: waist `(0, 1.0)` → hem `(1, 3.0)`
+- **Resulting values**: with a base `Radius` of `5 cm`, the collision radius is `5 cm` at the waist and `15 cm` at the hem (blue circles show bone collision radii; orange capsules represent leg colliders). **This does not inflate the skirt geometry itself.**
 
 <span id="カーブの設定" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="setting-up-curves" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-## Setting Up a Curve {#setting-up-a-curve}
+## Setting Up a Curve in the Editor {#setting-up-a-curve}
 
 1. Select the KawaiiPhysics node in the AnimGraph.
-2. In the Details panel, expand the target curve under `Physics Settings | Curves` (`Stiffness Rate by Bone Length Rate` for the hair example or `Radius Rate by Bone Length Rate` for the skirt example).
-3. Add keys in the curve editor and edit their position (X) and multiplier (Y).
-4. Preview the motion, then adjust the base value and curve.
+2. Expand the target curve under `Physics Settings > Curves` in the Details panel.
+3. Add keys in the curve editor and set their position (X) and multiplier (Y) (you can also insert intermediate keys or change interpolation modes).
+4. Preview the motion and fine-tune both the base value and the curve together.
 
-The graphs above use a straight line between the endpoint keys. Add keys or change interpolation to adjust the values between them.
+![Details panel filtered to Stiffness, showing base Stiffness 0.2 and a downward linear curve from (0, 1) to (1, 0) under Stiffness Rate by Bone Length Rate](/img/editor/stiffness-curve-details-ja.webp)
+
+*Details panel from official sample exhibit 2.6 (Japanese editor UI; `ボーン長割合によるStiffness Rate補正` corresponds to `Stiffness Rate by Bone Length Rate`).*
 
 <span id="カーブ-vs-固定値" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 <span id="curve-vs-fixed-value" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-:::tip
-Start by tuning the overall motion with a fixed value. Add a curve when you need different behavior at the root and tip.
+:::tip Recommended Tuning Order
+Dial in the overall motion with flat base values first, then add curves only to the parameters where you want root-to-tip variation.
 :::
 
 <span id="対応パラメータ" style={{display: 'block', height: 0, scrollMarginTop: 'calc(var(--ifm-navbar-height) + 1rem)'}} />
 
-## Supported Parameters {#supported-parameters}
+## Supported Parameters (6 Curves) {#supported-parameters}
 
-These six parameters support curves. Their names below match the Details panel. All use the same bone-length ratio and multiplier model.
+All six curves use the same bone-length ratio × multiplier model:
 
-- `Damping Rate by Bone Length Rate` — damping
-- `Stiffness Rate by Bone Length Rate` — return toward the input-pose shape
-- `World Damping Location Rate by Bone Length Rate` — world location damping
-- `World Damping Rotation Rate by Bone Length Rate` — world rotation damping
-- `Radius Rate by Bone Length Rate` — collision radius
-- `LimitAngle Rate by Bone Length Rate` — angle limit
+| Details Panel Name | Target Parameter |
+|---|---|
+| `Damping Rate by Bone Length Rate` | Damping |
+| `Stiffness Rate by Bone Length Rate` | Stiffness |
+| `World Damping Location Rate by Bone Length Rate` | World Damping Location |
+| `World Damping Rotation Rate by Bone Length Rate` | World Damping Rotation |
+| `Radius Rate by Bone Length Rate` | Collision Radius |
+| `LimitAngle Rate by Bone Length Rate` | Limit Angle |
 
-For details on the curve properties (`DampingCurveData`, etc.), see [Physics Parameters](/docs/parameters/physics).
+For full specifications of the curve properties (`DampingCurveData`, etc.), see [Physics Parameters](/docs/parameters/physics).

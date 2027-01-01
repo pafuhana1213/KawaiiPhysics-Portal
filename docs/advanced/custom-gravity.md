@@ -1,42 +1,59 @@
 ---
 sidebar_position: 3
 title: "カスタム重力"
+description: "壁歩き・宇宙空間・水中浮力など、KawaiiPhysics で重力方向や強さをカスタマイズする手順と使い分け。"
 ---
 
 # カスタム重力
 
-重力方向をカスタマイズする方法を説明します。
+<FeatureLead audience="アーティスト・TA・プログラマー向け">
+重力ベクトルの向きや強さを自由に変えることで、壁歩き・無重力・水中浮力・部位ごとの異なる重力表現を実現します。
+</FeatureLead>
+
+<ProblemSolution
+  items={[
+    {
+      problem: '壁歩きや惑星探索で重力の向きが変わっても、髪や服が常にワールド下向きへ垂れてしまう',
+      solution: 'Character のカスタム重力に自動追従（Gravity プリセット）するか、ランタイムで重力方向を切り替えられます',
+    },
+    {
+      problem: '宇宙空間の無重力や、水中でふわりと浮き上がる演出を作りたい',
+      solution: 'Gravity を (0, 0, 0) や上向きベクトルに設定するだけで即座に再現できます',
+    },
+    {
+      problem: '髪は普通に下へ垂らしつつ、羽やリボンだけ上向きに浮かせたい',
+      solution: '部位ごとに KawaiiPhysics ノードを分けて、それぞれ別の Gravity を設定できます',
+    },
+  ]}
+/>
 
 ![カスタム重力の方向別イメージ](/img/generated/custom-gravity-directions.svg)
 
-*Gravity ベクトルの向きで揺れ方が変わります。通常（下）/ 壁歩き（横）/ 無重力（0）/ 水中・浮力（上）の例です。*
+*Gravity ベクトルの向きによる揺れ方の変化（通常・壁歩き・無重力・水中浮力）。*
 
-KawaiiPhysics で重力を扱う方法は2つあります。
+## 2つの設定方法の使い分け
 
-1. **AnimNode の `Gravity` プロパティ**（`Force` カテゴリ）— シンプルなベクトル指定
-2. **`FKawaiiPhysics_ExternalForce_Gravity` プリセット**（`ExternalForces` 配列）— Character の重力方向・GravityScale との連携が可能
+| やりたいこと | 使う機能 | 特徴 |
+|---|---|---|
+| 固定方向・無重力・浮力・自前の動的更新 | **AnimNode の `Gravity` プロパティ**（`Force` カテゴリ） | シンプルなベクトル指定。`SetGravity` で実行時変更可 |
+| UE 5.3+ の Character カスタム重力・`GravityScale` に追従 | **`FKawaiiPhysics_ExternalForce_Gravity` プリセット**（`External Forces` 配列） | CharacterMovement の重力設定と自動連携 |
 
-## 基本的な重力設定（Gravity プロパティ）
+## 1. AnimNode の Gravity プロパティを使う
 
-`Gravity` は `FVector`（単位: cm/s²）で、**デフォルトは `(0, 0, 0)`（無重力）** です。下向きの重力を掛けるには明示的に設定します。
+`Force` カテゴリの `Gravity`（`FVector`、単位 `cm/s²`）は **デフォルト `(0, 0, 0)`（無重力）** です。重力を効かせたい場合は明示的に設定します（通常の地球重力は `(0, 0, -980)`）。
 
-```cpp
-// 下向きの重力（単位: cm/s²）
-Node->Gravity = FVector(0, 0, -980.0f);
-```
+- **`bUseWorldSpaceGravity`**（デフォルト `true`）：`true` でワールド座標系、`false` でコンポーネント座標系として解釈します。
+- **`bUseDefaultGravityZProjectSetting`**：ON にするとプロジェクト設定の `DefaultGravityZ`（絶対値）が乗算されるため、`Gravity = (0, 0, -1.0)` のように方向ベクトルだけの指定で済みます。
 
-:::tip
-`bUseDefaultGravityZProjectSetting` を有効にすると、`Gravity` ベクトルにプロジェクト設定の `DefaultGravityZ`（絶対値）が乗算されます。この場合は `Gravity = FVector(0, 0, -1.0f)` のような正規化した方向ベクトルを指定するだけで、適切な大きさの重力になります。
-:::
+### 実行時に重力方向を切り替える
 
-## 重力方向の変更
+壁歩きやエリア移動などでゲームプレイ中に重力を変える場合は、[UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) の **`SetGravity`**（`BlueprintThreadSafe`）を呼び出します。AnimGraph の KawaiiPhysics ノードを `ConvertToKawaiiPhysics` で参照して新しい重力ベクトルを渡す手順は、[ランタイム制御](/docs/advanced/runtime-control) を参照してください。
 
-### ワールド座標系での指定
-
-`bUseWorldSpaceGravity`（デフォルト `true`）が有効なときは、`Gravity` はワールド座標系で解釈されます。`false` のときはコンポーネント座標系で解釈されます。
+<details>
+<summary>C++ 例：Gravity の設定とランタイム変更（SetGravity）</summary>
 
 ```cpp
-// 下向き
+// 下向き（単位: cm/s²）
 Node->Gravity = FVector(0, 0, -980.0f);
 
 // 前方向
@@ -44,23 +61,25 @@ Node->Gravity = FVector(980.0f, 0, 0);
 
 // 斜め下
 Node->Gravity = FVector(0.5f, 0, -0.5f).GetSafeNormal() * 980.0f;
-```
 
-### 実行時に変更する
-
-ゲームプレイ中に動的に重力を変更するには、[UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) の `SetGravity` を Blueprint / C++ から呼び出します（`BlueprintThreadSafe`）。AnimGraph の KawaiiPhysics ノードを `ConvertToKawaiiPhysics` で参照し、新しい重力ベクトルを渡します。
-
-```cpp
-// キャラクターの下方向を重力に（壁歩きなど）
+// 実行時にキャラクターの下方向へ合わせる（壁歩きなど）
 FVector CharacterDown = -Character->GetActorUpVector();
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetGravity(KawaiiPhysics, CharacterDown * 980.0f);
 ```
 
-ノード参照の取得方法や詳しい呼び出し手順は [ランタイム制御](/docs/advanced/runtime-control) を参照してください。
+</details>
 
-### Character の重力方向に追従する（プリセット）
+## 2. Character の重力方向に自動追従する（Gravity プリセット）
 
-Character Movement の重力方向（UE 5.3 以降のカスタム重力）に自動追従させたい場合は、`Gravity` プロパティではなく `FKawaiiPhysics_ExternalForce_Gravity` プリセットを使います。
+UE 5.3 以降の `CharacterMovementComponent` が持つカスタム重力方向や `GravityScale` に自動追従させたい場合は、ノードの `External Forces` に **Gravity プリセット**（`FKawaiiPhysics_ExternalForce_Gravity`）を追加します。
+
+- `bUseCharacterGravityDirection = true`：Character の重力方向へ追従
+- `bUseCharacterGravityScale = true`：Character の `GravityScale` を反映
+
+仕様や v1.22 での挙動変更は [外力プリセット（Gravity）](/docs/features/external-force-presets#gravity-v122) を参照してください。
+
+<details>
+<summary>C++ 例：FKawaiiPhysics_ExternalForce_Gravity</summary>
 
 ```cpp
 FKawaiiPhysics_ExternalForce_Gravity GravityForce;
@@ -68,44 +87,44 @@ GravityForce.bUseCharacterGravityDirection = true;  // Character の重力方向
 GravityForce.bUseCharacterGravityScale = true;      // Character の GravityScale を使用
 ```
 
-詳細は [外力プリセット](/docs/features/external-force-presets) を参照してください。
+</details>
 
-## 使用例
+## シーン別の設定レシピ
 
-### 壁歩きキャラクター
+| シーン | 設定の目安 |
+|---|---|
+| **壁歩きキャラクター** | 壁の法線の逆方向 `-WallNormal * 980` を `SetGravity` で更新（または Gravity プリセットで Character 追従） |
+| **宇宙空間（無重力）** | `Gravity = (0, 0, 0)`（デフォルトのまま） |
+| **水中（浮力）** | `Gravity = (0, 0, 300)` など上向きの弱い力を設定 |
 
-キャラクターが壁を歩く場合、重力方向を壁の法線の逆方向に合わせます。
+<details>
+<summary>C++ 例：壁歩き・無重力・水中浮力</summary>
 
 ```cpp
+// 壁歩き：壁の法線と逆方向を重力に
 void UpdateGravity(FVector WallNormal)
 {
-    // 壁の法線と逆方向を重力に
     KawaiiPhysics = UKawaiiPhysicsLibrary::SetGravity(KawaiiPhysics, -WallNormal * 980.0f);
 }
-```
 
-### 宇宙空間（無重力）
+// 宇宙空間（無重力）
+Node->Gravity = FVector::ZeroVector;
 
-```cpp
-Node->Gravity = FVector::ZeroVector;  // デフォルトと同じ（無重力）
-```
-
-### 水中（浮力）
-
-```cpp
-// 上向きの弱い力で浮力を表現
+// 水中（上向きの弱い力で浮力を表現）
 Node->Gravity = FVector(0, 0, 300.0f);
 ```
 
-## 部位ごとの重力
+</details>
 
-異なる部位に異なる重力を適用するには、複数の KawaiiPhysics ノードを使用します。
+## 部位ごとに異なる重力を適用する
 
-```
+同じキャラクター内で部位ごとに重力を変えたい場合は、KawaiiPhysics ノードを分けてそれぞれに `Gravity` を設定します。
+
+```text
 AnimGraph
-├── KawaiiPhysics (髪: 通常の重力)
+├── KawaiiPhysics（髪：通常の重力）
 │   Gravity = (0, 0, -980)
 │
-└── KawaiiPhysics (羽: 上向きの浮力)
+└── KawaiiPhysics（羽：上向きの浮力）
     Gravity = (0, 0, 200)
 ```

@@ -1,104 +1,94 @@
 ---
 sidebar_position: 5
 title: "Fixed Substepping（フレームレート非依存化）"
+description: "シミュレーション全体を固定タイムステップで反復実行し、30fpsや60fpsなどフレームレート差による揺れ方の変化を解消する機能。"
 ---
 
 # Fixed Substepping（フレームレート非依存化）
 
-:::tip バージョン情報
-v1.21.0で追加。**デフォルトで有効（ON）です。**
-:::
+<FeatureLead since="v1.21+（デフォルトON）" audience="全ユーザー・プログラマー向け">
+シミュレーション全体を固定タイムステップ（`FixedDt = 1 / TargetFramerate`）で必要回数だけ反復実行し、フレームレートに依存しない一貫した揺れ方を実現します。
+</FeatureLead>
 
-**Fixed Substepping** は、シミュレーション全体を固定タイムステップ（`FixedDt = 1 / TargetFramerate`）で必要回数だけ実行することで、フレームレートに依存しない安定した物理挙動を実現する機能です。
+<ProblemSolution
+  items={[
+    {
+      problem: '60fps のエディタで調整した髪や服が、30fps 環境や重いシーンではたわみ方や収束が変わってしまう',
+      solution: '重力・コリジョン・拘束を含むソルバー全体を固定タイムステップで進めるため、fps が変わっても同じ見た目になります',
+    },
+    {
+      problem: '低 fps や一時的なヒッチ（フレーム落ち）が発生したとき、サブステップ数が増えすぎて処理が暴走しないか心配',
+      solution: 'Max Substeps（デフォルト 4）で 1 フレームあたりの上限を設け、超過分の時間を破棄して暴走（spiral of death）を防ぎます',
+    },
+  ]}
+/>
 
-## 解決する課題
+![Fixed Substeppingの概念図](/img/generated/fixed-substepping-concept.svg)
 
-従来の処理では、1フレームを実際の `DeltaTime` でそのまま積分していたため、**フレームレートが変わると揺れ方・収束・たわみ（sag）が変化**してしまう問題がありました（例: 60fpsと30fpsで見た目が一致しない）。
+*実フレーム時間を固定タイムステップ（`FixedDt`）に分割して実行します。60fps と 30fps で同じ総シミュレーション時間に到達するため揺れ方が一致します。*
 
-特に重力による積分誤差はフレームレートの影響を強く受けるため、Damping の正規化だけでは解消できませんでした。Fixed Substepping は、ソルバー全体を固定のタイムステップ（`FixedDt`）で反復実行することでこの問題を根本的に解決します。
+## Project Settings での設定
 
-## 設定方法
-
-プロジェクト全体の設定として、**Project Settings > Plugins > Kawaii Physics** から変更できます（[プロジェクト設定](/docs/advanced/project-settings) も参照）。
+プロジェクト全体の設定として、**Project Settings > Plugins > Kawaii Physics** の **Simulation** セクションで変更できます（[プロジェクト設定](/docs/advanced/project-settings)も参照）。
 
 ![Project Settingsのプラグイン - Kawaii Physicsのページ。シミュレーションセクションに、有効になったUse Fixed Substeppingと、4のMax Substepsが並んでいる](/img/editor/project-settings-simulation-ja.webp)
 
-*Project Settings > Plugins > Kawaii Physics のシミュレーションセクション（デフォルト値）です。*
+*Project Settings > Plugins > Kawaii Physics の Simulation セクション（デフォルト値）。*
 
 ### Use Fixed Substepping
 
-**固定サブステップの有効化** - シミュレーション全体を固定タイムステップでサブステップ実行し、フレームレート依存の挙動を解消します。
+<ParamMeta type="bool" defaultValue="true" category="Simulation" since="v1.21+" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | bool |
-| デフォルト | true |
-| カテゴリ | Simulation |
+シミュレーション全体を固定タイムステップでサブステップ実行し、フレームレート依存の挙動を解消します。
 
 ### Max Substeps
 
-**最大サブステップ数** - 1フレームあたりの最大サブステップ数です。低fps・ヒッチ時の暴走（spiral of death）を防ぐ上限で、これを超える分の時間は破棄されます。
+<ParamMeta type="int32" defaultValue="4" range="1〜16" category="Simulation" since="v1.21+" />
 
-| プロパティ | 値 |
-|-----------|-----|
-| 型 | int32 |
-| デフォルト | 4 |
-| 範囲 | 1〜16 |
-| カテゴリ | Simulation |
+1 フレームあたりの最大サブステップ数です。低 fps やヒッチ時の暴走を防ぐ上限で、これを超える分の時間は破棄されます。
 
-## 仕組み
+---
 
-実フレーム時間 `DeltaTime` をアキュムレータに蓄積し、固定内部ステップ `FixedDt` でソルバーを必要回数だけ反復実行します（一般的な固定タイムステップ・アキュムレータ方式）。
+## 仕組みと注意点
 
-```
-1フレームの実時間を蓄積
+実フレーム時間 `DeltaTime` をアキュムレータに蓄積し、`FixedDt`（各ノードの **`Target Framerate`**（デフォルト `60`）から `1 / TargetFramerate` で算出）ごとにソルバーを必要回数だけ反復実行します。
+
+- **低 fps 時**：1 フレームあたりのサブステップ数が増えるため **CPU 負荷が上がります**（最大で `Max Substeps` 倍）。`Target Framerate` を必要以上に高くするとサブステップ数が増えるため、通常は `60` のままで問題ありません。
+- **高 fps 時（`DeltaTime < FixedDt`）**：サブステップ数が 0 になるフレームがあり、そのフレームは前回の状態を維持します。余った時間は次フレームへ繰り越されます。
+
+<details>
+<summary>内部動作の詳細（ポーズ補間・風キャッシュのスレッド安全性）</summary>
+
+```text
+1フレームの実時間（DeltaTime）を蓄積
     ↓
 FixedDt（= 1 / TargetFramerate）ごとに分割
     ↓
 分割した回数だけソルバーを実行（コリジョン・拘束・外力を含む）
     ↓
-余った時間は次フレームに繰り越し
+余った時間は次フレームへ繰り越し
 ```
 
-![Fixed Substeppingの概念図](/img/generated/fixed-substepping-concept.svg)
+- サブステップ中は入力アニメーションの目標ポーズを `Lerp` / `Slerp` で補間し、風・重力・外力は毎サブステップ適用されます。
+- シーンからの風情報の取得は毎フレーム 1 回だけ行ってキャッシュされるため、ワーカースレッドの安全性も保たれています。
+- 重力による積分誤差はフレームレートの影響を強く受け、従来の Damping 正規化だけでは解消できなかったため、ソルバー全体の固定ステップ化によって根本解決しています。
 
-*実フレーム時間を固定タイムステップ（FixedDt）のサブステップに分割します。60fpsと30fpsで同じ総シミュレーション時間に到達するため、揺れ方が一致します。*
+</details>
 
-- `FixedDt` は各ノードの **`Target Framerate`**（デフォルト 60、`KawaiiPhysics` カテゴリ）から算出されます。
-- 低fps時はサブステップ数が増えるため、**CPU負荷が上がります**（最大で `Max Substeps` 倍）。`Max Substeps` を超える時間は破棄され、ヒッチ後の暴走を防ぎます。
-- 高fps時（`DeltaTime < FixedDt`）は、そのフレームのサブステップ数が0になることがあり、前回の状態を維持します。
+## 後方互換性について
 
-:::note 内部的な動作
-サブステップ中は入力アニメーションの目標ポーズを `Lerp` / `Slerp` で補間し、風・重力・外力は毎サブステップ適用されます。シーンからの風の情報取得は毎フレーム1回だけ行ってキャッシュされるため、ワーカースレッドの安全性も保たれています。
-:::
+:::warning v1.21.0 でのデフォルト有効化による挙動変化
+Fixed Substepping は **v1.21.0 からデフォルト有効（ON）** になりました。それ以前のバージョンと比べると揺れ方がわずかに変わる場合があります（より安定した挙動になります）。
 
-## 後方互換性に関する注意
-
-:::warning v1.21.0での挙動変更
-Fixed Substepping は **v1.21.0でデフォルト有効（ON）** になりました。これにより、以前のバージョンと比べて揺れ方がわずかに変化する場合があります（より安定した挙動になります）。
-
-過去バージョンと完全に同じ挙動が必要な場合は、`Use Fixed Substepping` を **OFF** にしてください。OFF のときは従来の単一ステップ積分（legacy モード）で動作します。
+過去バージョンと完全に同じ挙動を維持したい場合は、Project Settings で `Use Fixed Substepping` を **OFF** にすると、従来の単一ステップ積分（legacy モード）に戻せます。
 :::
 
 ## パフォーマンスの確認
 
-低fps時にサブステップ数が増えることで生じる負荷は、実際の実行環境で測定してください。統計オーバーレイとUnreal Insightsでは確認手順が異なります。
+低 fps 時のサブステップ増加による負荷は、実機または対象ビルドで測定してください。
 
-### `stat Anim` による統計表示
-
-ゲームまたはPIEのコンソールで実行し、`KawaiiPhysics_` で始まる項目を確認します。
-
-```bash
-stat Anim
-```
-
-### Unreal Insightsによるトレース
-
-1. エディタ下部のTrace / Insightsステータスバーからトレースを開始します。
-2. 測定したい状況を再現し、記録したトレースをUnreal InsightsのSession Browserで開きます。
-3. Timing InsightsのCPUトラックで、アニメーション処理の時間を確認します。
-
-`Target Framerate` を必要以上に高く設定するとサブステップ数が増えて負荷が上がるため、対象に合った値（多くの場合60）を設定してください。
+- **`stat Anim`（統計オーバーレイ）**：ゲームまたは PIE のコンソールで `stat Anim` を実行し、`KawaiiPhysics_` で始まる項目を確認します。
+- **Unreal Insights（詳細トレース）**：エディタ下部の Trace / Insights ステータスバーから記録し、Session Browser → Timing Insights の CPU トラックでアニメーション処理時間を確認します。
 
 ## 関連ページ
 

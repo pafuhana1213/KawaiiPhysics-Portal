@@ -3,31 +3,45 @@ sidebar_position: 1
 title: "Bone Chain Setup"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Bone Chain Setup
 
-This guide explains how to set up bone chains in KawaiiPhysics.
+<FeatureLead audience="Artists & Technical Artists" sample="01_BoneChain (Exhibits 1.1–1.5)">
+Configure root bones, exclusions, tip dummies, and multiple roots so physics simulates only the exact parts of your character you want to sway.
+</FeatureLead>
 
-:::note
-This page is a setup **guide**. For full details of the `RootBone` / `ExcludeBones` / `AdditionalRootBones` / `DummyBoneLength` properties, see [Physics Parameters](/docs/parameters/physics).
-:::
+<ProblemSolution
+  items={[
+    {
+      problem: 'Not sure which bone to pick, causing parent bones that should stay still to move',
+      solution: 'Assign the parent bone of the chain to Root Bone—KawaiiPhysics automatically simulates only its child bones and below',
+    },
+    {
+      problem: 'The tip bone of hair or a chain points straight down or moves stiffly compared to the rest of the chain',
+      solution: 'Set DummyBoneLength to append an invisible dummy bone at the tip, stabilizing end-bone rotation and sway',
+    },
+    {
+      problem: 'Need to exclude bangs from head physics, or drive left and right twin tails from a single node',
+      solution: 'Exclude unwanted branches with Exclude Bones, and merge chains sharing the same settings with Additional Root Bones',
+    },
+  ]}
+/>
 
-## Selecting Root Bone
+## Selecting the Root Bone (Auto-Detection)
 
-**Root Bone** specifies the **parent bone** of the bone chain to apply physics to.
+Set **Root Bone** to the **parent bone** of the chain you want to simulate. KawaiiPhysics automatically traverses its children to build the bone chain.
 
 :::warning
-Physics is not applied to the Root Bone itself. Physics is applied to its child bones and below.
+**Physics is not applied to the Root Bone itself.** Simulation applies only to its child bones and descendants.
 :::
 
-<DocVideo src="/video/sample/bone-chain-root.mp4" poster="/video/sample/bone-chain-root.jpg" alt="A chain without KawaiiPhysics next to a chain with RootBone set to Torus001, which sways" caption="Recorded from official sample exhibit 1.1. Left: no KawaiiPhysics. Right: Root Bone set to Torus001, so the bones below it sway." />
+<DocVideo
+  src="/video/sample/bone-chain-root.mp4"
+  poster="/video/sample/bone-chain-root.jpg"
+  alt="A chain without KawaiiPhysics next to a chain with RootBone set to Torus001, which sways"
+  caption="Official sample exhibit 1.1: Left has no KawaiiPhysics; right assigns Torus001 as Root Bone so all child links sway."
+/>
 
-## Auto-detection
-
-KawaiiPhysics automatically detects child bones from the Root Bone and constructs the chain.
-
-```
+```text
 spine_03 (Root Bone - no physics)
 ├── hair_front_01  ← Physics applied
 │   └── hair_front_02  ← Physics applied
@@ -35,94 +49,62 @@ spine_03 (Root Bone - no physics)
     └── hair_back_02   ← Physics applied
 ```
 
-## DummyBoneLength (Improving End-Bone Sway)
+## Improving End-Bone Sway (`DummyBoneLength`)
 
-The **end bone** of a chain has no child bone, so it lacks a reference for its rotation and its physics tends to be unstable. Setting `DummyBoneLength` to a value greater than 0 adds one **invisible dummy bone** at the tip, giving the end bone a "child" and stabilizing its rotation and sway. It is an important parameter that directly affects how things sway.
+Because the **tip bone** of a chain has no child bone, it lacks a rotation target and its motion often looks stiff or unstable. Setting `DummyBoneLength` greater than `0` appends one **invisible dummy bone** at the tip, stabilizing rotation and sway.
 
-<DocVideo src="/video/sample/dummy-bone-length.mp4" poster="/video/sample/dummy-bone-length.jpg" alt="Three chains swing left and right with the same motion; at DummyBoneLength 0 the bottom link keeps pointing straight down, at 5 it swings widely, and at 50 it follows gently" caption="Recorded from official sample exhibit 1.2. The three chains move left and right with the same motion, and only DummyBoneLength differs. Watch the bottom link: at 0 (left) it keeps pointing straight down, at 5 (center) it swings widely, and at 50 (right) it follows gently. The rest of each chain moves the same way." />
+<ParamMeta type="float" defaultValue="0.0 (disabled)" range=">= 0" category="Bones" />
 
-| Property | Value |
-|----------|-------|
-| Type | float |
-| Default | 0.0 (disabled) |
-| Range | 0 or higher |
-| Category | Bones |
+<DocVideo
+  src="/video/sample/dummy-bone-length.mp4"
+  poster="/video/sample/dummy-bone-length.jpg"
+  alt="Three chains swing left and right with the same motion; at DummyBoneLength 0 the bottom link keeps pointing straight down, at 5 it swings widely, and at 50 it follows gently"
+  caption="Official sample exhibit 1.2: Watch the bottom link. Left (0) stays pointing straight down, center (5) swings widely, and right (50) trails smoothly."
+/>
 
-**Tips:**
+**Tuning Tips**
 
-- Useful when the end bone's sway is weak, jerky, or unnatural
-- The value is the dummy bone's length (distance from the end bone). Start with roughly the same length as the end bone
-- At runtime it can be changed with `UKawaiiPhysicsLibrary::SetDummyBoneLength` (the bone structure is rebuilt when changed)
+- Enable this whenever end-bone motion looks weak, jittery, or stuck pointing down.
+- The value represents the dummy bone's length from the tip. Starting with **roughly the length of the end bone itself** is a good baseline.
+- At runtime, change it with `UKawaiiPhysicsLibrary::SetDummyBoneLength` (the bone chain is rebuilt when modified).
 
-:::note
-This adds a single dummy at the **tip** of the chain. It is different from `BoneSubdivisionCount`, which inserts dummies **between** adjacent bones to increase collision resolution (see [Bone Subdivision](/docs/features/bone-subdivision)).
+:::note Difference from Bone Subdivision
+`DummyBoneLength` adds a single dummy at the **tip** of a chain. It is separate from `BoneSubdivisionCount`, which inserts dummies **between** adjacent bones to raise collision resolution (see [Bone Subdivision](/docs/features/bone-subdivision)).
 :::
 
-## Exclude Bones
+## Excluding Specific Bones (`Exclude Bones`)
 
-You can exclude specific bones from physics calculation.
-
-```cpp
-UPROPERTY(EditAnywhere, Category = "Bones")
-TArray<FBoneReference> ExcludeBones;
-```
+Add bones to `Exclude Bones` to omit specific branches from simulation—useful for rigid parts like ribbon knots or chains handled by a separate KawaiiPhysics node.
 
 :::warning
-A bone listed in `ExcludeBones` removes **that bone and all of its descendants** from physics control. If you specify a bone in the middle of a chain, physics will no longer be applied to anything down to the tip from there.
+Any bone listed in `Exclude Bones` removes **that bone and all of its descendants** from simulation. Excluding a mid-chain bone stops physics for everything below it.
 :::
 
-<DocVideo src="/video/sample/exclude-bones.mp4" poster="/video/sample/exclude-bones.jpg" alt="Two characters with Root Bone set to Head: excluding only the face bones lets the fringe sway over the face on the left, and also excluding the fringe and side bangs leaves only the twin tails swaying on the right" caption="Recorded from official sample exhibit 1.3, framed close enough to see the heads. Both sides use Head as the Root Bone. The left excludes only the face bones (eyes, brows, teeth and so on), so the fringe and side bangs also sway and fall over the face. The right also excludes the fringe and side bangs, so only the twin tails sway. A bone listed in Exclude Bones and all of its descendants are removed from the physics calculation." />
-
-### Use Cases
-
-- Parts you don't want to move, like ribbon knots
-- Bones you want to control with a different KawaiiPhysics node
+<DocVideo
+  src="/video/sample/exclude-bones.mp4"
+  poster="/video/sample/exclude-bones.jpg"
+  alt="Two characters with Root Bone set to Head: excluding only the face bones lets the fringe sway over the face on the left, and also excluding the fringe and side bangs leaves only the twin tails swaying on the right"
+  caption="Official sample exhibit 1.3: Both use Head as Root Bone. Left excludes only face bones; right also excludes bangs and side hair so only the twin tails sway."
+/>
 
 :::tip
-To set a dedicated exclude list per Additional Root Bone, use `OverrideExcludeBones` (when `bUseOverrideExcludeBones` is enabled) on each `FKawaiiPhysicsRootBoneSetting`.
+To assign a dedicated exclusion list for an individual entry in `Additional Root Bones`, enable `bUseOverrideExcludeBones` and populate `OverrideExcludeBones`.
 :::
 
-## Multiple Bone Chains
+## Grouping Multiple Roots with Shared Settings (`Additional Root Bones`) {#additional-root-bones}
 
-You can use multiple KawaiiPhysics nodes for one character.
+When multiple bone chains share the same physics settings (such as left/right twin tails or front/back/side hair), add them to **Additional Root Bones** on a single node:
 
-```
-AnimGraph
-├── KawaiiPhysics (for hair)
-├── KawaiiPhysics (for tail)
-└── KawaiiPhysics (for clothing)
-```
+1. Select the KawaiiPhysics node.
+2. Add elements to the **Additional Root Bones** array.
+3. Assign a `Root Bone` to each element (and enable **Override Exclude Bones** if needed).
 
-:::tip
-Parts with different parameters are easier to adjust when managed with separate nodes.
-:::
+![Details panel filtered to Root Bone, showing Root Bone set to TwintailA_L and Additional Root Bones element 0 set to TwintailA_R](/img/editor/additional-root-bones-details-ja.webp)
 
-## Additional Root Bones {#additional-root-bones}
+*Details panel from official sample exhibit 1.4 (Japanese editor UI), managing both left and right twin tails in a single node.*
 
-:::tip Version Info
-Added in v1.17.0
-:::
-
-You can set multiple RootBones in a single KawaiiPhysics node. Useful when you want to control multiple bone chains with the same parameters.
-
-### Setup
-
-1. Select KawaiiPhysics node
-2. Add elements to **Additional Root Bones** array
-3. Set additional RootBone for each element
-
-### FKawaiiPhysicsRootBoneSetting
-
-| Property | Type | Description |
-|----------|------|-------------|
-| RootBone | FBoneReference | Additional control root bone |
-| OverrideExcludeBones | TArray\<FBoneReference\> | Exclude bones list specific to this root bone |
-| bUseOverrideExcludeBones | bool | Enable exclude bones override |
-
-### Usage Example
-
-```
-// Control front and back hair with one node
+```text
+// Example: driving front, back, and side hair in one node
 RootBone: hair_front_root
 AdditionalRootBones:
   - RootBone: hair_back_root
@@ -130,25 +112,46 @@ AdditionalRootBones:
   - RootBone: hair_side_r_root
 ```
 
-### Benefits
+| Approach | Advantages | Best For |
+|---|---|---|
+| **Additional Root Bones** | Fewer nodes, edit shared parameters in one place (slightly lighter) | Parts that share the same feel, such as hair sections |
+| **Separate Nodes** | Independent parameters, collisions, and tags per part | Parts with different materials (hair, skirt, chest, accessories) |
 
-- **Reduced Node Count**: Combine into one node if parameters are the same
-- **Performance**: Slightly more efficient than multiple nodes
-- **Easier Management**: Parameter changes apply to all at once
+<details>
+<summary>C++ Property Details (ExcludeBones / FKawaiiPhysicsRootBoneSetting)</summary>
 
-### Comparison with Traditional Method
+```cpp
+UPROPERTY(EditAnywhere, Category = "Bones")
+TArray<FBoneReference> ExcludeBones;
+```
 
-| Method | Benefits | Drawbacks |
-|--------|----------|-----------|
-| Multiple Nodes | Different parameters for each part | More nodes |
-| Additional Root Bones | Manage all with same parameters | Difficult to fine-tune per part |
+**`FKawaiiPhysicsRootBoneSetting`**
 
-:::tip
-Recommended to use Additional Root Bones for parts you want to animate with the same parameters like hair, and use separate nodes for parts that need different parameters like skirt and tail.
-:::
+| Property | Type | Description |
+|---|---|---|
+| `RootBone` | `FBoneReference` | Additional root bone to simulate |
+| `OverrideExcludeBones` | `TArray<FBoneReference>` | Exclusion list specific to this root bone |
+| `bUseOverrideExcludeBones` | `bool` | Enables `OverrideExcludeBones` for this entry |
+
+</details>
+
+## Splitting by Body Part (Multiple Nodes & Tags)
+
+For parts that need different physics settings or collisions, chain multiple KawaiiPhysics nodes in series in your AnimGraph.
+
+![AnimGraph with four Kawaii Physics nodes chained in series, showing Root and Tag on each node: TwintailA_L / KawaiiPhysics.Hair, Pelvis / KawaiiPhysics.Skirt, A_Breast_L / KawaiiPhysics.Breast, and A_Tie_Top / KawaiiPhysics.Accessory](/img/editor/multiple-nodes-graph-ja.webp)
+
+*AnimGraph from official sample exhibit 1.5 (Japanese editor UI), separating hair, skirt, chest, and accessory nodes with GameplayTags.*
+
+Assigning a GameplayTag to `KawaiiPhysicsTag` (under the **Tag** category in Details) lets you target specific nodes from [AnimNotify](/docs/features/animnotify#gameplaytag-filtering), runtime APIs, and preset tools.
 
 ## Bone Length and Radius
 
-Each bone's length is automatically calculated. Radius can be set manually or controlled with curves.
+Bone lengths are calculated automatically from the skeleton. Collision thickness is controlled by the base `Radius` parameter and can be varied from root to tip using the [Curve Editor](/docs/features/curve-editor).
 
-For more details, see [Curve Editor](/docs/features/curve-editor).
+## Related Pages
+
+- [Adjusting the Sway](/docs/features/physics-setup) — Tuning Damping, Stiffness, and Radius
+- [Curve Editor](/docs/features/curve-editor) — Modulating parameters from root to tip
+- [Bone Subdivision](/docs/features/bone-subdivision) — Increasing collision resolution with inter-bone dummies
+- [Physics Parameters (Reference)](/docs/parameters/physics) — Full specification of `RootBone`, `ExcludeBones`, `DummyBoneLength`, and more

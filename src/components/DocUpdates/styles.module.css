@@ -37,12 +37,16 @@
 
 .kindNew {
   background: var(--ifm-color-primary);
-  color: #10231e;
+  color: #ffffff;
+}
+
+[data-theme='dark'] .kindNew {
+  color: #0b1c18;
 }
 
 .kindUpdated {
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: var(--ifm-color-emphasis-800);
+  border: 1px solid var(--kp-border-strong);
+  color: var(--kp-text-muted);
 }
 
 /* ===== 月 ===== */
@@ -68,9 +72,9 @@
 .monthCollapsed {
   margin-top: 1rem;
   padding: 0.6rem 1rem;
-  border: 1px solid var(--ifm-toc-border-color);
+  border: 1px solid var(--kp-border);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--kp-surface-subtle);
 }
 
 .monthSummary {
@@ -144,7 +148,7 @@
   align-items: baseline;
   gap: 0.6rem;
   padding: 0.3rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--kp-border);
 }
 
 .item:first-child {

@@ -1,138 +1,156 @@
 ---
 sidebar_position: 1
 title: "パフォーマンス最適化"
+description: "ボーン数・コリジョン・LOD・Tick頻度・Warm Upの調整と、stat Anim / Unreal Insightsによるプロファイリング手順。"
 ---
-
-import DocVideo from '@site/src/components/DocVideo';
 
 # パフォーマンス最適化
 
-KawaiiPhysicsのパフォーマンスを最適化する方法を説明します。
+<FeatureLead audience="アーティスト・TA・プログラマー向け" sample="02_Physics（展示 2.9）">
+KawaiiPhysics は PhysX / Chaos を使わない独自の軽量アルゴリズムですが、多数のキャラクターや細かいボーン構成を扱うときは、ボーン数・コリジョン・LOD を適切に絞ることでさらに負荷を抑えられます。
+</FeatureLead>
 
-## パフォーマンス特性
+<ProblemSolution
+  items={[
+    {
+      problem: 'キャラクターが画面内に増えると、物理シミュレーションの CPU 時間が積み上がってしまう',
+      solution: 'LOD Threshold で遠距離の評価をスキップし、Additional RootBones でノード数をまとめることで負荷を大きく削減できます',
+    },
+    {
+      problem: '髪やスカートに細かいボーン・コリジョンを詰め込みすぎて重くなった',
+      solution: '影響度の高いボーン数・コリジョン数から優先的に間引き、シンプルな形状へ整理することで効率よく軽量化できます',
+    },
+    {
+      problem: '生成直後やリセット直後に揺れが跳ねるのを防ぎたいが、負荷増も抑えたい',
+      solution: 'Warm Up Frames を必要最小限のフレーム数に設定し、落ち着いた見た目と初期化負荷のバランスを取れます',
+    },
+  ]}
+/>
 
-KawaiiPhysicsはPhysX / Chaosなどの汎用物理エンジンを使用しないため、一般的な物理シミュレーションより軽量です。
+## 処理コストの要因（優先度順）
 
-### 処理コストの要因
+最適化は、影響度の大きい項目から手を付けるのが効果的です。
 
-| 要因 | 影響度 |
-|-----|-------|
-| ボーン数 | 高 |
-| コリジョン数 | 中〜高 |
-| ノード数 | 中 |
-| カーブ使用 | 低 |
+| 要因 | 影響度 | まず見直すポイント |
+|---|---|---|
+| **ボーン数** | 高 | `Root Bone` の開始位置を下げ、不要な枝を `Exclude Bones` で除外する |
+| **コリジョン数** | 中〜高 | 形状をシンプルにし、重複コリジョンを減らす |
+| **ノード数** | 中 | 同じ設定の複数チェーンを `Additional RootBones` で 1 ノードにまとめる |
+| **カーブ使用** | 低 | 必要な箇所のみ使用（他の要因に比べ影響は小さめ） |
 
-## 最適化テクニック
+---
 
-### 1. ボーン数の削減
+## 5つの最適化テクニック
 
-必要最小限のボーンだけを物理対象にします。
+### 1. ボーン数とノード数を減らす
+
+`Root Bone` 配下の子孫ボーンすべてがシミュレーション対象になります（階層の中間ボーンだけを飛ばすことはできません）。
 
 ```text
-スケルトンの階層:
+スケルトンの階層例:
 hair_root → hair_01 → hair_02 → hair_03 → hair_04 → hair_05
 ```
 
-`Root Bone` 配下の子孫ボーンがシミュレーション対象になります。階層の中間ボーンを飛ばして、その先のボーンだけを対象にすることはできません。たとえば `hair_02` とその子孫だけを対象にするなら、`Root Bone` を `hair_02` に設定します。`Exclude Bones` に指定したボーンとその子孫は除外されるため、枝全体を除外したい場合に使います。
-
-### Additional RootBonesの活用
-
-v1.17.0から、1つのAnimNodeで複数のRoot Boneを制御できるようになりました。
+- **開始位置を絞る**：`hair_02` 以降だけ揺らしたい場合は、`Root Bone` に `hair_02` を指定します。
+- **不要な枝を除外する**：`Exclude Bones` に指定したボーンとその子孫すべてが対象外になります。
+- **ノードをまとめる（Additional RootBones）**：<VersionBadge>v1.17+</VersionBadge> 同じ揺れ設定でよい複数チェーンは、ノードを分けずに `AdditionalRootBones` で 1 ノードへ統合できます。
 
 ![Additional RootBones](/img/features/additional-rootbones.webp)
 
-*1つのノードで複数のボーンチェーンを制御できます。*
+*1 つのノードで複数のボーンチェーンを制御し、ノード数を削減できます。*
 
-複数のKawaiiPhysicsノードを使用する代わりに、`AdditionalRootBones` を使うことでノード数を削減できます。
+### 2. コリジョンをシンプルに保つ
 
-### 2. コリジョンの最適化
+- 複雑な形状や過剰な個数を避け、必要最小限のシンプルな形状を使います。
+- 役割が重複しているコリジョンを削除します。
+- 遠距離モデル（高 LOD）ではコリジョン数や細分化を抑えます。
 
-- シンプルな形状を使用します。
-- 重複するコリジョンを削除します。
-- LODに応じてコリジョン数を調整します。
+### 3. LOD で評価をスキップする（LOD Threshold）
 
-### 3. LODによる無効化
+ノードが `FAnimNode_SkeletalControlBase` から継承する **`LOD Threshold`**（`LODThreshold`）で、物理を評価する最大 LOD を制限できます。指定した LOD 以下でのみ評価され、それより高い（遠い）LOD では計算を丸ごとスキップします。
 
-ノードが `FAnimNode_SkeletalControlBase` から継承する `LODThreshold`（Detailsの表示名: `LOD Threshold`）で、評価する最大LODを指定できます。設定したLOD以下で評価され、それより高いLODでは評価をスキップします。
+- **例**：LOD 0・LOD 1 のみ有効にし、LOD 2 以上でスキップする → Details の `LOD Threshold` を **`1`** に設定。
 
 ![LODによる最適化](/img/generated/performance-lod-optimization.svg)
 
-*距離に応じたボーン数・コリジョン数の削減効果のイメージです。*
+*距離（LOD）に応じて計算対象やボーン・コリジョンを削減するイメージです。*
 
-```text
-例: LOD 0とLOD 1で有効にし、LOD 2以上では評価をスキップする
-AnimGraphでKawaiiPhysicsノードを選び、DetailsのLOD Thresholdを1に設定する
-```
+### 4. 更新頻度を抑える（Tick Interval / URO）
 
-### 4. Tick Rateの調整
+SkeletalMeshComponent の **`Tick Interval`** を広げる、または **URO（Update Rate Optimization）** を有効にしてアニメーション更新頻度を下げることで負荷を軽減できます。
 
-SkeletalMeshComponentのTick間隔（`Tick Interval`）を広げる、またはURO（Update Rate Optimization）を有効にして更新頻度を下げることで、負荷を軽減できます。
+### 5. Warm Up のフレーム数を適切に設定する
 
-### 5. Warm Up機能の活用
+**Warm Up** を使うと、キャラクター生成時やリセット時に物理を指定フレーム数だけ空回しし、最初から落ち着いた姿勢で表示できます。
 
-Warm Up機能を使用すると、キャラクター生成時に物理演算を事前に安定させることができます。物理を指定フレーム数だけ空回しし、落ち着いた形から表示します。
+<DocVideo
+  src="/video/sample/warm-up.mp4"
+  poster="/video/sample/warm-up.jpg"
+  alt="リセットの直後、Warm Upなしの鎖は水平の参照ポーズから垂れ下がり、Warm Upありの鎖は最初から真下に垂れている録画"
+  caption="公式サンプル展示 2.9：左（Warm Up なし）はリセットのたび水平から落ち、右（Warm Up Frames = 120）は最初から垂れた状態で表示されます。"
+/>
 
-<DocVideo src="/video/sample/warm-up.mp4" poster="/video/sample/warm-up.jpg" alt="リセットの直後、Warm Upなしの鎖は水平の参照ポーズから垂れ下がり、Warm Upありの鎖は最初から真下に垂れている録画" caption="公式サンプル展示2.9の実機録画。参照ポーズが水平の鎖を、Gravity (0, 0, -980)、Stiffness 0で垂らし、4秒ごとにリセットしています。左のWarm Upなしはリセットのたびに水平から落ちます。右はWarm Up Frames 120で、最初から垂れた形で表示されます。" />
+[Warm Up 機能の紹介動画（YouTube）](https://www.youtube.com/watch?v=stIOjZQh3Qw)
 
-[Warm Up機能の紹介動画（YouTube）](https://www.youtube.com/watch?v=stIOjZQh3Qw)
+#### 設定手順
 
-**設定方法:**
-
-1. AnimGraphでKawaiiPhysicsノードを選び、Detailsの検索欄に `Warm Up` と入力します。
-2. **Warm Upフレーム数**（`WarmUpFrames`）の左のチェックボックスを有効にします。これが `bNeedWarmUp` です。
-3. **Warm Upフレーム数** に空回しするフレーム数を指定します。
-4. `ResetDynamics` のときも空回しする場合は、**Reset Dynamics時にWarm Upを行う**（`bUseWarmUpWhenResetDynamics`、デフォルトで有効）をそのままにします。
+1. AnimGraph で KawaiiPhysics ノードを選び、Details の検索欄に `Warm Up` と入力します。
+2. **Warm Up フレーム数**（`WarmUpFrames`）の左チェックボックス（`bNeedWarmUp`）を ON にし、空回しフレーム数を入力します。
+3. `ResetDynamics` 時も空回しする場合は、**Reset Dynamics 時に Warm Up を行う**（`bUseWarmUpWhenResetDynamics`、デフォルト ON）をそのままにします。
 
 ![Detailsの検索欄にWarm Upと入力した状態。物理設定カテゴリに、左のチェックボックスが有効なWarm Upフレーム数（120）と、Reset Dynamics時にWarm Upを行う（有効）が並んでいる](/img/editor/warm-up-details-ja.webp)
 
-*展示2.9の右の鎖のDetailsです。各行の左端にあるチェックボックスはどちらも `bNeedWarmUp` を表しており、連動して切り替わります。*
+*展示 2.9 右の鎖の Details。各行左端のチェックボックスはどちらも `bNeedWarmUp` と連動します。*
 
-:::tip
-Warm Up Framesが大きいほど落ち着いた形に近づきますが、物理計算の回数が増えるため初期化時の負荷が上がります。必要なフレーム数は、入力ポーズと落ち着いた形の差で変わります。展示2.9は水平の鎖が垂れ下がるまで待つため、120フレームにしています。
+:::tip フレーム数と初期化負荷のバランス
+`WarmUpFrames` が大きいほど落ち着いた形になりますが、その回数だけ初期化時に物理計算が走るためスパイクの原因になります。参照ポーズと自然姿勢の差に応じて必要最小限に留めてください（展示 2.9 は水平から真下まで落とすため `120` にしています）。
 :::
+
+<details>
+<summary>AnimNode 関数から動的に Warm Up を有効にする</summary>
 
 ![AnimNode Functions](/img/features/animnode-functions.png)
 
-AnimNode関数からWarm Upを動的に有効にすることも可能です。詳細は [更新履歴 v1.13.0](/docs/changelog#v1130) を参照してください。
+AnimNode 関数から `SetNeedWarmUp` などで動的に有効化することもできます。詳細は [更新履歴 v1.13.0](/docs/changelog#v1130) を参照してください。
 
-## プロファイリング
+</details>
 
-### `stat Anim` での確認
+---
 
-ゲームまたはPIEのコンソールで `stat Anim` を実行し、画面に表示される `KawaiiPhysics_` の統計を確認します。これは実行中の統計オーバーレイです。
+## プロファイリングとボトルネック特定
 
-### Unreal Insightsでの確認
-
-1. エディタ下部のTrace / Insightsステータスバーからトレースを開始します。
-2. 測定したい状況を再現し、記録したトレースをUnreal InsightsのSession Browserで開きます。
-3. Timing InsightsのCPUトラックで、アニメーション処理の時間を確認します。
-
-Unreal Insightsはトレースを記録・解析するツールです。`stat Anim` の統計オーバーレイとは別の手順で使います。
-
-### コンソール変数によるデバッグ
-
-:::tip バージョン情報
-v1.16.0で追加
+:::note 実機・対象ビルドで必ず計測する
+処理時間は CPU・ビルド構成・キャラ数・ボーン数・コリジョン数・LOD・サブステップ設定で大きく変わります。他環境の数値を目安にせず、必ず対象ビルドを実環境でプロファイリングしてください。
 :::
 
-実行中にデバッグ表示などを切り替えられるコンソール変数が用意されています。
+### 1. `stat Anim`（リアルタイム統計オーバーレイ）
+
+ゲームまたは PIE のコンソールで `stat Anim` を実行し、画面に表示される **`KawaiiPhysics_`** で始まる統計を確認します。
+
+### 2. Unreal Insights（詳細トレース）
+
+`stat Anim` とは別ツールで、フレーム単位の詳細なボトルネックを追えます。
+
+1. エディタ下部の **Trace / Insights** ステータスバーからトレースを開始します。
+2. 重くなる状況を再現し、記録したトレースを Unreal Insights の **Session Browser** で開きます。
+3. **Timing Insights** の CPU トラックでアニメーション処理時間を確認します。
+
+### 3. コンソール変数で切り分ける
+
+<VersionBadge>v1.16+</VersionBadge>
+
+実行中にコンソール変数で ON/OFF やデバッグ描画を切り替えて負荷差を確認できます（全一覧は [コンソールコマンド / 変数](/docs/advanced/console-variables)）。
+
+- `a.AnimNode.KawaiiPhysics.Enable` — 全ノードの有効 / 無効を切り替え
+- `a.AnimNode.KawaiiPhysics.Debug` — デバッグ描画の切り替え
+- `a.AnimNode.KawaiiPhysics.DebugDrawThickness` — デバッグ描画の線の太さ
 
 ![Console Debug](/img/features/console-debug.png)
 
 *コンソール変数によるデバッグ表示の例です。*
 
-- `a.AnimNode.KawaiiPhysics.Enable` - 有効/無効の切り替え
-- `a.AnimNode.KawaiiPhysics.Debug` - デバッグ表示
-- `a.AnimNode.KawaiiPhysics.DebugDrawThickness` - デバッグ描画の線の太さ
+### ボトルネック別の対処目安
 
-CVar の全一覧は [コンソールコマンド / 変数](/docs/advanced/console-variables) を参照してください。
-
-### ボトルネックの特定
-
-- ボーン数が多い → ボーンを削減します。
-- コリジョン計算が重い → コリジョンを簡略化します。
-- 多数のキャラクター → LODを活用します。
-
-:::note
-処理時間はCPU、ビルド構成、キャラクター数、ボーン数、コリジョン数、LOD、サブステップ設定などによって大きく変わります。前提条件の異なる数値を目安にせず、必ず対象ビルドを実際の実行環境でプロファイリングしてください。
-:::
+- **ボーン数が多い** → `Root Bone` を見直す・`Exclude Bones` で間引く・`Bone Subdivision` を上げすぎない
+- **コリジョン計算が重い** → コリジョン形状を簡略化する・重複を減らす
+- **キャラクター数が多い** → `LOD Threshold`・URO・`Additional RootBones` を活用する

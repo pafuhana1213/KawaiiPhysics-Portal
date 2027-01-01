@@ -1,75 +1,127 @@
 ---
 sidebar_position: 1
 slug: /
-title: "Introduction"
-description: "KawaiiPhysics - A lightweight bone physics plugin for Unreal Engine. Easily add physics simulation to hair, clothing, and accessories."
+title: "Documentation Home"
+description: "Start here for KawaiiPhysics documentation: goal-oriented guides, troubleshooting recipes, official samples, and parameter/API references."
 ---
 
-# Introduction
+# KawaiiPhysics Documentation
 
-**KawaiiPhysics** is a lightweight bone physics simulation plugin for Unreal Engine.
+<FeatureLead since="Latest v1.22.2" audience="UE 5.3–5.9">
+Add a single node to your AnimGraph to apply lightweight, stable bone physics to hair, clothing, and accessories. Pick a starting point below based on your role and goal.
+</FeatureLead>
 
-![KawaiiPhysics Demo](/img/intro-demo.webp)
+## Where Would You Like to Start?
 
-<div style={{textAlign: 'left', margin: '20px 0'}}>
-  <iframe
-    width="560"
-    height="315"
-    src="https://www.youtube.com/embed/0f-l-SP07Mo?origin=https://pafuhana1213.github.io"
-    title="KawaiiPhysics Demo Video"
-    frameBorder="0"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-    referrerPolicy="strict-origin-when-cross-origin"
-    allowFullScreen>
-  </iframe>
-</div>
+<DocCardGrid columns={2}>
+  <DocCard
+    to="/docs/getting-started/quick-start"
+    eyebrow="First time here"
+    title="5-Minute Quick Start"
+    description="Go from installation to placing the AnimGraph node and seeing your first sway in the shortest possible path."
+    cta="Start setup →"
+  />
+  <DocCard
+    to="/docs/getting-started/feature-samples"
+    eyebrow="Learn by example"
+    title="Official Samples (7 Themed Exhibits)"
+    description="Run side-by-side exhibits for hair, skirts, wind, and collisions in Unreal Engine and compare their Animation Blueprints."
+    cta="Browse exhibits →"
+  />
+  <DocCard
+    to="/docs/features/physics-setup"
+    eyebrow="Artists & Technical Artists"
+    title="Tune Sway & Prevent Penetration"
+    description="Practical guides with in-engine videos covering Damping/Stiffness baselines, curve modulation, collisions, and wind."
+    cta="Open tuning guide →"
+  />
+  <DocCard
+    to="/docs/parameters/overview"
+    eyebrow="Reference & Developers"
+    title="Parameters / Blueprint & C++ API"
+    description="Look up full property specifications, runtime control APIs, console variables, and internal architecture."
+    cta="Browse reference →"
+  />
+</DocCardGrid>
 
-![Comparison Demo](/img/comparison-demo.png)
+## Find Solutions by Symptom or Goal
 
-*With/without physics simulation comparison*
+<RecipeGrid
+  items={[
+    {
+      symptom: 'Sway is too wild or stops too quickly',
+      hint: 'Check Damping / Stiffness baselines and per-part starter recipes',
+      to: '/docs/features/physics-setup',
+    },
+    {
+      symptom: 'Hair or skirts penetrate the body or legs',
+      hint: 'Collider placement, PhysicsAsset reuse, Bone Subdivision, and Sync Bone',
+      to: '/docs/features/collision-setup',
+    },
+    {
+      symptom: 'Clothing clips through walls or furniture',
+      hint: 'Automatically gather nearby Simple Collision shapes to push bones back (v1.22+)',
+      to: '/docs/features/simple-world-collision',
+    },
+    {
+      symptom: 'Give wind natural variation, ripples, and gusts',
+      hint: 'Design expressive wind waves with Procedural Wind and Wind Scope',
+      to: '/docs/features/procedural-wind',
+    },
+    {
+      symptom: 'Physics explodes during teleports or camera cuts',
+      hint: 'Choose between Teleport thresholds, Warm Up, and ResetDynamics',
+      to: '/docs/features/physics-setup#teleport',
+    },
+    {
+      symptom: 'Change sway only during specific motions or cutscenes',
+      hint: 'AnimNotify, Settings Multiplier, and Sequencer track integration',
+      to: '/docs/features/animnotify',
+    },
+  ]}
+/>
 
-## Features
+## Highlights in v1.22
 
-- **Simple Setup**: Just add one node in AnimGraph
-- **Lightweight Processing**: Custom algorithm that doesn't depend on PhysX
-- **Rich Collision Support**: Supports sphere, capsule, box, and plane collisions
-- **Skeleton Protection**: Stable physics simulation that prevents bone stretching
-- **External Force Application**: Supports wind, gravity, and custom forces
+<DocCardGrid columns={3}>
+  <DocCard
+    to="/docs/features/simple-world-collision"
+    badge="v1.22+"
+    title="Simple World Collision"
+    description="Automatically gathers Simple Collision from surrounding walls and props to reduce clipping without manual placement."
+    cta="Learn more →"
+  />
+  <DocCard
+    to="/docs/features/procedural-wind"
+    badge="v1.22+"
+    title="Procedural Wind"
+    description="Combine constant wind, periodic waves, root-to-tip ripples, and gusts for natural wind motion."
+    cta="Learn more →"
+  />
+  <DocCard
+    to="/docs/features/settings-presets"
+    badge="v1.22+"
+    title="Presets & Diff Comparison"
+    description="Reuse tuned physics settings across characters and selectively apply changes with Check Preset Diff."
+    cta="Learn more →"
+  />
+</DocCardGrid>
 
-## Supported Versions
+For a complete overview of new features, see [What's New in v1.22](/docs/preview) and the [Changelog](/docs/changelog).
 
-Pick the KawaiiPhysics version that matches your UE version.
+## Supported Versions {#supported-versions}
 
-| UE Version | KawaiiPhysics |
-|------------|---------------|
-| 5.3–5.9    | 1.22.x (latest) |
-| 5.2        | 1.16.x |
-| 5.0, 5.1   | 1.14.x |
-| 4.27       | 1.11.1 |
+Choose the KawaiiPhysics version that matches your Unreal Engine version.
 
-The UE 5.2 row (v1.16) reflects the UE 5.2 / 5.3 / 5.4 binaries in the [published release](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20240719-v1.16.0).
-
-## Quick Start
-
-See [Getting Started](/docs/getting-started) for installation and your first setup.
-
-## Featured In
-
-KawaiiPhysics has been used in the following titles:
-
-- **Granblue Fantasy Versus Rising** - Fighting Game
-- **Stellar Blade** - Action Game
-
-![Dance Demo 1](https://github.com/user-attachments/assets/28d72d0c-4423-41c7-bc52-c5c7c3886e02)
-
-*Hair and cloth physics in dance animation (Lzebul)*
-
-![Dance Demo 2](https://github.com/user-attachments/assets/63faed3c-8aaa-4d4d-ae33-e98f9c8c15fd)
-
-*Hair and cloth physics in dance animation (TA式 鷺宮カノ)*
+| UE Version | KawaiiPhysics | Notes |
+|---|---|---|
+| **5.3–5.9** | **v1.22.x (Latest)** | Available via Fab or GitHub Releases |
+| 5.2 | v1.16.x | Prebuilt binaries available in the [v1.16.0 release](https://github.com/pafuhana1213/KawaiiPhysics/releases/tag/20240719-v1.16.0) |
+| 5.0, 5.1 | v1.14.x | Available via GitHub Releases |
+| 4.27 | v1.11.1 | Final UE4-compatible version |
 
 ## Links
 
-- [GitHub Repository](https://github.com/pafuhana1213/KawaiiPhysics)
-- [Fab](https://www.fab.com/ja/listings/f870c07e-0a02-4a78-a888-e52a22794572)
-- [GitHub Discussions](https://github.com/pafuhana1213/KawaiiPhysics/discussions)
+- **Installation**: [Install via Fab, GitHub Releases, or Git Submodule](/docs/getting-started/installation)
+- **Adoption**: [Commercial and indie titles using KawaiiPhysics](/adoption)
+- **Community & Distribution**: [GitHub](https://github.com/pafuhana1213/KawaiiPhysics) / [Fab](https://www.fab.com/ja/listings/f870c07e-0a02-4a78-a888-e52a22794572) / [GitHub Discussions](https://github.com/pafuhana1213/KawaiiPhysics/discussions)

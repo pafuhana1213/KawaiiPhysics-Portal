@@ -1,68 +1,187 @@
 ---
 sidebar_position: 4
 title: "ランタイム制御"
+description: "ゲーム実行中にBlueprint・C++・AnimNotifyからKawaiiPhysicsのAlpha、外力、パラメータ、TimeScale、リセットを動的制御するガイド。"
 ---
-
-import DocVideo from '@site/src/components/DocVideo';
 
 # ランタイム制御
 
-ゲーム実行中にKawaiiPhysicsを動的に制御する方法を説明します。
+<FeatureLead since="v1.17+（v1.22でAPI刷新）" audience="TA・プログラマー向け" sample="06_Runtime（展示 6.9）">
+`UKawaiiPhysicsLibrary` を使って、ゲーム実行中に物理の ON/OFF（Alpha）・外力・パラメータ・TimeScale・リセットをスレッドセーフに制御できます。
+</FeatureLead>
 
-ランタイム制御は **[UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library)** が提供する Blueprint 関数を通じて行います。これらは `BlueprintThreadSafe` 指定のため、Animation Blueprint のワーカースレッド（AnimGraph のノード関数や `On Update Animation`）からも安全に呼べます。
+<ProblemSolution
+  items={[
+    {
+      problem: 'カットシーンや特定アクション中だけ物理を止めたり、ダメージ時に衝撃で髪を吹き飛ばしたい',
+      solution: 'Component 単位の一括 API（SetAlphaOnComponent / AddExternalForcesOnComponent）で、GameplayTag 指定の対象だけ即座に制御できます',
+    },
+    {
+      problem: 'スロー演出でアニメーションを遅くしたとき、揺れだけが通常速度のまま浮いてしまう',
+      solution: 'v1.22+ の TimeScale をアニメーション速度に合わせることで、自然なスロー表現に揃えられます',
+    },
+    {
+      problem: 'ワープやリスポーンの瞬間に髪や服が大きく暴れてしまう',
+      solution: 'ResetDynamics と Warm Up を組み合わせることで、落ち着いた初期状態からシームレスに再開できます',
+    },
+  ]}
+/>
 
 ![ランタイム制御の流れ](/img/generated/runtime-control-flow.svg)
 
-*ノード参照を取得し、パラメータ変更・有効/無効・外力・リセットを呼び出す全体像です。*
+*ノード参照または Component を起点に、パラメータ変更・Alpha・外力・リセットを呼び出す全体像です。*
 
-## ノード参照の取得
+## どの制御方法を選ぶか
 
-パラメータ系の関数はすべて `FKawaiiPhysicsReference`（ノード参照）を受け取ります。AnimGraph のノードハンドルから `Convert to Kawaii Physics` で取得します。
+`UKawaiiPhysicsLibrary` の関数は `BlueprintThreadSafe` のため、AnimGraph のノード関数やワーカースレッドからも安全に呼べます。
+
+| やりたいこと | おすすめの手段 |
+|---|---|
+| Component 全体の物理を ON/OFF・外力追加（GameplayTag で絞り込み可） | `*OnComponent` 系関数（`SetAlphaOnComponent` / `AddExternalForcesOnComponent`） |
+| 特定ノードの重力・風・Damping・リセットを細かく制御 | `FKawaiiPhysicsReference`（ノード参照）経由の Setter / `ResetDynamics` |
+| モーションのタイミングや区間に紐づけたい | [AnimNotify / AnimNotifyState](/docs/features/animnotify) |
+| ベース設定を変えずに一時的に揺れ方を変えたい | [Settings Multiplier](/docs/features/settings-multipliers) / [一時効果 API](/docs/api/transient-effects) |
+
+---
+
+## 1. 有効・無効の切り替え（Alpha 制御） {#alpha}
+
+ノード単体の bool 有効/無効プロパティはないため、**Alpha（`0.0` = 物理 OFF / `1.0` = 物理 ON）** で制御するのが推奨です。`FilterTags` で特定の [KawaiiPhysicsTag](/docs/parameters/external-forces) だけに絞れます。
+
+<Tabs>
+<TabItem value="bp" label="Blueprint">
+
+1. 対象の `SkeletalMeshComponent` を用意します。
+2. **`Set Alpha on Component`**（v1.22+）を呼び出し、`Alpha` に `0.0`〜`1.0` を渡します。
+3. 特定部位だけ変えたい場合は `Filter Tags` に `KawaiiPhysics.Hair` などを指定します。
+
+</TabItem>
+<TabItem value="cpp" label="C++">
 
 ```cpp
-// FAnimNodeReference から KawaiiPhysics ノード参照へ変換
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics",
-    meta = (BlueprintThreadSafe, ExpandEnumAsExecs = "Result"))
-static FKawaiiPhysicsReference ConvertToKawaiiPhysics(const FAnimNodeReference& Node,
-                                                      EAnimNodeReferenceConversionResult& Result);
+#include "KawaiiPhysicsLibrary.h"
 
-// Pure 版（成功/失敗を bool で受け取る）
-static void ConvertToKawaiiPhysicsPure(const FAnimNodeReference& Node,
-                                       FKawaiiPhysicsReference& KawaiiPhysics, bool& Result);
+FGameplayTagContainer FilterTags;
+FilterTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("KawaiiPhysics.Hair")));
+
+// 0.0 で物理OFF（元アニメーション）、1.0 で物理ON
+UKawaiiPhysicsLibrary::SetAlphaOnComponent(
+    GetMesh(),
+    0.0f,
+    FilterTags,
+    /*bFilterExactMatch=*/ false
+);
 ```
 
-:::tip
-Blueprint では、AnimGraph の KawaiiPhysics ノードに **Anim Node Function**（バインドした関数）を割り当て、その中で `Convert to Kawaii Physics` → 各 Setter を呼ぶのが基本パターンです。
+</TabItem>
+</Tabs>
+
+:::note v1.22.0 での名前変更（非推奨 API について）
+v1.22.0 で `SetAlphaToComponent` / `GetAlphaFromComponent` は非推奨になり、**`SetAlphaOnComponent`** / **`GetAlphaOnComponent`** に統一されました。旧名も互換性のため動作しますが、新規実装では `*OnComponent` を使用してください。
 :::
 
-## パラメータの動的変更
+- **アニメーション中の自動制御**：[AnimNotifyState: Set Alpha](#animnotifystate-setalpha) を利用できます。
+- **デバッグ用途の一括停止**：コンソール変数 `a.AnimNode.KawaiiPhysics.Enable 0` で全ノードを停止できます（[コンソール変数](/docs/advanced/console-variables)）。
 
-各 Setter は `FKawaiiPhysicsReference` を返すため、チェーンして複数のパラメータを連続設定できます。
+---
+
+## 2. 外力の動的適用
+
+外力は `FInstancedStruct`（[外力プリセット](/docs/features/external-force-presets)）として追加します。爆発・被弾の衝撃には **`bIsOneShot = true`**、エリア内の風や上昇気流のような継続的な力には `bIsOneShot = false` を使い、不要になったら `RemoveExternalForcesOnComponent` で除去します。
+
+<DocVideo
+  src="/video/sample/external-force-volume.mp4"
+  poster="/video/sample/external-force-volume.jpg"
+  alt="台に乗って左右に動くキャラクターが、ピンクの枠に入ると髪が上へ吹き上がり、枠から出ると元に戻る録画"
+  caption="公式サンプル展示 6.9：枠に入ると AddExternalForcesOnComponent で上向きの外力（Basic × 100）を追加し、出ると RemoveExternalForcesOnComponent で除去します。"
+/>
+
+<Tabs>
+<TabItem value="bp" label="Blueprint">
+
+**Component へ一括追加（ゲームスレッドから簡単）**
+
+1. `Make Instanced Struct` で外力プリセット（例：`KawaiiPhysics_ExternalForce_Basic`）を作成します。
+2. **`Add External Forces on Component`** に `Mesh Comp`、`External Forces`、`Owner`（通常は `Self`）、`Filter Tags` を渡します。
+3. 継続的な外力を解除するときは、同じ `Owner` を渡して **`Remove External Forces on Component`** を呼びます。
+
+</TabItem>
+<TabItem value="cpp" label="C++">
 
 ```cpp
-// 重力・風・物理設定を動的に変更
+// Component 単位で一括追加・除去（v1.22+ 推奨名）
+UKawaiiPhysicsLibrary::AddExternalForcesOnComponent(
+    GetMesh(),
+    ExternalForces, // TArray<FInstancedStruct>
+    this,           // Owner（除去時のキー）
+    FilterTags,
+    /*bFilterExactMatch=*/ false,
+    /*bIsOneShot=*/ false
+);
+
+// 不要になったら Owner 単位で除去
+UKawaiiPhysicsLibrary::RemoveExternalForcesOnComponent(
+    GetMesh(),
+    this,
+    FilterTags,
+    /*bFilterExactMatch=*/ false
+);
+```
+
+</TabItem>
+</Tabs>
+
+:::note v1.22.0 での名前変更
+`AddExternalForcesToComponent` / `RemoveExternalForcesFromComponent` は非推奨になり、**`AddExternalForcesOnComponent`** / **`RemoveExternalForcesOnComponent`** に置き換わりました。単一ノード向けの `AddExternalForce` も非推奨となり、`ExecResult` ピン付きの `AddExternalForceWithExecResult` が推奨です（旧名も互換性のため動作します）。
+:::
+
+---
+
+## 3. ノード参照の取得とパラメータ変更
+
+重力・風・`PhysicsSettings` などの個別パラメータを変更するには、まず `FKawaiiPhysicsReference`（ノード参照）を取得します。各 Setter は同じ `FKawaiiPhysicsReference` を返すため、チェーンして連続設定できます。
+
+<Tabs>
+<TabItem value="bp" label="Blueprint">
+
+1. AnimGraph の KawaiiPhysics ノードに **Anim Node Function**（例：`On Update`）をバインドします。
+2. 関数内で **`Convert to Kawaii Physics`**（または Pure 版）を使い、`FAnimNodeReference` を `FKawaiiPhysicsReference` に変換します。
+3. `Set Gravity` や `Set Physics Settings` などをチェーンしてつなぎます。
+
+*Component / AnimInstance から一括収集したい場合は `Collect Kawaii Physics Nodes From Component` / `Collect Kawaii Physics Nodes From Anim Instance` も利用できます。*
+
+</TabItem>
+<TabItem value="cpp" label="C++">
+
+```cpp
+// AnimNodeReference からノード参照を取得
+EAnimNodeReferenceConversionResult Result;
+FKawaiiPhysicsReference KawaiiPhysics =
+    UKawaiiPhysicsLibrary::ConvertToKawaiiPhysics(Node, Result);
+
+// 重力・風・物理設定をチェーンして動的変更
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetGravity(KawaiiPhysics, FVector(0, 0, -980.0f));
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetWindScale(KawaiiPhysics, 2.0f);
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetEnableWind(KawaiiPhysics, true);
-```
 
-物理パラメータ（Damping / Stiffness など）はまとめて差し替えます。
-
-```cpp
 FKawaiiPhysicsSettings Settings = UKawaiiPhysicsLibrary::GetPhysicsSettings(KawaiiPhysics);
 Settings.Damping = 0.2f;
 Settings.Stiffness = 0.1f;
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetPhysicsSettings(KawaiiPhysics, Settings);
 ```
 
-:::note
-`SetPhysicsSettings` などのパラメータ反映は、ノードの `bUpdatePhysicsSettingsInGame`（デフォルト `true`）が有効な場合に毎フレーム反映されます。無効化すると負荷をわずかに抑えられますが、実行中のパラメータ変更が反映されなくなります。
+</TabItem>
+</Tabs>
+
+:::note 変更が反映されない場合
+`SetPhysicsSettings` などの動的変更は、ノードの `bUpdatePhysicsSettingsInGame`（デフォルト `true`）が有効な場合に毎フレーム反映されます。無効化するとわずかに軽量化できますが、実行中の変更が反映されなくなります。
 :::
 
-主なパラメータ系関数（一部）:
+<details>
+<summary>主なパラメータ系関数一覧（全一覧は UKawaiiPhysicsLibrary へ）</summary>
 
 | 関数 | 内容 |
-|------|------|
+|---|---|
 | `SetGravity` / `GetGravity` | 重力ベクトル |
 | `SetEnableWind` / `SetWindScale` | 風の有効化・スケール |
 | `SetPhysicsSettings` / `GetPhysicsSettings` | Damping / Stiffness / Radius などの一括設定 |
@@ -74,131 +193,61 @@ KawaiiPhysics = UKawaiiPhysicsLibrary::SetPhysicsSettings(KawaiiPhysics, Setting
 
 全関数は [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) を参照してください。
 
-## 物理の時間を遅く・速くする（TimeScale） {#timescale}
+</details>
 
-:::tip バージョン情報
-v1.22.0で追加
-:::
+---
 
-スロー演出などでアニメーションだけを遅くするときは、ノードの [TimeScale](/docs/parameters/physics#timescale) を同じ倍率にすると、揺れの速さもアニメーションに揃います。演出やゲームプレイで切り替えるには、次のどれかを使います。
+## 4. 物理の時間を遅く・速くする（TimeScale） {#timescale}
 
-| 方法 | 向いている場面 |
-|------|----------------|
-| ピンに AnimBP の変数をつなぐ | AnimBP の中で毎フレーム決める値（スロー状態のフラグから倍率を決めるなど） |
-| ノードプロパティ API | ゲームイベントから特定のノードだけを切り替える |
-| Sequencer | カットシーンのスローに合わせてキーを打つ |
+<VersionBadge>v1.22+</VersionBadge>
 
-### ピンで渡す
+スロー演出などでアニメーションだけを遅くするとき、ノードの [TimeScale](/docs/parameters/physics#timescale) を同じ倍率に揃えると、揺れの速度も自然に一致します。
 
-`TimeScale` のピンはデフォルトで非表示です。ノードの Details で `TimeScale` のピン表示を有効にし、AnimBP の変数をつなぎます。ピンから範囲外の値が来ても、0.01〜10 にクランプして使います。
+| 方法 | 向いている場面 | 手順の概要 |
+|---|---|---|
+| **AnimBP ピン接続** | AnimBP 内で毎フレーム決める値 | Details で `TimeScale` ピン表示を ON にし変数をつなぐ（範囲外は `0.01〜10` に自動クランプ） |
+| **ノードプロパティ API** | ゲームイベントから特定ノードだけ切替 | 専用 Setter はないため `SetNodeFloatProperty` で `"TimeScale"` を指定 |
+| **Sequencer** | カットシーンのスローに合わせる | Actor BP に **Expose to Cinematics** な float 変数を作り、AnimBP で読んで `TimeScale` ピンへ接続 |
 
-### ノードプロパティ API で書き換える
+<Tabs>
+<TabItem value="bp" label="Blueprint（ノードプロパティ API）">
 
-`TimeScale` 専用の Setter はありません。名前を指定する `SetNodeFloatProperty` / `GetNodeFloatProperty` を使います。
+`Set Node Float Property` に `Property Name = "TimeScale"`、`Value = 0.25` を渡して設定します（`Get Node Float Property` は設定値をそのまま返しますが、実際の計算では `0.01〜10` にクランプされます）。
+
+</TabItem>
+<TabItem value="cpp" label="C++（ノードプロパティ API）">
 
 ```cpp
 EKawaiiPhysicsAccessResult Result;
-KawaiiPhysics = UKawaiiPhysicsLibrary::SetNodeFloatProperty(Result, KawaiiPhysics, TEXT("TimeScale"), 0.25f);
+KawaiiPhysics = UKawaiiPhysicsLibrary::SetNodeFloatProperty(
+    Result, KawaiiPhysics, TEXT("TimeScale"), 0.25f
+);
 ```
 
-`Get` は設定した値をそのまま返します。実際に使われる値は 0.01〜10 にクランプしたものです。属性アクセスの条件は [UKawaiiPhysicsLibrary — ノード属性とプリセット](/docs/api/runtime-properties#details-property-access) を参照してください。
+</TabItem>
+</Tabs>
 
-### Sequencer で変える
+- **`CustomTimeDilation` との違い**：Actor の `CustomTimeDilation` は AnimBP 自体の再生も遅くするため、すでに遅くしたアニメーションが二重に遅くなります。揺れだけを合わせたいときは `TimeScale` を使ってください。
+- **物理を止めたいとき**：`TimeScale` は `0` にできません（下限 `0.01`）。物理効果を消したい場合は [Alpha](#alpha) を `0` にしてください（元ポーズへ戻す動作になります）。
+- **プリセット対象外**：`TimeScale` は `RuntimeOnly` 分類のため、[プリセット](/docs/features/settings-presets#runtime-only)を適用しても実行中の値は上書きされません。また、[Sequencer の Settings Multiplier トラック](/docs/features/sequencer)も `TimeScale` は変更しません。
 
-Actor の Blueprint に float 変数を作って **Expose to Cinematics** を有効にし、Sequencer でキーを打ちます。AnimBP ではその変数を読み、`TimeScale` のピンへつなぎます。
+属性アクセスの条件は [ノード属性とプリセット API](/docs/api/runtime-properties#details-property-access) を参照してください。
 
-[Kawaii Physics Settings Multiplier](/docs/features/sequencer) トラックは Damping などの物理設定に倍率を掛けるもので、`TimeScale` は変えません。
+---
 
-:::tip Actor の CustomTimeDilation との違い
-`CustomTimeDilation` は AnimBP の再生も遅くするため、既に遅くしたアニメーションがさらに遅くなります。アニメーションの速さはそのままで揺れだけを合わせたいときは `TimeScale` を使います。比較は [TimeScale](/docs/parameters/physics#timescale) の表を参照してください。
-:::
+## 5. リセット（ResetDynamics）
 
-:::note 物理を止めたいとき
-`TimeScale` は `0` にできません。物理の効果を消すときは、下の [Alpha](#alpha) を使います。Alpha `0` はアニメーションのポーズに戻すもので、今の揺れた形のまま止めるわけではありません。
-:::
+テレポート・リスポーン・大きなアニメーション遷移時に物理状態を初期状態へ戻します。
 
-`TimeScale` はプリセットのコピー・適用の対象外です。[プリセット](/docs/features/settings-presets#runtime-only)を適用しても、実行中に切り替えた値は上書きされません。
+<Tabs>
+<TabItem value="bp" label="Blueprint">
 
-## 有効/無効の切り替え
+Anim Node Function 内などで `Convert to Kawaii Physics (Pure)` を呼び、成功したら **`Reset Dynamics`** を実行します。
 
-ノード単位の enable/disable プロパティはありません。次のいずれかで制御します。
-
-### Alpha による制御（推奨） {#alpha}
-
-`SetAlphaToComponent` でコンポーネント内の KawaiiPhysics ノードのブレンド率（入力 Alpha）をまとめて設定します。`0.0` で物理 OFF（元アニメーション）、`1.0` で物理 ON です。
+</TabItem>
+<TabItem value="cpp" label="C++">
 
 ```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool SetAlphaToComponent(USkeletalMeshComponent* MeshComp, float Alpha,
-                                UPARAM(ref) FGameplayTagContainer& FilterTags,
-                                bool bFilterExactMatch = false);
-```
-
-`FilterTags` に [KawaiiPhysicsTag](/docs/parameters/external-forces) を渡すと、対象ノードを絞り込めます。アニメーション中の自動制御には [AnimNotifyState: Set Alpha](#animnotifystate-setalpha) も利用できます。
-
-### コンソール変数による一括停止
-
-デバッグ用途では `a.AnimNode.KawaiiPhysics.Enable 0` で全 KawaiiPhysics ノードのシミュレーションを停止できます（[コンソール変数](/docs/advanced/console-variables)）。
-
-**使用例:**
-
-- カットシーン中は Alpha を 0 にします。
-- ポーズメニュー中はシミュレーションを停止します。
-- LOD に応じて Alpha を下げます。
-
-## 外力の動的適用
-
-外力は `FInstancedStruct`（外力プリセット）として追加します。単純なベクトルを直接渡す API はありません。プリセットの詳細は [外力プリセット](/docs/features/external-force-presets) を参照してください。
-
-### ノード参照に追加
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool AddExternalForce(const FKawaiiPhysicsReference& KawaiiPhysics,
-                             FInstancedStruct& ExternalForce, UObject* Owner, bool bIsOneShot = false);
-```
-
-`bIsOneShot = true` にすると、その力は一度だけ適用されます（衝撃表現に便利です）。
-
-### コンポーネントへ一括追加
-
-AnimGraph 外（ゲームスレッド）からは、コンポーネント単位で外力を追加するのが簡単です。`FilterTags` で対象ノードを絞り込めます。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool AddExternalForcesOnComponent(USkeletalMeshComponent* MeshComp,
-                                         UPARAM(ref) TArray<FInstancedStruct>& ExternalForces, UObject* Owner,
-                                         UPARAM(ref) FGameplayTagContainer& FilterTags,
-                                         bool bFilterExactMatch = false,
-                                         bool bIsOneShot = false);
-
-// 追加した外力の除去（Owner 単位）
-static bool RemoveExternalForcesOnComponent(USkeletalMeshComponent* MeshComp, UObject* Owner,
-                                            UPARAM(ref) FGameplayTagContainer& FilterTags,
-                                            bool bFilterExactMatch = false);
-```
-
-<DocVideo src="/video/sample/external-force-volume.mp4" poster="/video/sample/external-force-volume.jpg" alt="台に乗って左右に動くキャラクターが、ピンクの枠に入ると髪が上へ吹き上がり、枠から出ると元に戻る録画" caption="公式サンプル展示6.9の実機録画。BP_KPS_ForceVolumeは、枠に入ったアクタのSkeletalMeshに上向きの外力（Basic x 100）を追加し、出たら除去します。展示はv1.22.0の新しい名前 AddExternalForcesOnComponent / RemoveExternalForcesOnComponent を使っています。" />
-
-:::note v1.22.0での名前の変更
-v1.22.0で、`AddExternalForcesToComponent` と `RemoveExternalForcesFromComponent` は非推奨になり、`AddExternalForcesOnComponent` と `RemoveExternalForcesOnComponent` に置き換わりました。古い名前も引き続き動作します。
-:::
-
-:::tip
-爆発やダメージの衝撃は、`FKawaiiPhysics_ExternalForce_Basic` プリセット（力の向き・大きさを持つ）を `bIsOneShot = true` で追加すると表現できます。継続的な力は OneShot にせず、不要になったら `RemoveExternalForcesOnComponent` で除去します。
-:::
-
-## リセット
-
-物理状態を初期状態に戻します。テレポートやリスポーン時に使用します。
-
-```cpp
-UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static FKawaiiPhysicsReference ResetDynamics(const FKawaiiPhysicsReference& KawaiiPhysics);
-```
-
-```cpp
-// ノード参照を取得してリセット
 bool bOk = false;
 FKawaiiPhysicsReference Ref;
 UKawaiiPhysicsLibrary::ConvertToKawaiiPhysicsPure(Node, Ref, bOk);
@@ -208,37 +257,34 @@ if (bOk)
 }
 ```
 
-:::note
-ノードの `bUseWarmUpWhenResetDynamics`（デフォルト `true`）が有効で `WarmUpFrames` が1以上の場合、`bNeedWarmUp` が `false` でも、リセット時に `WarmUpFrames` 分の空回しが行われ、物理が落ち着いた状態から再開します。
+</TabItem>
+</Tabs>
+
+:::note リセット時の Warm Up
+ノードの `bUseWarmUpWhenResetDynamics`（デフォルト `true`）が有効で `WarmUpFrames` が 1 以上の場合、`bNeedWarmUp` が `false` でもリセット時に `WarmUpFrames` 分の空回しが行われ、落ち着いた状態から再開します。
 :::
 
-**使用例:**
+---
 
-- テレポート後にリセットします（しきい値を超える移動は自動でテレポート扱いになりますが、明示的なリセットも可能です）。
-- アニメーション遷移時にリセットします。
-- リスポーン時にリセットします。
-
-## イベント連携
+## 6. イベント連携
 
 ### AnimNotify / AnimNotifyState {#animnotify}
 
-:::tip バージョン情報
-v1.17.0 で外力系 Notify、v1.20.0 で Set Alpha NotifyState を追加
-:::
+<VersionBadge>v1.17+ / v1.20+ / v1.22+</VersionBadge>
 
-KawaiiPhysics 専用の AnimNotify / AnimNotifyState が提供されています。詳細は [AnimNotify](/docs/features/animnotify) を参照してください。
+アニメーションタイムライン上から直接制御したい場合は、専用の AnimNotify / AnimNotifyState を使います（詳細は [AnimNotify](/docs/features/animnotify)）。
 
 | クラス | 種類 | 内容 |
-|--------|------|------|
-| `AnimNotify_KawaiiPhysicsAddExternalForce` | AnimNotify | その瞬間に外力を1回適用（OneShot） |
+|---|---|---|
+| `AnimNotify_KawaiiPhysicsAddExternalForce` | AnimNotify | その瞬間に外力を 1 回適用（OneShot） |
 | `AnimNotifyState_KawaiiPhysicsAddExternalForce` | AnimNotifyState | 区間中、外力を継続適用（Begin で追加・End で除去） |
 | `AnimNotifyState_KawaiiPhysicsSetAlpha` | AnimNotifyState | 区間中、物理のブレンド率（Alpha）を制御 |
 
 ### AnimNotifyState: Set Alpha {#animnotifystate-setalpha}
 
-アニメーション中に物理のブレンド率を動的に変更できる AnimNotifyState です。内部的に `SetAlphaToComponent` を呼び出します。
+アニメーション中に物理のブレンド率をカーブまたは固定値で制御する AnimNotifyState です（内部的に Component の Alpha を設定します）。
 
-```
+```text
 アニメーションタイムライン:
 [=======================================]
      [--Set Alpha: 0.0 -> 1.0--]
@@ -246,21 +292,20 @@ KawaiiPhysics 専用の AnimNotify / AnimNotifyState が提供されています
      開始（物理OFF）          終了（物理ON）
 ```
 
-**使用例:**
+特定モーション中だけ物理を無効化したいときや、カットシーンの前後で滑らかにブレンドしたいときに便利です。
 
-- 特定のアニメーション中だけ物理を無効化します。
-- アニメーション遷移時にスムーズにブレンドします。
-- カットシーン中の物理挙動を制御します。
-
-### ゲームプレイイベントからの適用
+<details>
+<summary>C++ 例：ゲームプレイイベント（被弾など）から衝撃を与える</summary>
 
 ```cpp
 // ダメージを受けたとき、衝撃を外力プリセットとして適用
 void AMyCharacter::OnDamageReceived(float Damage, FVector HitDirection)
 {
-    // FKawaiiPhysics_ExternalForce_Basic を構築し、FInstancedStruct 化して
-    // AddExternalForcesOnComponent( ..., bIsOneShot = true ) で適用する
+    // FKawaiiPhysics_ExternalForce_Basic を構築して FInstancedStruct 化し、
+    // AddExternalForcesOnComponent(..., /*bIsOneShot=*/ true) で適用します。
 }
 ```
 
-詳しくは [APIリファレンス](/docs/api/kawaiiphysics-library) を参照してください。
+詳しくは [UKawaiiPhysicsLibrary リファレンス](/docs/api/kawaiiphysics-library) を参照してください。
+
+</details>

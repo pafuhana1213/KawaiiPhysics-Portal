@@ -1,117 +1,134 @@
 ---
 title: "UKawaiiPhysicsLibrary — 一時効果・風"
+description: "v1.22.0で追加された一時設定倍率（Settings Multiplier）、突風・一時外力、風プリセット/動的パラメータ、およびShared Publisherのランタイム制御APIリファレンス。"
 ---
-
-import DocFigure from '@site/src/components/DocFigure';
 
 # UKawaiiPhysicsLibrary — 一時効果・風
 
-:::tip バージョン情報
-v1.22.0で追加
-:::
+<FeatureLead since="v1.22.0+" audience="Blueprint / C++ リファレンス">
+一時設定倍率、突風・汎用一時外力、風プリセット / 動的パラメータ、および Shared Publisher を Blueprint・C++ から制御する API 仕様です。演出の組み立て方は <Link to="/docs/features/settings-multipliers">Settings Multiplier</Link> と <Link to="/docs/features/procedural-wind">Procedural Wind</Link> をご覧ください。
+</FeatureLead>
 
-一時設定倍率、突風、風パラメータ、Shared PublisherをBlueprint・C++から制御します。演出の設定は[Settings Multiplier](/docs/features/settings-multipliers)と[Procedural Wind](/docs/features/procedural-wind)を参照してください。
+## やりたいこと別早見表
 
-## Blueprintから開始・停止 {#settings-blueprint}
+| やりたいこと | 主な API | 詳細 |
+|---|---|---|
+| 一時的な設定倍率を開始・停止する（Blueprint） | `StartPhysicsSettingsMultiplier*` / `StopPhysicsSettingsMultiplier*` | [Blueprint から開始・停止](#settings-blueprint) |
+| 毎フレーム任意の倍率を継続駆動する（C++ 専用） | `GenerateTransientHandle` / `PushPhysicsSettingsMultiplier*` | [C++ 継続更新とスレッド条件](#settings-cpp-driven) |
+| 短時間の突風・汎用一時外力を追加・停止する | `StartProceduralWindGust*` / `AddTransientExternalForce*` / `StopTransientExternalForce*` | [突風・一時外力 API](#wind-突風一時外力api) |
+| 風プリセットの適用・個別パラメータの動的変更を行う | `ApplyProceduralWindPreset*` / `SetProceduralWindParameters*` / `GetProceduralWindParameters` | [風プリセット・動的パラメータの詳細](#wind-風プリセット動的パラメータの詳細) |
+| Shared Publisher 経由で複数ノードへ一括反映する <VersionBadge variant="experimental">実験的機能</VersionBadge> | `*OnSharedPublisher` / `SetSharedPublisherEnabled` / `GetSharedPublisherDebugInfo` | [Shared Publisher ランタイム制御](#publisher-runtime-control) |
+
+---
+
+## Settings Multiplier：Blueprint から開始・停止 {#settings-blueprint}
 
 | 対象 | 開始 | 停止 |
 |---|---|---|
 | ノード参照 | `StartPhysicsSettingsMultiplier` | `StopPhysicsSettingsMultiplier` |
 | Component | `StartPhysicsSettingsMultiplierOnComponent` | `StopPhysicsSettingsMultiplierOnComponent` |
 
-Startの `OutHandle` を保存しておき、同じ対象とハンドルを指定してStopを呼び出します。Component版は本体のAnimInstanceに加えてLinked AnimInstanceとPostProcessのノードも収集します。`FilterTags` が空の場合は全ノードが対象となり、`bFilterExactMatch = false` の場合は親タグでの一致を許可します。戻り値はリクエストをキューへ登録したノード数です。
+Start の `OutHandle` を保存しておき、同じ対象とハンドルを指定して Stop を呼び出します。Component 版は本体の AnimInstance に加えて Linked AnimInstance と PostProcess のノードも収集します。`FilterTags` が空の場合は全ノードが対象となり、`bFilterExactMatch = false` の場合は親タグでの一致を許可します。戻り値はリクエストをキューへ登録したノード数です。実効倍率は `Lerp(1, Scale, EnvelopeAlpha)` で計算します。
 
-`Duration` はBlend In / Blend Outを含む合計時間です。正の値で台形エンベロープになり、`0` は無効（何も実行しない）、負の値ではStopが呼ばれるまで保持されます。`BlendInTime + BlendOutTime` が `Duration` を超える場合は、合計が `Duration` に収まるように両者を同じ比率で短縮します。なお、負の `Duration` を指定した場合、Start側の `BlendOutTime` は無視され、Stop時に指定した値が解除フェードに使用されます。
+<details>
+<summary>Duration・フェード短縮・時間基準・Stop 時の詳細仕様</summary>
 
-`Duration` と `BlendInTime` / `BlendOutTime` は、ノードの物理時間（アニメーションの `DeltaTime` × ノードの [TimeScale](/docs/parameters/physics#timescale)）で進行します。URO / LODでアニメーション評価が止まったり、`TimeScale` が `1` 未満だったりすると、実時間としては長く延びます。
+- **Duration とエンベロープ**: `Duration` は Blend In / Blend Out を含む合計時間です。正の値で台形エンベロープになり、`0` は無効（何も実行しない）、負の値では Stop が呼ばれるまで保持されます。`BlendInTime + BlendOutTime` が `Duration` を超える場合は、合計が `Duration` に収まるよう両者を同率で短縮します。負の `Duration` では Start 側の `BlendOutTime` は無視され、Stop 時の値が解除フェードに使われます。
+- **時間基準**: `Duration` と `BlendInTime` / `BlendOutTime` はノードの物理時間（アニメーションの `DeltaTime` × ノードの [TimeScale](/docs/parameters/physics#timescale)）で進行します。URO / LOD で評価が止まったり `TimeScale < 1` の場合は実時間として延びます。
+- **Stop の挙動**: 現在の適用率から `0` へ線形フェードアウトします（`Blend Out = 0` で即時解除）。未評価の同一ハンドルに対して Stop を呼んだ場合は解除フェード時間が上書きされます。
 
-Stopを呼び出すと、現在の適用率から `0` へ線形フェードアウトします。`Blend Out` が `0` の場合は即時解除されます。未評価の同一ハンドルに対してStopを呼んだ場合は、解除フェード時間が上書きされます。
+</details>
 
-実効倍率は `Lerp(1, Scale, EnvelopeAlpha)` で計算します。
+## Settings Multiplier：C++ 継続更新とスレッド条件 {#settings-cpp-driven}
 
-## C++継続更新とスレッド条件 {#settings-cpp-driven}
+`GenerateTransientHandle`、`PushPhysicsSettingsMultiplier`、`PushPhysicsSettingsMultiplierOnComponent` は **C++ 専用**（Blueprint 非公開）です。事前生成した同じハンドルで継続更新し、終了時は Stop を呼び出します。未設定ハンドルの Push は無効となり、ノード参照版の `ExecResult` は `NotValid` を返します。
 
-`GenerateTransientHandle`、`PushPhysicsSettingsMultiplier`、`PushPhysicsSettingsMultiplierOnComponent` はC++専用でBlueprintには公開されていません。事前生成した同じハンドルで継続的に更新し、終了時はStopを呼び出します。未設定ハンドルのPushは無効（何も実行せず）となり、ノード参照版の `ExecResult` は `NotValid` を返します。
+<details>
+<summary>Push の更新挙動・リース・スレッド条件の詳細</summary>
 
-同一ハンドルでPushを呼び出すと既存エントリが更新され、Stop後のフェード中であっても外部駆動状態へ戻ります。通常のオーバーロードは時間経過で自動終了しませんが、Component版のリース（lease）付きオーバーロードは、指定した評価回数だけ更新が届かない場合に自動でフェードアウトします。URO / LODによる停止中に同一ハンドルでPushを繰り返した場合は、未評価キューに最新値のみが保持されます。
+- **更新と自動解除（リース）**: 同一ハンドルで Push を呼ぶと既存エントリが更新され、Stop 後のフェード中でも外部駆動状態へ戻ります。通常オーバーロードは自動終了しませんが、Component 版のリース（lease）付きオーバーロードは指定評価回数だけ更新が届かない場合に自動でフェードアウトします。URO / LOD 停止中に同一ハンドルで Push を繰り返した場合は未評価キューに最新値のみ保持されます。
+- **スレッド条件**: AnimGraph の `BlueprintThreadSafe` 文脈で Component を収集する場合は呼び出し元自身のみを対象にしてください。他オブジェクトの収集は対象が評価中でない GameThread で行います。Blueprint で無期限保持する場合は負の `Duration` で Start を呼びます（任意 Alpha の Push 更新は Blueprint 非公開）。
+- **連携機能**: AnimNotify / Sequencer からは [アニメーション Notify](/docs/features/animnotify#settings-multiplier-notifies) と [Sequencer トラック](/docs/features/sequencer)、ノード属性 API の共通仕様は [ノード属性とプリセット](/docs/api/runtime-properties) を参照してください。
 
-AnimGraphの `BlueprintThreadSafe` 文脈でComponentを収集する場合は呼び出し元自身だけを対象にしてください。他オブジェクトの収集は、そのオブジェクトが評価中でないGameThreadで行います。Blueprintで無期限保持する場合は負の `Duration` でStartを呼び出しますが、任意AlphaのPush更新はBlueprintには公開されていません。
+</details>
 
-AnimNotifyやSequencerからの利用方法は[アニメーションNotify](/docs/features/animnotify#settings-multiplier-notifies)と[Kawaii Physics Settings Multiplier](/docs/features/sequencer)を、ノード属性APIの共通仕様は[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)を参照してください。
+---
 
-## APIと適用範囲 {#wind-programmer-details}
+## 風・一時外力 API {#wind-programmer-details}
 
-### 突風・一時外力API {#wind-突風一時外力api}
+### 突風・一時外力 API {#wind-突風一時外力api}
 
-ゲーム中のイベントに合わせて短時間だけ風を追加する場合は、`UKawaiiPhysicsLibrary` のハンドル付きAPIを使用します。保存済みの `External Forces` 配列を増やす操作ではなく、ランタイム専用の一時外力として適用されます。
+ゲーム中のイベントに合わせて短時間だけ風や外力を追加するハンドル付き API です。保存済みの `External Forces` 配列を増やさず、ランタイム専用の一時外力として適用します。
 
 | API | 用途 |
-|-----|------|
+|---|---|
 | `StartProceduralWindGust` | 単一ノードへの突風開始と `OutHandle` の取得 |
-| `StartProceduralWindGustOnComponent` | Component内の対象ノードへの突風開始（Linked / PostProcessを含み、タグ絞り込み可能） |
+| `StartProceduralWindGustOnComponent` | Component 内の対象ノードへの突風開始（Linked / PostProcess を含み、タグ絞り込み可能） |
 | `AddTransientExternalForce` / `AddTransientExternalForceOnComponent` | 外力構造体と `LifetimeSeconds` の指定による汎用一時外力の追加 |
 | `StopTransientExternalForce` / `StopTransientExternalForceOnComponent` | 保存したハンドルを指定した一時外力の早期停止 |
 
-突風の `Strength` はピーク強度、`Duration` は立ち上がり・維持・減衰を含む期間です。維持時間は `max(0, Duration - RiseTime - DecayTime)` から決まります。`GustDirection` が非ゼロならワールド空間の方向を使い、ゼロなら既存のProcedural Windから方向・空間・ボーンフィルタ等を引き継ぎます。ノード単位APIの `ExternalForceIndex = -1` は最初の有効なProcedural Windを継承元にします。
+<details>
+<summary>突風パラメータ・時間基準・上限（8件）・UObject 参照制限の詳細</summary>
 
-`RiseTime + DecayTime` が `Duration` を超える場合は、合計が `Duration` に収まるように両方を同じ比率で短縮し、維持時間は `0` になります。`Duration` には正の有限値を指定してください。`0` 以下や有限でない値では突風は開始されず、ノード単位APIは `NotValid`、Component APIは `0`、共有突風APIは `false` を返し、ハンドルは未設定のままになります。
+- **突風の波形と継承**: `Strength` はピーク強度、`Duration` は立ち上がり・維持・減衰を含む期間（維持時間 = `max(0, Duration - RiseTime - DecayTime)`）。`RiseTime + DecayTime > Duration` の場合は合計が `Duration` に収まるよう同率短縮し維持時間は `0` になります。`Duration` は正の有限値が必要で、`0` 以下や非有限値では開始されず、ノード版 `NotValid` / Component 版 `0` / 共有突風 `false` を返しハンドルは未設定のままです。`GustDirection` が非ゼロならワールド方向、ゼロなら既存 Procedural Wind から方向・空間・ボーンフィルタ等を引き継ぎます（ノード版の `ExternalForceIndex = -1` は最初の有効な Procedural Wind を継承元にする）。
+- **時間基準と `bRealTimeEnvelope`**: 突風の `Duration` と汎用一時外力の `LifetimeSeconds` はノードの物理時間で進行します（ノード `TimeScale = 0.5` で実時間 2 倍）。ただし継承元の風が Shared Publisher を使用している間は Publisher 側の風時間に従い、ノード `TimeScale` には従いません（Publisher 無効化や風時間巻き戻し時はノード自身の物理時間へ切替）。`bRealTimeEnvelope`（デフォルト `true`）は Procedural Wind 側の `TimeScale` を無視して進行します（`false` で風側 `TimeScale` も受ける）。いずれも評価依存のため URO / LOD 停止中は実時間が延びます。
+- **停止・フェード**: 停止時の `BlendOutTime` は突風と同じ時間基準で現在値から線形フェードアウトします（`0` または非有限値で即時除去）。停止フェード中の再 Stop で終了時間は延びません。汎用一時外力にはフェードアウトがなく寿命を短縮する動作になります。
+- **上限と失効**: 一時外力は**ノードあたり最大 8 件**（超過時は最古から破棄）。ノード再初期化や Blueprint 再コンパイルでも失われます。`IsTransientHandleSet` は ID 設定済みかのみを判定し、生存判定には使えません。失効済みハンドルでの Stop は無操作です。
+- **初期化と UObject 制限**: 外力の `Initialize(Context)` は初回使用直前にワーカースレッドで呼ばれます。`ExternalOwner` やカーブアセットなど非 null の `UObject` 参照を含む外力は安全のため拒否されます。
+- **戻り値・スレッド**: Component API の戻り値は要求をキュー登録したノード数（空の `FilterTags` は全ノード対象）。AnimGraph 評価文脈からは呼び出し元 Component に限定し、別オブジェクトは非評価時の GameThread から操作してください（[ノード属性とプリセット](/docs/api/runtime-properties) / [AnimNotify](/docs/features/animnotify#settings-multiplier-notifies)）。
 
-突風の `Duration` と汎用一時外力の `LifetimeSeconds` は、ノードの物理時間で進行します。ノードの [TimeScale](/docs/parameters/physics#timescale) が `0.5` であれば、実時間では2倍の長さになります。ただし、継承元の風がShared Publisherの風を使用している間は、突風もそのPublisher側の風時間に従って進行し、ノードの `TimeScale` には従いません。Publisherの風が無効になるか、継承元の風時間が巻き戻った場合は、以降はノード自身の物理時間で進行して終了します。
-
-`bRealTimeEnvelope` のデフォルトは `true` で、Procedural Wind側の `TimeScale`（風時間の倍率）を無視して進行します（ノードの `TimeScale` には従います）。`false` にすると、継承したProcedural Windの `TimeScale` の影響も受けます。いずれの設定でもアニメーション評価に依存するため、URO / LODで評価が停止すると実時間としての継続期間は延びます。
-
-停止時の `BlendOutTime` は突風と同じ時間基準で進行し、Procedural Windを現在値から線形フェードアウトさせます。`0` や有限でない値を指定した場合は即時除去されます。すでに停止フェード中の突風へ再度Stopを呼んでも、終了までの時間は延びません。なお、汎用一時外力にはフェードアウト処理がなく、寿命を短縮する動作になります。
-
-一時外力は**ノードあたり8件まで**で、上限を超過すると最も古い項目から破棄されます。ノード再初期化やBlueprint再コンパイルでも失われます。`IsTransientHandleSet` はIDが設定済みかのみを判定するため、外力が現在も有効に存在しているかの判定には使えません。失効したハンドルでStopを呼んだ場合は何も行いません。
-
-外力の `Initialize(Context)` は、初回使用の直前に評価中のワーカースレッドで呼ばれます。`ExternalOwner` やカーブアセットなど、有効な（非nullの）`UObject` 参照を含む外力は安全のため拒否されるため、すべての外力を一時外力として利用できるわけではありません。
-
-Component APIの戻り値は要求をキューへ登録したノード数です。空の `FilterTags` は全ノード対象になります。AnimGraphの評価文脈から呼ぶ場合は呼び出し元のComponentに限定し、別オブジェクトへの操作は対象が評価中でないGameThreadで行ってください。詳細は[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)を参照してください。アニメーションに合わせて発生させる方法は[AnimNotify / NotifyState](/docs/features/animnotify#settings-multiplier-notifies)で説明しています。
+</details>
 
 ### 風プリセット・動的パラメータの詳細 {#wind-風プリセット動的パラメータの詳細}
 
-**KawaiiPhysics Wind Preset Data Asset** は風の調整値を保存するアセットです。[UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets)がノード設定全体を扱うのに対し、こちらはProcedural Wind専用です。`Presets` 配列の各要素に `PresetName`、`PresetTag`、および風の各調整値を設定します。タグの照合は完全一致です。
+**KawaiiPhysics Wind Preset Data Asset** は Procedural Wind 専用の調整値アセットです（ノード設定全体を扱う [UKawaiiPhysicsPresetDataAsset](/docs/features/settings-presets) とは別用途）。`Presets` 配列の各要素に `PresetName`、`PresetTag`、風の調整値を設定します。タグ照合は**完全一致**です。
 
-`ApplyProceduralWindPreset` はノード参照と外力インデックスへ、`ApplyProceduralWindPresetOnComponent` はタグで選んだComponent内の風へ適用要求を送ります。変更は次の `PreApply` で反映されます。Data Assetは事前ロードしておき、シミュレーション中の編集や再ロードは避けてください。
+| API | 用途・反映タイミング |
+|---|---|
+| `ApplyProceduralWindPreset` / `ApplyProceduralWindPresetOnComponent` | 単一ノード（外力インデックス指定）または Component 内の風へプリセットを適用。次の `PreApply` で反映 |
+| `SetProceduralWindParameters` / `SetProceduralWindParametersOnComponent` | `FKawaiiProceduralWindDynamicParams` で `bOverride... = true` の項目だけ個別更新 |
+| `GetProceduralWindParameters` | 未反映の同フレーム内リクエストも合成した値を返す（全 `bOverride... = true` で出力） |
 
-`ToDynamicParams()` が更新するのは次の11項目です。
+<details>
+<summary>プリセットで更新される 11 項目・組み込みタグ・変更されない項目</summary>
 
-- `ConstantForce`
-- `SwayForce`、`SwayPeriod`
-- `RippleForce`、`RipplePeriod`、`RippleTipPhaseDelay`
-- `StrengthCycleRange`、`StrengthCyclePeriod`
-- `RandomForce`、`RandomForcePeriod`
-- `WindDirectionNoiseAngle`
+- **Data Asset の事前ロード**: Data Asset は事前ロードしておき、シミュレーション中の編集や再ロードは避けてください。
+- **`ToDynamicParams()` が更新する 11 項目**: `ConstantForce`、`SwayForce`、`SwayPeriod`、`RippleForce`、`RipplePeriod`、`RippleTipPhaseDelay`、`StrengthCycleRange`、`StrengthCyclePeriod`、`RandomForce`、`RandomForcePeriod`、`WindDirectionNoiseAngle`。
+- **更新されない項目**: `WindDirection`、有効状態、位相オフセット、`TimeScale`、`WindDirectionNoisePeriod` は変更されません。風の新規要素を追加する API でもありません。
+- **組み込みタグ**: Data Asset 未指定または `Presets` が空の場合に限り、組み込みタグ `KawaiiPhysics.WindPreset.Breeze` / `Strong` / `Storm` を使用できます。要素のある Data Asset を指定した場合はその中のみを検索し、不一致でも組み込みタグへフォールバックしません（無効タグも失敗）。
+- **動的パラメータの使い分け**: `GetProceduralWindParameters` の戻り値を一部編集して Set へ渡す方法と、変更したい項目だけ `bOverride... = true` にした新しい構造体を渡す方法を使い分けられます。波形の比較には [Wind Scope](/docs/features/wind-scope) も活用できます。
 
-`WindDirection`、有効状態、位相オフセット、`TimeScale`、`WindDirectionNoisePeriod` はこのプリセット適用では変更されません。また、風の新規要素自体を追加するAPIではありません。
+</details>
 
-Data Asset未指定または `Presets` が空の場合は、組み込みタグ `KawaiiPhysics.WindPreset.Breeze` / `Strong` / `Storm` を使用できます。要素のあるData Assetを指定した場合はその中のみを検索し、一致しなくても組み込みタグへはフォールバックしません。無効なタグも失敗扱いになります。
+---
 
-個別の値を変更する場合は `FKawaiiProceduralWindDynamicParams` と `SetProceduralWindParameters` / `SetProceduralWindParametersOnComponent` を使用します。対応する `bOverride...` が `true` の項目のみが更新されます。たとえば定常風だけを変更したい場合は、`bOverrideConstantForce` と `ConstantForce` を設定し、他の `bOverride...` は `false` にします。
-
-`GetProceduralWindParameters` は未反映の同フレーム内リクエストも合成した値を返し、すべての `bOverride...` フラグが `true` の状態で出力されます。この戻り値を一部編集してSetへ渡す方法と、変更したい項目だけを有効にした新しい構造体を渡す方法を使い分けられます。波形とプリセットの比較には[Wind Scope](/docs/features/wind-scope)も活用できます。
-
-## ランタイム制御 {#publisher-runtime-control}
+## Shared Publisher ランタイム制御 {#publisher-runtime-control}
 
 :::warning 実験的機能
-Kawaii Physics Shared Publisherはv1.22時点では実験的機能（Experimental）です。今後のバージョンで、ここで説明するAPIを含めて設定や挙動が変更される可能性があります。
+Kawaii Physics Shared Publisher は v1.22 時点では実験的機能（Experimental）です。今後のバージョンで API を含め設定や挙動が変更される可能性があります。
 :::
 
-`UKawaiiPhysicsLibrary` では、Shared Publisher向けに `SetSharedPublisherEnabled`、`SetSimpleWorldCollisionSettingsOnSharedPublisher`、`SetProceduralWindParametersOnSharedPublisher`、`StartProceduralWindGustOnSharedPublisher`、`StopProceduralWindGustOnSharedPublisher`、`GetSharedPublisherDebugInfo` を提供しています。Actorと共有タグで対象を指定し、戻り値で成否を確認してください。共有タグはPublisherの `Shared Group Tag` と完全一致で照合され、親タグでは一致しません。
+Actor と共有タグで対象を指定し、戻り値で成否を確認します。共有タグは Publisher の `Shared Group Tag` と**完全一致**で照合され、親タグでは一致しません。対象範囲や保持期間の詳細は [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) を参照してください。
 
-変更要求は即時に全ノードへ反映されるのではなく、Publisherの次回更新時に処理されます。有効状態（Enabled）とコリジョン設定の実行時上書きは再初期化でノード側の設定へ戻りますが、風パラメータの更新はShared Windの設定へ反映されるため再初期化後も保持されます。
+| API | 用途 | 再初期化後の保持 |
+|---|---|---|
+| `SetSharedPublisherEnabled` | Publisher の有効 / 無効を切替 | ノード設定へ戻る |
+| `SetSimpleWorldCollisionSettingsOnSharedPublisher` | 共有 Simple World Collision 設定の上書き | ノード設定へ戻る |
+| `SetProceduralWindParametersOnSharedPublisher` | 共有風の 13 パラメータを更新 | **保持される**（Shared Wind 設定へ反映） |
+| `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` | 共有突風の開始（最大 8 件加算、超過時は最古から破棄）/ 動作中の全共有突風を停止 | — |
+| `GetSharedPublisherDebugInfo` | Publisher の診断情報を取得（GameThread 専用） | — |
 
-Publisherは風の13パラメータと突風状態も共有します。共有パラメータの更新には `SetProceduralWindParametersOnSharedPublisher`、共有突風の開始・停止には `StartProceduralWindGustOnSharedPublisher` / `StopProceduralWindGustOnSharedPublisher` を使用します。これらは各ノードへ一時外力を追加するハンドル付きAPIとは別の仕組みです。共有突風は最大8件まで加算され、上限を超えると最も古い突風から破棄されます。停止APIを呼び出すと、その時点で動作中の共有突風すべてが停止します。対象範囲や保持期間の詳細は[Kawaii Physics Shared Publisher](/docs/features/shared-publisher)を参照してください。
+変更要求は即時に全ノードへ反映されず、Publisher の次回更新時に処理されます。共有突風 API は各ノードへ一時外力を追加するハンドル付き API とは別の仕組みです。
 
-関連するプロパティ制御APIは[UKawaiiPhysicsLibrary](/docs/api/runtime-properties)、診断情報の取得は[GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics)を参照してください。
+関連リファレンス：[ノード属性とプリセット](/docs/api/runtime-properties) / [GetRuntimeNodeInfosOnComponent](/docs/api/runtime-diagnostics)
 
 ## 関連ページ
 
-- [v1.22の新機能一覧](/docs/preview)
+- [v1.22 の新機能一覧](/docs/preview)
 - [外力プリセット](/docs/features/external-force-presets)
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [Gameplay Tags（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-gameplay-tags-in-unreal-engine) — タグ辞書への登録と階層を確認できます。KawaiiPhysics固有の一致条件は各リファレンスを参照してください。 (UE 5.8; English)
-- [アニメーション通知](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/animation-notifies-in-unreal-engine) — Notifyトラックへの追加、NotifyStateの区間、発火条件を確認できます。 (UE 5.8)
-- [Data Assets（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/data-assets-in-unreal-engine) — データをアセットとして保存する仕組みと、既存クラスのData Assetインスタンスの作成を確認できます。 (UE 5.8; English)
+- [Gameplay Tags（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-gameplay-tags-in-unreal-engine) — タグ辞書への登録と階層を確認できます（UE 5.8; English）。
+- [アニメーション通知](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/animation-notifies-in-unreal-engine) — Notify トラックへの追加、NotifyState の区間、発火条件を確認できます（UE 5.8）。
+- [Data Assets（英語）](https://dev.epicgames.com/documentation/en-us/unreal-engine/data-assets-in-unreal-engine) — データをアセットとして保存する仕組みとインスタンス作成を確認できます（UE 5.8; English）。

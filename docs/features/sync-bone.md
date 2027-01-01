@@ -3,151 +3,142 @@ sidebar_position: 6
 title: "Sync Bone"
 ---
 
-import DocVideo from '@site/src/components/DocVideo';
-
 # Sync Bone
 
-:::tip バージョン情報
-v1.20.0で追加。v1.21.0で適用方向・距離減衰・スケールカーブなどが大幅に強化されました。
-:::
+<FeatureLead since="v1.20+（v1.21 強化）" audience="アーティスト・TA向け" sample="05_Advanced（展示 5.4）">
+指定した同期元ボーン（脚など）の移動量を、物理制御下のボーン（スカートなど）へ直接反映させ、コリジョンだけでは防ぎにくい貫通を軽量に軽減します。
+</FeatureLead>
 
-Sync Boneは、物理制御下のボーンに対して、指定したボーン（同期元）の移動を適用する機能です。スカートが足を貫通するのを防ぐのに効果的です。
+<ProblemSolution
+  items={[
+    {
+      problem: '脚を大きく上げたとき、コリジョンだけではスカートが押されきらず脚に埋まってしまう',
+      solution: '脚ボーンの移動量をスカートへ直接加算することで、足を上げるとスカートも一緒に持ち上がります',
+    },
+    {
+      problem: 'コリジョンだけで複雑な動きに対応しようとすると、調整の手間と計算コストが大きくなる',
+      solution: '参照ポーズからの位置差分を反映する軽量な仕組みのため、コリジョンや Bone Constraint と組み合わせて安定させられます',
+    },
+    {
+      problem: '離れたスカートボーンまで過剰に動いたり、不要な方向への動きまで反映されてしまう',
+      solution: '距離減衰・軸ごとの適用方向（ApplyDirection）・長さカーブで影響範囲をピンポイントに絞れます',
+    },
+  ]}
+/>
 
-## 概要
-
-従来、スカートなどの貫通対策にはコリジョンを使用していましたが、複雑な形状や動きに対応するのが難しい場合がありました。Sync Bone機能を使用すると、コリジョンを使わずに足などのボーンの動きを物理ボーンに反映させることができます。
+<DocVideo
+  src="/video/sample/sync-bone.mp4"
+  poster="/video/sample/sync-bone.jpg"
+  alt="Sync Boneなしのスカートは足に押され、Sync Boneありのスカートは足と一緒に持ち上がる録画"
+  caption="公式サンプル展示 5.4：右は calf_l / calf_r の動きをスカートへ加えており、足を上げるとスカートも一緒に上がって埋まりにくくなります。"
+/>
 
 ## 仕組み
 
-```
+同期元ボーンが**参照ポーズから動いた位置の差分**を取得し、適用方向・スケール・距離減衰を考慮して同期先の物理ボーンへ反映します（回転は適用しません）。
+
+```text
 足のボーン（同期元 = Bone）
     ↓ 参照ポーズからの位置の差分を取得
-[Sync Bone処理]
-    ↓ 物理ボーンに反映（適用方向・スケール・距離減衰を考慮）
+[Sync Bone 処理]
+    ↓ 適用方向・スケール・距離減衰を考慮して反映
 スカートのボーン（同期先 = TargetRoots）
 ```
 
-同期元のボーンが参照ポーズの位置から動くと、その移動量が物理ボーンに反映され、貫通を防ぎます。使うのは位置の差分だけで、同期元の回転は適用しません。
+## 3ステップで設定する（スカートの足貫通対策）
 
-<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="Sync Boneなしのスカートは足に押され、Sync Boneありのスカートは足と一緒に持ち上がる録画" caption="公式サンプル展示5.4のクローズアップ録画です。右はcalf_l / calf_rの動きをスカートへ加えており、足を上げるとスカートも一緒に上がって、足に埋まりにくくなります。" />
+1. KawaiiPhysics ノードを選択し、`Force` カテゴリの **Sync Bones** 配列に要素を追加します。
+2. 同期元ボーン（`Bone`）に脚ボーン（例: `thigh_l` / `thigh_r`）、同期先（`TargetRoots`）に近くのスカートボーン（例: `skirt_front_l_01`、`skirt_side_l_01`）を指定します。
+3. **`GlobalScale` を低め（`0.3〜0.5`）** から始め、動きを見ながら少しずつ調整します。
 
-## 設定方法
+**調整のコツ**
 
-1. KawaiiPhysicsノードを選択します。
-2. **Sync Bones** 配列（`Force` カテゴリ）に要素を追加します。
-3. 同期元ボーン（`Bone`）と同期先（`TargetRoots`）を設定します。
+- **`bIncludeChildBones`（デフォルト `true`）**：ON のままにしておくと、指定した `TargetRoots` の子ボーンチェーン全体へまとめて適用されます。
+- **`ApplyDirectionX / Y / Z`**：足が外側へ動いたときだけスカートを押し出したい場合など、軸ごとに `Positive` / `Negative` / `None` で方向を限定できます。
+- **距離減衰（`bEnableDistanceAttenuation`）**：同期元から遠いボーンへの過剰な影響を抑えたいときに有効にします。
 
-### FKawaiiPhysicsSyncBone
+:::warning
+`GlobalScale` が高すぎると物理の自然な揺れが損なわれ、不自然な動きになる場合があります。まずは `0.3〜0.5` 程度から調整し、必要に応じて距離減衰を併用してください。
+:::
 
-| プロパティ | 型 | 説明 |
-|-----------|-----|------|
-| Bone | FBoneReference | 同期元のボーン（例: 足のボーン） |
-| TargetRoots | TArray\<FKawaiiPhysicsSyncTargetRoot\> | 同期先のボーン/チェーン（下記） |
-| GlobalScale | FVector | 全体に適用される移動の度合い（0.0〜1.0、デフォルト (1,1,1)） |
-| ScaleCurveByDeltaDistance | FRuntimeFloatCurve | 同期元の移動距離に応じて補正量にスケールをかけるカーブ（X: 移動距離、Y: スケール） |
-| ApplyDirectionX / Y / Z | ESyncBoneDirection | 各軸の移動を適用する方向（デフォルト Both） |
+## コリジョン・Bone Constraint との組み合わせ
 
-### FKawaiiPhysicsSyncTargetRoot（同期先の指定）
+Sync Bone は軽量で設定しやすい一方、物理的な接触判定は行いません。**コリジョンや Bone Constraint と組み合わせる**ことで、最も自然で破綻しにくいスカート表現になります。
 
-`TargetRoots` の各要素では、同期先のボーンと、その配下チェーンへの適用を設定します。
-
-| プロパティ | 型 | 説明 |
-|-----------|-----|------|
-| Bone | FBoneReference | 適用対象のボーン |
-| bIncludeChildBones | bool | このボーンの子ボーンもすべて対象にするか（デフォルト true） |
-| ScaleCurveByBoneLengthRate | FRuntimeFloatCurve | TargetRootからの長さ割合に応じた影響度のスケールカーブ（X: LengthRate、Y: Scale） |
-
-`bIncludeChildBones` を有効にすると、指定ボーンの子ボーンが自動的に同期先（`ChildTargets`）として展開されます。`ScaleCurveByBoneLengthRate` を使うと、TargetRootに近いボーンほど強く、先端ほど弱く、といった段階的な適用が可能です。
-
-### ESyncBoneDirection（適用方向）
-
-各軸ごとに、どの方向の移動を適用するかを指定します。
-
-| 値 | 説明 |
-|-----|------|
-| Both | 両方向の移動を適用（デフォルト） |
-| Positive | 正方向の移動のみ適用 |
-| Negative | 負方向の移動のみ適用 |
-| None | 移動を適用しない |
-
-たとえば、足が外側に動いたときだけスカートを押し出したい場合などに、軸と方向を限定できます。
-
-## 距離減衰（Distance Attenuation）
-
-同期元ボーンと同期先の距離に応じて、適用量（Alpha）を減衰させる設定です。離れたボーンへの過剰な影響を抑えられます。
-
-| プロパティ | 型 | 説明 |
-|-----------|-----|------|
-| bEnableDistanceAttenuation | bool | 距離減衰の有効化（デフォルト false） |
-| AttenuationInnerRadius | float (cm) | 減衰が発生しない内側の半径（この距離以内は減衰なし） |
-| AttenuationOuterRadius | float (cm) | 最大減衰量に達する外側の半径（この距離以上は最大減衰） |
-| MaxAttenuationRate | float | 最大減衰量（0で減衰なし、1で適用量0） |
-
-```
-距離 ≤ Inner          : 減衰なし（フル適用）
-Inner < 距離 < Outer  : 距離に応じて補間
-距離 ≥ Outer          : 最大減衰（MaxAttenuationRate）
-```
-
-## 使用例: スカートの足貫通対策
-
-足のボーンを同期元（`Bone`）に、近くのスカートボーンを同期先（`TargetRoots`）に設定します。
-
-```
-同期元: thigh_l / thigh_r （足のボーン）
-同期先: skirt_front_l_01, skirt_side_l_01 ... （スカートのボーン）
-```
-
-- まず `GlobalScale` を低め（0.3〜0.5）に設定し、徐々に上げて調整します。
-- `bIncludeChildBones` を有効にすると、スカートチェーン全体へまとめて適用できます。
-- 足が特定の方向（外側など）に動いたときだけ反映したい場合は、`ApplyDirection` で適用方向を限定します。
-
-## コリジョンとの組み合わせ
-
-Sync Boneとコリジョンを組み合わせることで、より確実な貫通防止が可能です。
+| 方式 | メリット | デメリット |
+|---|---|---|
+| **コリジョン** | 物理的に正確に押し戻せる | 設定が複雑、計算コストが高い |
+| **Sync Bone** | 軽量で設定が簡単、大きな動きに先回りして追従できる | 物理的な正確性は低い |
 
 ![Sync Bone + コリジョン比較](/img/features/syncbone-collision-compare.webp)
 
-*Sync Boneとコリジョンの組み合わせによる貫通防止効果です。*
-
-## BoneConstraintとの組み合わせ
-
-Sync BoneとBoneConstraintを組み合わせることで、より自然なスカート表現が可能です。
+*Sync Bone とコリジョンを組み合わせた場合の貫通防止効果の比較です。*
 
 ![Sync Bone + BoneConstraint + コリジョン](/img/features/syncbone-full-demo.webp)
 
-*Sync Bone、BoneConstraint、コリジョンを組み合わせた完全なデモです。*
+*Sync Bone・BoneConstraint・コリジョンを組み合わせた構成例です。*
 
-- **Sync Bone**: 足との貫通を防止
-- **BoneConstraint**: スカートのボーン間の距離を維持
-
-```
-[BoneConstraint] ← ボーン間の距離を維持
+```text
+[BoneConstraint] ← スカートのボーン間距離を維持
        ↓
 スカートのボーン
        ↑
-   [Sync Bone] ← 足の動きを反映
+   [Sync Bone] ← 足の動きを反映（＋コリジョンで最終的な押し戻し）
 ```
 
-## 注意点
+さらに細かい貫通対策が必要な場合は [ボーン細分化（Bone Subdivision）](/docs/features/bone-subdivision) も併用できます。
 
-:::warning
-- `GlobalScale` が高すぎると、物理の動きが不自然になる場合があります。まずは低い値（0.3〜0.5）から調整してください。
-- 距離減衰を併用すると、遠いボーンへの過剰な影響を抑えられます。
-:::
+<details>
+<summary>全プロパティ仕様（FKawaiiPhysicsSyncBone / SyncTargetRoot / ApplyDirection / 距離減衰）</summary>
 
-## コリジョンとの比較
+### `FKawaiiPhysicsSyncBone`
 
-| 方式 | メリット | デメリット |
-|-----|---------|----------|
-| コリジョン | 物理的に正確 | 設定が複雑、計算コスト高 |
-| Sync Bone | 軽量、設定が簡単 | 物理的な正確性は低い |
+| プロパティ | 型 | 説明 |
+|---|---|---|
+| `Bone` | `FBoneReference` | 同期元のボーン（例: 足のボーン） |
+| `TargetRoots` | `TArray<FKawaiiPhysicsSyncTargetRoot>` | 同期先のボーン・チェーン配列 |
+| `GlobalScale` | `FVector` | 全体に適用する移動倍率（`0.0〜1.0`、デフォルト `(1, 1, 1)`） |
+| `ScaleCurveByDeltaDistance` | `FRuntimeFloatCurve` | 同期元の移動距離に応じたスケールカーブ（X: 移動距離、Y: スケール） |
+| `ApplyDirectionX / Y / Z` | `ESyncBoneDirection` | 各軸で適用する移動方向（デフォルト `Both`） |
 
-多くの場合、Sync Boneとコリジョンを併用することで最良の結果が得られます。Bone Subdivision と組み合わせると、さらに細かい貫通対策が可能です。
+### `FKawaiiPhysicsSyncTargetRoot`
+
+| プロパティ | 型 | 説明 |
+|---|---|---|
+| `Bone` | `FBoneReference` | 適用対象のボーン |
+| `bIncludeChildBones` | `bool` | 子ボーンもすべて同期先（`ChildTargets`）へ展開するか（デフォルト `true`） |
+| `ScaleCurveByBoneLengthRate` | `FRuntimeFloatCurve` | TargetRoot からの長さ割合に応じた影響度カーブ（X: LengthRate、Y: Scale） |
+
+### `ESyncBoneDirection`
+
+| 値 | 説明 |
+|---|---|
+| `Both` | 両方向の移動を適用（デフォルト） |
+| `Positive` | 正方向の移動のみ適用 |
+| `Negative` | 負方向の移動のみ適用 |
+| `None` | 移動を適用しない |
+
+### 距離減衰（Distance Attenuation）
+
+| プロパティ | 型 | 説明 |
+|---|---|---|
+| `bEnableDistanceAttenuation` | `bool` | 距離減衰の有効化（デフォルト `false`） |
+| `AttenuationInnerRadius` | `float` (cm) | 減衰が発生しない内側の半径（この距離以内はフル適用） |
+| `AttenuationOuterRadius` | `float` (cm) | 最大減衰量に達する外側の半径 |
+| `MaxAttenuationRate` | `float` | 最大減衰量（`0` で減衰なし、`1` で適用量 `0`） |
+
+```text
+距離 ≦ Inner          : 減衰なし（フル適用）
+Inner < 距離 < Outer  : 距離に応じて補間
+距離 ≧ Outer          : 最大減衰（MaxAttenuationRate）
+```
+
+</details>
 
 ## 関連ページ
 
 - [コリジョン設定](/docs/features/collision-setup)
-- [Bone Subdivision](/docs/features/bone-subdivision)
-- [Limitsパラメータ](/docs/parameters/limits)
+- [Bone Constraint（ボーン間拘束）](/docs/features/bone-constraint)
+- [Bone Subdivision（ボーン細分化）](/docs/features/bone-subdivision)
+- [リミットパラメータ](/docs/parameters/limits)
 - [Data Assets](/docs/features/data-assets)

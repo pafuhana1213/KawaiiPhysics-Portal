@@ -385,5 +385,49 @@
   "homepage.docUpdates.more": {
     "message": "All documentation updates",
     "description": "Homepage link to the documentation update log"
+  },
+  "docUI.badge.experimental": {
+    "message": "Experimental",
+    "description": "Badge label for experimental features"
+  },
+  "docUI.badge.sample": {
+    "message": "Official Sample: {sample}",
+    "description": "Badge label showing the corresponding official sample"
+  },
+  "docUI.problemSolution.title": {
+    "message": "Problems This Solves",
+    "description": "Default heading for the ProblemSolution component"
+  },
+  "docUI.problemSolution.problem": {
+    "message": "Common Challenge",
+    "description": "Label for the problem column in ProblemSolution"
+  },
+  "docUI.problemSolution.solution": {
+    "message": "How This Solves It",
+    "description": "Label for the solution column in ProblemSolution"
+  },
+  "docUI.card.defaultCta": {
+    "message": "View page →",
+    "description": "Default call-to-action label in DocCard"
+  },
+  "docUI.param.type": {
+    "message": "Type",
+    "description": "Parameter type label in ParamMeta"
+  },
+  "docUI.param.default": {
+    "message": "Default",
+    "description": "Parameter default value label in ParamMeta"
+  },
+  "docUI.param.range": {
+    "message": "Range",
+    "description": "Parameter range label in ParamMeta"
+  },
+  "docUI.param.displayName": {
+    "message": "UI Label",
+    "description": "Parameter editor UI display name label in ParamMeta"
+  },
+  "docUI.param.category": {
+    "message": "Category",
+    "description": "Parameter category label in ParamMeta"
   }
 }

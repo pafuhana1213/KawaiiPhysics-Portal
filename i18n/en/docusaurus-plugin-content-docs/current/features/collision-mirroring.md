@@ -1,67 +1,90 @@
 ---
 title: "Mirror Data Table for Collision"
+description: "Automatically generate opposite-side collision shapes using a MirrorDataTable and the Skeleton reference pose."
 ---
 
 import LegacyReference from '@site/src/components/LegacyReference';
 
-import DocFigure from '@site/src/components/DocFigure';
+# Mirror Data Table for Collision
 
-# Mirror Data Table for Collision {#mirror-data-table-for-collision}
+<FeatureLead id="mirror-data-table-for-collision" since="v1.22+" audience="For Artists & TAs">
+Uses a MirrorDataTable's left/right bone mapping and the Skeleton reference pose to automatically generate opposite-side counterparts from collisions authored on one side.
+</FeatureLead>
 
-:::tip Version Info
-Added in v1.22.0
-:::
+<ProblemSolution
+  items={[
+    {
+      problem: 'Authoring matching collisions on both arms, shoulders, and legs—and updating both sides after every tweak—is tedious',
+      solution: 'Author and tune just one side; counterparts are generated automatically on the mapped opposite bones',
+    },
+    {
+      problem: 'When left and right bones have different local axis orientations, simply flipping an offset sign misaligns shapes',
+      solution: 'Offsets are transformed via the Skeleton reference pose, placing shapes accurately even on asymmetrically oriented rigs',
+    },
+    {
+      problem: 'You want symmetric collisions overall, except for one side that needs a custom shape for an accessory',
+      solution: 'Author a manual collision on the opposite bone and automatic generation for that shape type is skipped automatically',
+    },
+  ]}
+/>
 
-When both arms or legs need matching collisions, changing a radius or placement on one side means adjusting the other side too. If left and right bones have different orientations, copying the same offset values may not put the shapes in matching positions.
+<DocFigure
+  src="/img/generated/artist-authoring-mirror-flat.svg"
+  alt="Before and after diagram: orange spheres and capsules authored on one bone chain, with teal counterparts generated on the mapped chain"
+  caption="Orange shows authored shapes, teal shows generated counterparts, and the dashed line represents the mirror plane. Actual offset conversion uses the Skeleton reference pose."
+/>
 
-**Collision mirroring** uses a MirrorDataTable's bone mapping and the reference pose to generate counterparts from one authored side. It helps artists tuning characters that need matching left/right collisions. An intentionally different, hand-tuned opposite side can be preserved.
+## Setup in 5 Steps {#mirror-setup}
 
-<DocFigure src="/img/generated/artist-authoring-mirror-flat.svg" alt="Before and after diagram: orange spheres and capsules authored on one bone chain, with teal counterparts generated on the mapped chain" caption="Schematic, not UE UI. Orange is authored collision; teal is generated collision. The dashed line represents the mirror plane. Actual offsets use the Skeleton reference pose." />
+Prepare a **MirrorDataTable** configured with the target Skeleton's left/right bone mappings and `MirrorAxis` beforehand.
 
-## Configuring Mirror Data Table for Collision {#mirror-setup}
-
-Use a MirrorDataTable configured with the target Skeleton left/right bone mappings and Mirror Axis.
-
-1. Select the intended Kawaii Physics node.
-2. Assign the table to `Collision > Mirror Data Table for Collision`.
-3. Keep the option that skips bones with existing collisions enabled.
+1. Select the target Kawaii Physics node.
+2. Assign your table to `Collision > Mirror Data Table for Collision`.
+3. Keep `bSkipMirroredBoneWithExistingCollision` (skip bones with existing collisions) **enabled**.
 4. Compile the Animation Blueprint.
-5. Play the motion.
+5. Play the animation and verify that mirrored collisions appear on the opposite bones.
 
-## Shape Adjustment and Existing Collision {#mirror-adjust}
+## Tuning & Overriding One Side {#mirror-adjust}
 
-Adjust the original radius, size, position, or rotation offset while checking the generated side. Deriving the counterpart from the original settings reduces repeated manual edits. Generated shapes are not added and saved into the source asset.
+- **Tune both sides together**: Adjust radius, size, position, or rotation offsets on the original side and the mirrored side updates automatically.
+- **Give one side a different shape**: Add a manual collision on the opposite bone while keeping `bSkipMirroredBoneWithExistingCollision = true` (default). Your manual shape takes precedence.
 
-If the opposite side needs a different shape, author it manually and keep the default skip option. Skipping is per shape type: an existing Sphere suppresses another Sphere, but does not also suppress a Capsule.
+## Settings & Generation Conditions {#mirror-details-configuration}
 
-## Settings and Generation Conditions {#mirror-details-configuration}
-
-| Setting | Condition or behavior |
+| Setting | Condition / Behavior |
 |---|---|
-| `Mirror Data Table for Collision` | Uses the target Skeleton's left/right mappings and `MirrorAxis` |
-| `bSkipMirroredBoneWithExistingCollision` | Defaults to true; skips a mapped target with a non-Mirror shape of the same type |
-| Authored shape | Configure its `Driving Bone`, shape, and position/rotation offsets |
-| No generation | No table, MirrorAxis None, no Skeleton information, no valid mapping, or a bone mapped to itself |
+| `Mirror Data Table for Collision` | Reads the target Skeleton's left/right bone mappings and `MirrorAxis` |
+| `bSkipMirroredBoneWithExistingCollision` | Defaults to `true`; skips generation if the mapped bone already has a non-Mirror shape of the same type |
+| Authored shape | Configure `Driving Bone`, shape dimensions, and position/rotation offsets |
+| When nothing is generated | No table assigned, `MirrorAxis` is `None`, missing Skeleton info, no valid mapping, or a bone mapped to itself |
 
-## Offsets and Existing Shapes {#mirror-details-existing-collisions}
+## Offset Conversion & Existing Collisions {#mirror-details-existing-collisions}
 
-Position and rotation offsets are converted into the opposite bone's local space using component-space reference-pose bone rotations. This is more than replacing bone names or flipping one offset coordinate.
+- **Skipping is per shape type**: If the opposite bone has a manual Sphere, only Sphere generation is skipped—Capsules and other shape types are still generated (positions and radii do not need to match).
+- **Caution when `bSkipMirroredBoneWithExistingCollision = false`**: Mirrored shapes are generated alongside manual shapes, which can create overlapping collisions and excessive push-out.
 
-Skipping checks whether the target bone already has a **non-Mirror collision of the same shape type**. A manually authored Sphere prevents generating another Sphere there; it does not also suppress Capsules. Shapes need not have identical positions or radii for this check. Setting the option to false permits generation alongside manual shapes, which can cause duplicate push-out.
+<details>
+<summary>Technical details (offset transform math, Source Type, and asset impact)</summary>
 
-Generated shapes have `Source Type` set to `Mirror`. Previous Mirror-sourced shapes are removed before regeneration. This operation does not write the generated opposite-side shapes back into the source asset.
+- **Reference-pose transform**: Position and rotation offsets are converted into the opposite bone's local space using component-space reference-pose bone rotations—this is more than renaming bones or negating a single axis.
+- **Non-destructive regeneration**: Generated shapes are tagged with `Source Type = Mirror`, and previous Mirror-sourced shapes are cleared before regenerating. Opposite-side shapes are not written back into the source asset.
 
-## Supported Shapes and Tapered Capsule {#mirror-details-shape-notes}
+</details>
 
-For Tapered Capsules, `Radius0` belongs to the +Z endpoint and `Radius1` to the −Z endpoint. If the generated rotation reverses endpoint meaning, mirroring swaps the radii to keep the thickness associated with the original physical endpoints.
+## Supported Shapes & Tapered Capsule Notes {#mirror-details-shape-notes}
 
-The implementation generates Sphere, Capsule, Tapered Capsule, Box, and Plane shapes. This setting does not arbitrarily mirror gathered Simple World Collision shapes or Convex shapes.
+Mirroring supports five collision types: **Sphere, Capsule, Tapered Capsule, Box, and Plane**. Gathered Simple World Collision shapes and Convex shapes are not mirrored.
 
-[Collision Setup](/docs/features/collision-setup) · [What's New in v1.22](/docs/preview)
+- **Tapered Capsule endpoint reversal**: `Radius0` belongs to the +Z endpoint and `Radius1` to the −Z endpoint. If the mirrored rotation flips the endpoint orientation, the radii are swapped automatically so physical thickness stays aligned with the intended ends.
+
+## Related Pages
+
+- [Collision Setup](/docs/features/collision-setup)
+- [What's New in v1.22](/docs/preview)
 
 ## Related UE documentation {#ue-docs}
 
-- [Mirroring Animation](https://dev.epicgames.com/documentation/en-us/unreal-engine/mirroring-animation-in-unreal-engine) — Create a Mirror Data Table and inspect paired bones and Mirror Axis; KawaiiPhysics uses the table for collision generation. (UE 5.8)
+- [Mirroring Animation](https://dev.epicgames.com/documentation/en-us/unreal-engine/mirroring-animation-in-unreal-engine) — Create a Mirror Data Table and inspect paired bones and Mirror Axis; KawaiiPhysics uses the table for collision generation (UE 5.8).
 
 <span id="mirror-prerequisites" hidden />
 <span id="mirror-check-result" hidden />

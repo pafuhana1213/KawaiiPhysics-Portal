@@ -7,80 +7,101 @@ import LegacyReference from '@site/src/components/LegacyReference';
 
 # Kawaii Physics Settings Multiplier
 
-:::tip バージョン情報
-v1.22.0で追加
-:::
+<FeatureLead id="when-to-use" since="v1.22+" audience="カットシーン・アニメーター向け" sample="06_Runtime（展示 6.6）">
+キャラクターのベース物理設定を保ったまま、Sequencer のタイムライン上で Damping・Stiffness などの設定倍率と適用率（Weight）をキーフレーム制御できます。
+</FeatureLead>
 
-## 概要 {#when-to-use}
-
-Sequencerで、会話中は髪の揺れを落ち着かせ、アクション中は動きを残す、といった区間ごとの調整ができます。基準の物理設定を直接変更する方法では、区間ごとの値と終了時の復元を管理する必要があります。
-
-設定倍率トラックを使うと、ベース設定を残したまま、Sequencer上で倍率と適用率をキーフレームで制御できます。キャラクターの基準となる揺れを作成したあと、カットやショットの時間に合わせて動きを調整したい場合に便利です。
-
-## チャンネルと制約 {#details-channels}
-
-Damping、Stiffness、WorldDampingLocation、WorldDampingRotation、Radius、LimitAngle、およびWeightをキーフレームで制御できます。なお、ノード全体のAlphaを直接変更するトラックではありません。RadiusやLimitAngleなどの境界条件については、[Settings Multiplier](/docs/features/settings-multipliers#details-fields)を参照してください。
-
-## トラックと対象 {#details-targets}
-
-KawaiiPhysicsSequencerモジュールの `UMovieSceneKawaiiPhysicsSettingsMultiplierTrack` と `UMovieSceneKawaiiPhysicsSettingsMultiplierSection` を使用します。
-
-| トラック | 対象・条件 |
-|---|---|
-| Kawaii Physics Settings Multiplier | バインドされたSkeletalMeshComponent、またはActorに含まれるSkeletalMeshComponent |
-| Kawaii Physics Settings Multiplier (All) | Game / PIE / Editorの再生World内にある対象を走査（Filter Tagsの指定が必須、空の場合は無効） |
-
-Actorバインドは、子Actorを含むActorファミリー全体までは対象にしません。また、(All) トラックの探索キャッシュは0.5秒間再利用されるため、生成・破棄の直後は変化が即時反映されるとは限りません。
-
-## セクションの作成 {#setup}
-
-以下はStiffnessを変更する設定例です。
-
-1. 対象をバインドしたLevel Sequenceを開きます。
-2. 対象バインドへ `Kawaii Physics Settings Multiplier` トラックを追加します。
-3. `Stiffness` の倍率を0.5にします。他の倍率は1にします。
-4. `Weight` を1にします。
-5. 再生し、セクションの前・中・後を比べます。
-
-新規セクションの長さは1秒です。Level Sequence内で効果を入れる区間に合わせて範囲を変更します。
+<ProblemSolution
+  items={[
+    {
+      problem: '会話カットでは髪を落ち着かせ、直後のアクションカットでは大きく揺らしたいが、手動でベース設定を書き換えるのは戻し忘れが起きやすい',
+      solution: 'Sequencer の専用トラックに倍率キーを打つだけで、区間終了時に元の設定へ自動復帰できます',
+    },
+    {
+      problem: 'カットシーン全体の全キャラクターや特定部位だけ一括で硬さを変えたい',
+      solution: '個別バインド用トラックに加え、Filter Tags でワールド内を一括制御する (All) トラックも用意されています',
+    },
+  ]}
+/>
 
 ![SequencerでSkeletalMeshComponent0の下にKawaii Physics 設定倍率トラックがあり、ScaleのDamping、Stiffness、WorldDampingLocation、WorldDampingRotation、Radius、LimitAngleとWeightのチャンネルが並んでいる。DampingとStiffnessにキーが打たれている](/img/editor/sequencer-settings-multiplier-track-ja.webp)
 
-*公式サンプル展示6.6の `LS_06_06_SettingsMultiplier` です。日本語UIではトラック名が **Kawaii Physics 設定倍率** と表示されます。DampingとStiffnessの倍率にキーを打ち、6秒ループで変化させています。*
+*公式サンプル展示 6.6（`LS_06_06_SettingsMultiplier`）。日本語 UI では **Kawaii Physics 設定倍率** と表示され、6項目の倍率と Weight をキーフレーム制御できます。*
 
-## 終了と復帰 {#details-lifecycle}
+## 5ステップでトラックを追加する {#setup}
 
-セクション区間外へのスクラブ、シーケンスの停止、またはセクションの削除を行うと効果は解除されます。終了時の戻り方には `BlendOutTimeOnEnd` が使われます。
+以下は、特定のカット区間だけ `Stiffness` を `0.5` にする例です。
 
-セクションの完了時状態は Restore State 固定で、Keep State には変更できません。また、倍率の時刻評価は物理シミュレーションの巻き戻しや完全な再現性を保証するものではありません。
+1. 対象キャラクターをバインドした Level Sequence を開きます。
+2. 対象バインドへ `Kawaii Physics Settings Multiplier`（日本語 UI：`Kawaii Physics 設定倍率`）トラックを追加します。
+3. 新規セクション（初期長 1 秒）を効果を入れたい区間へ伸縮します。
+4. `Stiffness` を `0.5`（他の倍率は `1`）、`Weight` を `1` に設定します。
+5. 再生して、セクションの前・中・後で揺れ方を比較します。
 
-## Stiff・Loose・Freeze {#presets}
+## プリセットですぐ試す（Stiff・Loose・Freeze） {#presets}
 
-セクションメニューの `Apply Preset` には、Stiff・Loose・Freezeの3種類が用意されています。効き方を比較する出発点として使えます。なお、FreezeはDampingとStiffnessを非常に高くするプリセットであり、物理シミュレーション自体を停止する機能ではありません。
+セクション右クリックメニューの **`Apply Preset`** から、3つのプリセットを出発点として選べます。
 
 ### プリセットの値と変更範囲 {#details-presets}
 
-| プリセット | Damping | Stiffness | 残り4項目 |
-|---|---:|---:|---:|
-| Stiff | 1.5 | 2.0 | 1 |
-| Loose | 0.7 | 0.5 | 1 |
-| Freeze | 10 | 10 | 1 |
+| プリセット | Damping | Stiffness | 残り 4 項目 | 用途イメージ |
+|---|---:|---:|---:|---|
+| **Stiff** | `1.5` | `2.0` | `1.0` | 控えめに揺らす・落ち着かせる |
+| **Loose** | `0.7` | `0.5` | `1.0` | 柔らかく大きく揺らす |
+| **Freeze** | `10.0` | `10.0` | `1.0` | ほぼ動かさない（※シミュレーション停止ではない） |
 
-`Reset Scale to 1.0` および `Apply Preset` を実行すると、6つのScaleチャンネルにあるすべてのキーが削除されます。Weight、Filter Tags、終了フェード（`BlendOutTimeOnEnd`）は変更されません。
+:::note プリセット適用・リセット時の挙動
+`Apply Preset` および `Reset Scale to 1.0` を実行すると、**6つの Scale チャンネルにあるすべてのキーが削除**されます。`Weight`、`Filter Tags`、終了フェード（`BlendOutTimeOnEnd`）は維持されます。
+:::
 
-## セクション表示 {#details-programmer-details}
+## トラックの種類と対象 {#details-targets}
 
-タイムライン上のセクションには、設定倍率の要約とタグが表示されます。実行中に登録情報がある場合は `(N nodes)` または `(no match)` が併記され、(All) トラックでフィルタが空の場合は `[Filter Tags required]` と表示されます。なお、Nはリクエストをキューへ積んだノード数を表しており、そのフレームの物理評価が完了したことを示すものではありません。
+`KawaiiPhysicsSequencer` モジュールの `UMovieSceneKawaiiPhysicsSettingsMultiplierTrack` / `Section` として、2種類のトラックを提供します。
+
+| トラック名 | 適用対象と条件 |
+|---|---|
+| `Kawaii Physics Settings Multiplier` | バインドされた `SkeletalMeshComponent`、または Actor に含まれる `SkeletalMeshComponent`（子 Actor は対象外） |
+| `Kawaii Physics Settings Multiplier (All)` | Game / PIE / Editor の再生 World 内の対象を走査（**`Filter Tags` の指定が必須**。空の場合は無効） |
+
+:::note (All) トラックのキャッシュ
+`(All)` トラックの対象探索キャッシュは **0.5 秒間**再利用されるため、実行中に Actor が生成・破棄された直後は即時反映されない場合があります。
+:::
+
+## チャンネルと制約 {#details-channels}
+
+キーフレーム制御できるのは、`Damping`、`Stiffness`、`WorldDampingLocation`、`WorldDampingRotation`、`Radius`、`LimitAngle` の 6 項目と `Weight` です。
+
+- ノード全体の Alpha や `TimeScale` を直接変更するトラックではありません。
+- `Radius` や `LimitAngle` などの境界条件は [Settings Multiplier の設定項目と境界条件](/docs/features/settings-multipliers#details-fields) に従います。
+
+## 終了と復帰 {#details-lifecycle}
+
+- セクション区間外へのスクラブ、シーケンス停止、またはセクション削除を行うと効果は解除されます。
+- 終了時の戻り方には `BlendOutTimeOnEnd` が使われます。
+- セクションの完了時状態は **Restore State 固定**（Keep State には変更不可）です。
+- 倍率の時刻評価は、物理シミュレーションの巻き戻しや完全な再現性を保証するものではありません。
+
+## セクション表示の読み方 {#details-programmer-details}
+
+<details>
+<summary>タイムライン上のバッジ表示（(N nodes) / (no match) / [Filter Tags required]）</summary>
+
+タイムライン上のセクションバーには、設定倍率の要約とタグが表示されます。実行中に登録情報がある場合は、対象状況が併記されます。
+
+- **`(N nodes)`**：リクエストをキューへ積んだノード数（そのフレームの物理評価完了を示すものではありません）
+- **`(no match)`**：条件に一致するノードが見つからなかった状態
+- **`[Filter Tags required]`**：`(All)` トラックで `Filter Tags` が未指定の状態
+
+</details>
 
 ## 関連ページ
 
 - [Settings Multiplier](/docs/features/settings-multipliers)
-- [アニメーションNotify](/docs/features/animnotify#settings-multiplier-notifies)
-
+- [アニメーション Notify](/docs/features/animnotify#settings-multiplier-notifies)
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 
-- [Sequencerエディタ](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/sequencer-cinematic-editor-unreal-engine) — Level Sequenceとタイムラインの基本操作を確認できます。独自倍率トラックの仕様はこのサイトを参照してください。 (UE 5.8)
+- [Sequencerエディタ](https://dev.epicgames.com/documentation/ja-jp/unreal-engine/sequencer-cinematic-editor-unreal-engine) — Level Sequence とタイムラインの基本操作を確認できます。独自倍率トラックの仕様はこのサイトを参照してください（UE 5.8）。
 
 <LegacyReference redirect targets={{"artist-entry": "/docs/features/sequencer#setup", "tuning": "/docs/features/sequencer#setup", "common-pitfalls": "/docs/features/sequencer#setup"}} to="/docs/features/sequencer#setup" label="使用手順" />
 

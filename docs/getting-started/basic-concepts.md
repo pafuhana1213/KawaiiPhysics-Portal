@@ -6,35 +6,58 @@ description: "KawaiiPhysicsの仕組みと主要な構成要素の全体像。�
 
 # 基本概念
 
-KawaiiPhysicsの仕組みと、設定の全体像をつかみましょう。各要素の詳しい設定方法は、それぞれの設定ガイド・リファレンスにリンクしています。
+<FeatureLead audience="はじめて使う方・アーティスト向け">
+KawaiiPhysics がどのように軽量な揺れを計算しているのか、設定を構成する5つの要素と合わせて全体像をつかみます。
+</FeatureLead>
 
-## アーキテクチャ
+## 仕組みとデータフロー
 
-KawaiiPhysicsはPhysX / Chaosなどの汎用物理エンジンを使用せず、独自の軽量アルゴリズムでボーン物理を実現します。AnimGraph内のノードとして動作し、入力ポーズを受け取って物理シミュレーション後のポーズを出力します。
+KawaiiPhysics は PhysX / Chaos などの汎用物理エンジンを使用せず、独自の軽量アルゴリズムでボーン物理を計算します。AnimGraph 内の1ノードとして動作し、入力ポーズを受け取って物理シミュレーション後のポーズを出力します。
 
 ![アーキテクチャとデータフロー](/img/generated/architecture-dataflow.svg)
 
-*AnimGraph内でのKawaiiPhysicsノードの位置と内部処理フローです。*
+*AnimGraph 内での KawaiiPhysics ノードの位置と内部処理フローです。*
 
-## 構成要素の全体像
+## 設定を構成する5つの要素
 
-KawaiiPhysicsの設定は、大きく次の要素で構成されます。
+KawaiiPhysics のセットアップは、大きく次の5つのステップ・要素に分かれています。
 
-| 要素 | 概要 | 詳細 |
-|------|------|--------|
-| **ボーンチェーン** | Root Boneから始まる、物理を適用するボーンの範囲。Exclude Bonesで一部を除外可能 | [ボーンチェーン設定](/docs/features/bone-chain) |
-| **物理パラメータ** | Damping（収まりやすさ）/ Stiffness（戻りやすさ）/ Radius（太さ）で揺れ方を調整 | [揺れ方の調整](/docs/features/physics-setup) |
-| **コリジョン** | 球・カプセル・テーパードカプセル・ボックス・平面で体の貫通を防止 | [コリジョン設定](/docs/features/collision-setup) |
-| **カーブ** | 根元から先端にかけてパラメータを滑らかに変化 | [カーブエディタ](/docs/features/curve-editor) |
-| **外力** | 風・重力・任意の力を適用 | [風と外力](/docs/features/wind-and-forces) |
+<DocCardGrid columns={2}>
+  <DocCard
+    to="/docs/features/bone-chain"
+    eyebrow="1. 揺らす範囲を決める"
+    title="ボーンチェーン"
+    description="Root Bone から子ボーンを自動検出し、揺らす範囲を決めます。Exclude Bones で不要な枝を除外できます。"
+    cta="ボーンチェーン設定へ →"
+  />
+  <DocCard
+    to="/docs/features/physics-setup"
+    eyebrow="2. 揺れ方・硬さを決める"
+    title="物理パラメータ"
+    description="Damping（収まりやすさ）・Stiffness（戻りやすさ）・Radius（太さ）や角度制限で質感を調整します。"
+    cta="揺れ方の調整へ →"
+  />
+  <DocCard
+    to="/docs/features/collision-setup"
+    eyebrow="3. 体の貫通を防ぐ"
+    title="コリジョン"
+    description="球・カプセル・テーパードカプセル・ボックス・平面や PhysicsAsset、周囲の壁との当たりを設定します。"
+    cta="コリジョン設定へ →"
+  />
+  <DocCard
+    to="/docs/features/curve-editor"
+    eyebrow="4. 根元〜先端に変化をつける"
+    title="カーブ"
+    description="根元から先端までのボーン長比に応じて、硬さやコリジョン半径などの倍率を滑らかに変化させます。"
+    cta="カーブエディタへ →"
+  />
+  <DocCard
+    to="/docs/features/wind-and-forces"
+    eyebrow="5. 環境の動きを加える"
+    title="外力・風"
+    description="重力・風（Wind / Procedural Wind）・AnimNotify による突風など、外からの力を適用します。"
+    cta="風と外力へ →"
+  />
+</DocCardGrid>
 
-## 次のステップ
-
-全体像をつかんだら、やりたいことに応じて設定ガイドへ進みましょう。
-
-1. [ボーンチェーン設定](/docs/features/bone-chain) — 揺らすボーンを指定する
-2. [揺れ方の調整](/docs/features/physics-setup) — Damping / Stiffness / Radiusで揺れ方を決める
-3. [コリジョン設定](/docs/features/collision-setup) — 体の貫通を防ぐ
-4. [風と外力](/docs/features/wind-and-forces) — 風や重力をかける
-
-全パラメータの一覧は [パラメータ概要](/docs/parameters/overview) を参照してください。
+全プロパティの仕様一覧を確認したい場合は、[パラメータ概要](/docs/parameters/overview) を参照してください。

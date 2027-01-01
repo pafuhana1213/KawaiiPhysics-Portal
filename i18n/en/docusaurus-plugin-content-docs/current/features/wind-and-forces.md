@@ -1,130 +1,146 @@
 ---
 sidebar_position: 3
 title: "Wind and External Forces"
+description: "Guide to configuring and combining Wind Directional Source, SimpleExternalForce, and Gravity in KawaiiPhysics."
 ---
 
 # Wind and External Forces
 
-This guide explains how to set up wind and external forces in KawaiiPhysics.
+<FeatureLead audience="For Artists & TAs" sample="04_Forces (Exhibits 4.1, 4.2, 4.9)">
+Combine level wind (Wind Directional Source), steady directional pushes (SimpleExternalForce), and Gravity to drive natural motion in hair and clothing.
+</FeatureLead>
 
-External forces in KawaiiPhysics come in two flavors: direct AnimNode properties (the `Force` category) and the more flexible [External Force Presets](/docs/features/external-force-presets) (the `ExternalForces` array). This page focuses on the former and explains how to use both together.
+<ProblemSolution
+  items={[
+    {
+      problem: 'Hair and cloth need to blow in the same direction as level foliage (SpeedTree) and UE Cloth',
+      solution: 'Simply enable bEnableWind to integrate directly with Wind Directional Sources placed in the level',
+    },
+    {
+      problem: 'You want to quickly add steady gravity or a constant directional push',
+      solution: 'Enter a vector in Gravity or SimpleExternalForce under the Force category for immediate results',
+    },
+    {
+      problem: 'You need periodic swells, sudden gusts, or tip-weighted wind effects',
+      solution: 'Add External Force Presets or Procedural Wind (v1.22+)—all active forces are summed automatically',
+    },
+  ]}
+/>
 
-## Wind System
+## Choosing the Right Force Feature
 
-You can integrate with Unreal Engine's **Wind Directional Source**.
+| Goal | Feature to Use | Notes |
+|---|---|---|
+| Match level wind (Cloth / SpeedTree) | `bEnableWind` (this page) | Quickest setup; use the [Wind preset](/docs/features/external-force-presets) if you need a bone-length curve |
+| Create waves, organic fluctuation, and gusts | [Procedural Wind](/docs/features/procedural-wind) <VersionBadge>v1.22+</VersionBadge> | Self-contained cycles, ripples, and gusts without a level wind actor |
+| Apply a steady directional push | `SimpleExternalForce` (this page) | Use [Basic / Curve presets](/docs/features/external-force-presets) for timed pushes or curves |
+| Apply gravity | `Gravity` (this page) | See [Custom Gravity](/docs/advanced/custom-gravity) for Character gravity tracking or wall-walking |
 
-### Enabling
+## Wind Directional Source (Level Wind Integration) {#wind-directional-source}
 
-Enabling `bEnableWind` in the node's `Force` category makes the bones respond to Wind Directional Sources placed in the level.
+KawaiiPhysics can read strength and direction directly from Unreal Engine's **Wind Directional Source**. Sharing the same wind actor with Cloth and SpeedTree keeps the entire scene visually cohesive.
+
+1. Place a **Wind Directional Source** in your level.
+2. Enable `bEnableWind` in the KawaiiPhysics node's `Force` category.
+3. Tune how strongly bones react with `WindScale`.
+4. Optionally add directional variation using `WindDirectionNoiseAngle` (v1.21+).
 
 | Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| bEnableWind | bool | false | Receive influence from WindDirectionalSource |
-| WindScale | float | 1.0 | Wind influence (when `bEnableWind` is enabled) |
-| WindDirectionNoiseAngle | float | 0.0 | Noise added to the wind direction (degrees, when `bEnableWind` is enabled) |
-
-### Wind Directional Source Support {#wind-directional-source}
-
-:::tip Version Info
-Added in v1.17.0 (`WindDirectionNoiseAngle` added in v1.21.0)
-:::
-
-**Setup:**
-
-1. Place a Wind Directional Source in the level
-2. Enable `bEnableWind` on the KawaiiPhysics node
-3. Adjust the influence with `WindScale`
-4. Optionally add variation to the wind direction with `WindDirectionNoiseAngle`
-
-The strength and direction of the Wind Directional Source are reflected on the KawaiiPhysics bones. Because the same wind source can be shared with Cloth and SpeedTree, it is easy to keep the look consistent.
-
-Official sample exhibit 4.9 places a wind direction arrow on the upwind side and varies the wind source's `Speed` over time with a level sequence to show changes in wind strength.
+|---|---|---|---|
+| `bEnableWind` | `bool` | `false` | Enables influence from Wind Directional Sources |
+| `WindScale` | `float` | `1.0` | Wind influence multiplier (when `bEnableWind` is enabled) |
+| `WindDirectionNoiseAngle` | `float` | `0.0` | Random angular noise added to wind direction in degrees (when `bEnableWind` is enabled) |
 
 ![Wind noise OFF](/img/features/wind-noise-off.webp)
 
-*WindDirectionNoiseAngle = 0 (no noise)*
+*With `WindDirectionNoiseAngle = 0` (no noise). Official sample exhibit 4.9 varies the Wind Directional Source's `Speed` over time via a Level Sequence to show changing wind strength.*
 
-:::note Preset-based Wind
-The `FKawaiiPhysics_ExternalForce_Wind` preset you can add to the `ExternalForces` array can also drive wind. The preset version has a bone-length-ratio correction curve (`ForceRateByBoneLengthRate`) for finer control. See [External Force Presets](/docs/features/external-force-presets) for details.
+:::tip For finer wind control
+Use the `Wind` preset under `External Forces` ([External Force Presets](/docs/features/external-force-presets)) to modulate wind from root to tip, or [Procedural Wind](/docs/features/procedural-wind) to author periodic swells and gusts directly on the node.
 :::
 
-## Custom External Forces
+## SimpleExternalForce (Direct Property)
 
-To apply force in an arbitrary direction, you have the following options.
+Setting `SimpleExternalForce` (`FVector`) under `Force > External Force` pushes bones steadily in that direction. Toggle `bUseWorldSpaceSimpleExternalForce` (default `true`) to interpret the vector in world space or component space.
 
-### SimpleExternalForce (Direct Property)
+![A chain with SimpleExternalForce set to (0, 15, 0) pushed to the right and resting at an angle](/img/sample/simple-external-force.webp)
 
-Setting `SimpleExternalForce` (FVector) in the `Force|External Force` category pushes the bones in that direction. Every step, `SimpleExternalForce * DeltaTime` is added to the position. Because of Verlet integration, the offset carries into the next step's velocity, so it acts as a steady push in one direction. `bUseWorldSpaceSimpleExternalForce` (default true) switches between world and component space.
+*Official sample exhibit 4.2: `SimpleExternalForce = (0, 15, 0)` applies a steady rightward push, holding the chain at a constant angle.*
+
+For periodic impulses, time-varying curves, explosions, or jump drafts, use [External Force Presets](/docs/features/external-force-presets) (Basic, Curve, etc.).
+
+<details>
+<summary>Internal math and C++ example (SimpleExternalForce)</summary>
+
+Each step adds `SimpleExternalForce * DeltaTime` to bone position. Because KawaiiPhysics uses Verlet integration, that displacement carries into the next step's velocity, acting as a continuous push in the specified direction.
 
 ```cpp
-// AnimNode property (C++ access example)
-Node->SimpleExternalForce = FVector(100, 0, 0);  // constant force along X
+Node->SimpleExternalForce = FVector(100, 0, 0); // Steady push along +X
 Node->bUseWorldSpaceSimpleExternalForce = true;
 ```
 
-### External Force Presets (Recommended)
-
-When you need direction, time variation, or per-bone modulation, use [External Force Presets](/docs/features/external-force-presets). Basic (directional force) / Curve (time variation) / Gravity / Wind are provided, and you can add your own presets in C++.
-
-### Use Cases
-
-- Wind pressure when jumping
-- Knockback from explosions (apply `FKawaiiPhysics_ExternalForce_Basic` as a one-shot)
-- Resistance underwater
+</details>
 
 ## Gravity
 
-### Default Gravity
-
-`Gravity` (FVector) in the `Force` category applies gravity to the bones. The default is `(0, 0, 0)` (no gravity).
+`Gravity` (`FVector`) in the `Force` category applies gravity to simulated bones. **The default is `(0, 0, 0)` (no gravity)**, so set a value explicitly whenever you want gravity to act.
 
 | Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| Gravity | FVector | (0, 0, 0) | Gravity vector |
-| bUseLegacyGravity | bool | false | Compatibility setting to match the gravity behavior of v1.19 and earlier (AdvancedDisplay). Leave false for new setups |
-| bUseDefaultGravityZProjectSetting | bool | false | Multiply by the project setting's DefaultGravityZ |
-| bUseWorldSpaceGravity | bool | true | Treat gravity in world space |
+|---|---|---|---|
+| `Gravity` | `FVector` | `(0, 0, 0)` | Gravity vector (e.g., `(0, 0, -980)` for downward gravity) |
+| `bUseDefaultGravityZProjectSetting` | `bool` | `false` | Multiplies by the project setting's `DefaultGravityZ` |
+| `bUseWorldSpaceGravity` | `bool` | `true` | Interprets gravity in world space (`false` for component space) |
+| `bUseLegacyGravity` | `bool` | `false` | Compatibility mode matching v1.19 and earlier (AdvancedDisplay; leave `false` for new setups) |
 
-```cpp
-// Downward gravity
-Node->Gravity = FVector(0, 0, -980.0f);
-```
+![Two horizontal chains: Gravity 0 stays horizontal while Gravity (0, 0, -2940) sags downward](/img/sample/gravity.webp)
+
+*Official sample exhibit 4.1: `Gravity = 0` (left) stays horizontal, while `(0, 0, -2940)` (right) sags diagonally downward (tripled from `-980` because sag is subtle at the default `Stiffness = 0.05`).*
+
+For wall-walking, zero-G buoyancy, or following UE 5.3+ Character custom gravity, see [Custom Gravity](/docs/advanced/custom-gravity).
 
 ### Use Legacy Gravity {#legacy-gravity}
 
-`bUseLegacyGravity` is a compatibility setting to match the gravity behavior of v1.19 and earlier. Leave it `false` for new setups. In v1.22 it moved to the advanced (AdvancedDisplay) section of the Details panel.
+<VersionBadge>Moved to AdvancedDisplay in v1.22</VersionBadge>
 
-The default `false` adds `Gravity * dt` to the velocity (AnimDynamics compatible); `true` adds `0.5 * Gravity * dt^2` to the position (the old method). The same value produces a different amount of sag. Set it to `true` only when you need to keep the sag of an asset tuned in v1.19 or earlier. The sample has no exhibit for this setting.
+`bUseLegacyGravity` is a compatibility toggle for preserving the sag of assets tuned in v1.19 or earlier. Leave it set to **`false`** for all new setups (the official sample has no exhibit for this property).
 
-### Custom Gravity
+<details>
+<summary>Gravity integration differences and C++ example</summary>
 
-For advanced control such as freely changing the gravity direction or following the Character's gravity direction, see [Custom Gravity](/docs/advanced/custom-gravity) and the `FKawaiiPhysics_ExternalForce_Gravity` preset.
+- `false` (default): Adds `Gravity * dt` to velocity (AnimDynamics-compatible method).
+- `true` (legacy): Adds `0.5 * Gravity * dt^2` directly to position (v1.19 and earlier method).
 
-## Force Composition
-
-Multiple forces are added together.
-
+```cpp
+// Standard downward gravity
+Node->Gravity = FVector(0, 0, -980.0f);
 ```
-Final force = Gravity + Wind + SimpleExternalForce + each ExternalForce preset
+
+</details>
+
+## Force Composition & Runtime Control
+
+All active forces are summed together and applied to the simulated bones:
+
+```text
+Final Force = Gravity + Wind + SimpleExternalForce + all ExternalForce presets
 ```
 
 ![Force composition](/img/generated/external-forces-composition.svg)
 
-*Gravity, Wind, and ExternalForce combined and applied to the physics bones*
+*How Gravity, Wind, and ExternalForce presets combine before being applied to physics bones.*
 
-## Dynamic Control
+To modify forces dynamically during gameplay, use [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) (`BlueprintThreadSafe`), or fire one-shot impacts via `AddExternalForcesToComponent(..., bIsOneShot = true)`. See [Runtime Control](/docs/advanced/runtime-control) for full workflows.
 
-To change forces in real time during gameplay, use [UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) (`BlueprintThreadSafe`).
+<details>
+<summary>C++ runtime control example (SetWindScale / SetGravity)</summary>
 
 ```cpp
-// Vary wind scale with a sine wave (via the node reference)
+// Modulate wind scale with a sine wave (via node reference)
 float WindStrength = 1.0f + FMath::Sin(GetWorld()->GetTimeSeconds()) * 0.5f;
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetWindScale(KawaiiPhysics, WindStrength);
 
-// Change gravity direction
+// Update gravity direction
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetGravity(KawaiiPhysics, FVector(0, 0, -980.0f));
 ```
 
-For transient forces such as impacts, add an external force preset with `AddExternalForcesToComponent(..., bIsOneShot = true)`.
-
-For more details, see [Runtime Control](/docs/advanced/runtime-control).
+</details>
