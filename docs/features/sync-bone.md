@@ -11,7 +11,7 @@ import DocVideo from '@site/src/components/DocVideo';
 v1.20.0で追加。v1.21.0で適用方向・距離減衰・スケールカーブなどが大幅に強化されました。
 :::
 
-Sync Bone機能は、物理制御下のボーンに対して、指定したボーン（同期元）の移動を適用する機能です。スカートが足を貫通するのを防ぐのに効果的です。
+Sync Boneは、物理制御下のボーンに対して、指定したボーン（同期元）の移動を適用する機能です。スカートが足を貫通するのを防ぐのに効果的です。
 
 ## 概要
 
@@ -29,13 +29,13 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 
 同期元のボーンが参照ポーズの位置から動くと、その移動量が物理ボーンに反映され、貫通を防ぎます。使うのは位置の差分だけで、同期元の回転は適用しません。
 
-<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="SyncBonesなしのスカートは脚に押され、SyncBonesありのスカートは脚と一緒に持ち上がる録画" caption="公式サンプル展示5.4の寄り録画。右はcalf_l/calf_rの動きをスカートへ加えており、脚を上げるとスカートも一緒に上がって、脚に埋まりにくくなります。" />
+<DocVideo src="/video/sample/sync-bone.mp4" poster="/video/sample/sync-bone.jpg" alt="Sync Boneなしのスカートは足に押され、Sync Boneありのスカートは足と一緒に持ち上がる録画" caption="公式サンプル展示5.4のクローズアップ録画です。右はcalf_l / calf_rの動きをスカートへ加えており、足を上げるとスカートも一緒に上がって、足に埋まりにくくなります。" />
 
 ## 設定方法
 
-1. KawaiiPhysicsノードを選択
-2. **Sync Bones** 配列（`Force` カテゴリ）に要素を追加
-3. 同期元ボーン（`Bone`）と同期先（`TargetRoots`）を設定
+1. KawaiiPhysicsノードを選択します。
+2. **Sync Bones** 配列（`Force` カテゴリ）に要素を追加します。
+3. 同期元ボーン（`Bone`）と同期先（`TargetRoots`）を設定します。
 
 ### FKawaiiPhysicsSyncBone
 
@@ -43,9 +43,9 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 |-----------|-----|------|
 | Bone | FBoneReference | 同期元のボーン（例: 足のボーン） |
 | TargetRoots | TArray\<FKawaiiPhysicsSyncTargetRoot\> | 同期先のボーン/チェーン（下記） |
-| GlobalScale | FVector | 全体に適用される移動の度合い（0.0〜1.0、既定 (1,1,1)） |
+| GlobalScale | FVector | 全体に適用される移動の度合い（0.0〜1.0、デフォルト (1,1,1)） |
 | ScaleCurveByDeltaDistance | FRuntimeFloatCurve | 同期元の移動距離に応じて補正量にスケールをかけるカーブ（X: 移動距離、Y: スケール） |
-| ApplyDirectionX / Y / Z | ESyncBoneDirection | 各軸の移動を適用する方向（既定 Both） |
+| ApplyDirectionX / Y / Z | ESyncBoneDirection | 各軸の移動を適用する方向（デフォルト Both） |
 
 ### FKawaiiPhysicsSyncTargetRoot（同期先の指定）
 
@@ -54,8 +54,8 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 | プロパティ | 型 | 説明 |
 |-----------|-----|------|
 | Bone | FBoneReference | 適用対象のボーン |
-| bIncludeChildBones | bool | このボーンの子ボーンもすべて対象にするか（既定 true） |
-| ScaleCurveByBoneLengthRate | FRuntimeFloatCurve | TargetRootからの長さ割合に応じて影響度にスケールを適用（X: LengthRate、Y: Scale） |
+| bIncludeChildBones | bool | このボーンの子ボーンもすべて対象にするか（デフォルト true） |
+| ScaleCurveByBoneLengthRate | FRuntimeFloatCurve | TargetRootからの長さ割合に応じた影響度のスケールカーブ（X: LengthRate、Y: Scale） |
 
 `bIncludeChildBones` を有効にすると、指定ボーンの子ボーンが自動的に同期先（`ChildTargets`）として展開されます。`ScaleCurveByBoneLengthRate` を使うと、TargetRootに近いボーンほど強く、先端ほど弱く、といった段階的な適用が可能です。
 
@@ -65,12 +65,12 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 
 | 値 | 説明 |
 |-----|------|
-| Both | 両方向の移動を適用（既定） |
+| Both | 両方向の移動を適用（デフォルト） |
 | Positive | 正方向の移動のみ適用 |
 | Negative | 負方向の移動のみ適用 |
 | None | 移動を適用しない |
 
-例えば、足が外側に動いたときだけスカートを押し出したい場合などに、軸と方向を限定できます。
+たとえば、足が外側に動いたときだけスカートを押し出したい場合などに、軸と方向を限定できます。
 
 ## 距離減衰（Distance Attenuation）
 
@@ -78,10 +78,10 @@ Sync Bone機能は、物理制御下のボーンに対して、指定したボ�
 
 | プロパティ | 型 | 説明 |
 |-----------|-----|------|
-| bEnableDistanceAttenuation | bool | 距離減衰を有効化（既定 false） |
-| AttenuationInnerRadius | float (cm) | この距離以内は減衰しない |
-| AttenuationOuterRadius | float (cm) | この距離以上は最大減衰量がかかる |
-| MaxAttenuationRate | float | 最大減衰量（0=減衰なし、1=適用量が0になる） |
+| bEnableDistanceAttenuation | bool | 距離減衰の有効化（デフォルト false） |
+| AttenuationInnerRadius | float (cm) | 減衰が発生しない内側の半径（この距離以内は減衰なし） |
+| AttenuationOuterRadius | float (cm) | 最大減衰量に達する外側の半径（この距離以上は最大減衰） |
+| MaxAttenuationRate | float | 最大減衰量（0で減衰なし、1で適用量0） |
 
 ```
 距離 ≤ Inner          : 減衰なし（フル適用）
@@ -100,23 +100,23 @@ Inner < 距離 < Outer  : 距離に応じて補間
 
 - まず `GlobalScale` を低め（0.3〜0.5）に設定し、徐々に上げて調整します。
 - `bIncludeChildBones` を有効にすると、スカートチェーン全体へまとめて適用できます。
-- 足が体側に動いたときだけ反映したい場合は `ApplyDirection` を限定します。
+- 足が特定の方向（外側など）に動いたときだけ反映したい場合は、`ApplyDirection` で適用方向を限定します。
 
-## Collisionとの組み合わせ
+## コリジョンとの組み合わせ
 
-Sync Bone機能とCollisionを組み合わせることで、より確実な貫通防止が可能です。
+Sync Boneとコリジョンを組み合わせることで、より確実な貫通防止が可能です。
 
-![SyncBone + Collision比較](/img/features/syncbone-collision-compare.webp)
+![Sync Bone + コリジョン比較](/img/features/syncbone-collision-compare.webp)
 
-*SyncBoneとCollisionの組み合わせによる貫通防止効果*
+*Sync Boneとコリジョンの組み合わせによる貫通防止効果です。*
 
 ## BoneConstraintとの組み合わせ
 
-Sync Bone機能とBoneConstraint機能を組み合わせることで、より自然なスカート表現が可能です。
+Sync BoneとBoneConstraintを組み合わせることで、より自然なスカート表現が可能です。
 
-![SyncBone + BoneConstraint + Collision](/img/features/syncbone-full-demo.webp)
+![Sync Bone + BoneConstraint + コリジョン](/img/features/syncbone-full-demo.webp)
 
-*SyncBone、BoneConstraint、Collisionを組み合わせた完全なデモ*
+*Sync Bone、BoneConstraint、コリジョンを組み合わせた完全なデモです。*
 
 - **Sync Bone**: 足との貫通を防止
 - **BoneConstraint**: スカートのボーン間の距離を維持

@@ -59,7 +59,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-30',
     title: 'v1.22.0 のリリースに対応',
     summary:
-      'v1.22.0 の更新履歴を追加し、各ページの「v1.22予定」の表記を正式リリース版に直しました。「v1.22予定」のページは「v1.22の新機能」に変わりました。公式サンプルの手順は、v1.22.0 のサンプル（UE 5.8）に合わせて書き直しています。Gravity 外力の挙動の変更と、移行用の CVar の説明も追加しました。',
+      'v1.22.0 の更新履歴を追加し、各ページの「v1.22予定」の表記を正式リリース版の内容に改めました。「v1.22予定」ページは「v1.22の新機能」に変わりました。公式サンプルの手順は v1.22.0 のサンプル（UE 5.8）に合わせて書き直しています。Gravity 外力の挙動変更と移行用 CVar の説明も追加しました。',
     items: [
       {doc: 'changelog', kind: 'updated', note: 'v1.22.0 の更新内容と挙動の変更', hash: 'v1220-behavior-changes'},
       {doc: 'preview/overview', kind: 'updated', note: 'v1.22 の新機能の一覧'},
@@ -72,14 +72,14 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-30',
     title: 'Sync Bone、突風、共有の風などの説明を実装に合わせて修正',
     summary:
-      'Sync Bone が使うのは位置の差分だけで回転は適用しないこと、共有中の風の時計は Publisher の Time Scale で進むことなど、実際の動作と食い違っていた説明を直しました。突風は、複数を重ねる仕組みに合わせて、上限、停止の順序、破棄の規則を書き直しています。あわせて、DebugDrawThickness、平面制約、ResetDynamics のときのウォームアップ、Shared Tag が未設定のときの動作の説明も直しました。',
+      'Sync Bone が使うのは位置の差分だけで回転は適用しないこと、共有中の風の位相クロックは Publisher の Time Scale で進むことなど、実際の動作と食い違っていた説明を修正しました。突風については、複数を重ねる仕組みに合わせて上限・停止順・破棄ルールを書き直しています。あわせて、DebugDrawThickness、平面制約、ResetDynamics 時のウォームアップ、Shared Tag 未設定時の動作説明も改めました。',
     items: [
       {doc: 'features/sync-bone', kind: 'updated', note: '適用するのは参照ポーズからの位置の差分で、回転は適用しないこと'},
-      {doc: 'features/shared-publisher', kind: 'updated', note: '共有中の風の時計と、Publisher の風が無効なときの動作', hash: 'details-wind-sharing'},
+      {doc: 'features/shared-publisher', kind: 'updated', note: '共有中の風の位相クロックと、Publisher の風が無効なときの動作', hash: 'details-wind-sharing'},
       {doc: 'api/transient-effects', kind: 'updated', note: '突風の Duration の扱い、停止のフェード、共有の突風の上限、一時外力の Initialize が呼ばれる時点', hash: 'wind-programmer-details'},
-      {doc: 'parameters/physics', kind: 'updated', note: '平面制約の平面の決まり方と、ResetDynamics のときのウォームアップの条件'},
+      {doc: 'parameters/physics', kind: 'updated', note: '平面制約の平面の決まり方と、ResetDynamics 時のウォームアップ条件'},
       {doc: 'advanced/console-variables', kind: 'updated', note: 'DebugDrawThickness の 0 以下の動作と、InitRetryThrottleInterval の追加'},
-      {doc: 'internals/procedural-wind', kind: 'updated', note: '複数の突風の持ち方、要求の列、停止と破棄の規則、一時 Gust の時計'},
+      {doc: 'internals/procedural-wind', kind: 'updated', note: '複数の突風の持ち方、要求キュー、停止と破棄の規則、一時 Gust のクロック'},
       {doc: 'internals/runtime-control', kind: 'updated', note: '一時突風の寿命、停止要求の扱い、外力の Initialize が呼ばれる時点'},
     ],
   },
@@ -88,22 +88,22 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-30',
     title: 'Shared Publisher を実験的機能に、v1.22 の挙動の変更を追記',
     summary:
-      'Shared Publisher は v1.22 では実験的な機能（Experimental）として出すため、関連ページに注意書きを入れました。Publisher と消費側のタグの役割と、タグが完全一致で照合されることも書き足しています。あわせて、衝突専用の Bone Subdivision の不具合修正で揺れ方が変わること、Use Legacy Gravity が互換設定であること、Simple External Force と Physics Asset for Collision の働き、Simple World Collision の地面が SkeletalMesh の上にできなくなったことを追記しました。',
+      'Shared Publisher は v1.22 では実験的機能（Experimental）として提供するため、関連ページに注意書きを追加しました。Publisher と受け取り側（Consumer）のタグの役割と、完全一致による照合ルールも追記しています。あわせて、コリジョン専用の Bone Subdivision の不具合修正による揺れ方の変化、Use Legacy Gravity の互換設定、Simple External Force と Physics Asset for Collision の挙動、Simple World Collision で SkeletalMesh を地面として判定しない仕様についても追記しました。',
     items: [
-      {doc: 'features/shared-publisher', kind: 'updated', note: '実験的機能の注意、タグの役割と照合のしかた、プレビュー状態の消費側の数、展示4.14', hash: 'tags'},
-      {doc: 'features/bone-subdivision', kind: 'updated', note: 'v1.22 で衝突専用の Subdivision の揺れ方が変わること'},
+      {doc: 'features/shared-publisher', kind: 'updated', note: '実験的機能の注意、タグの役割と照合方法、プレビュー状態の受け手カウント、展示4.14', hash: 'tags'},
+      {doc: 'features/bone-subdivision', kind: 'updated', note: 'v1.22 でコリジョン専用の Subdivision の揺れ方が変わること'},
       {doc: 'features/wind-and-forces', kind: 'updated', note: 'Use Legacy Gravity は v1.19 以前に合わせる互換設定であること。Simple External Force の働き', hash: 'legacy-gravity'},
       {doc: 'features/collision-setup', kind: 'updated', note: 'Physics Asset for Collision が揺れもの自身のボディも取り込むこと'},
-      {doc: 'features/simple-world-collision', kind: 'updated', note: '地面のトレースが SkeletalMesh を地面にしないこと'},
+      {doc: 'features/simple-world-collision', kind: 'updated', note: '地面トレースが SkeletalMesh を地面として判定しないこと'},
       {doc: 'features/procedural-wind', kind: 'updated', note: 'Shared Wind Tag の合わせ方と実験的機能の注意'},
     ],
   },
   {
     id: 'sample-chapters-v122',
     date: '2026-11-30',
-    title: '公式サンプルの章の整理に合わせて展示番号と録画を更新',
+    title: '公式サンプルのテーマ整理に合わせて展示番号と録画を更新',
     summary:
-      '開発版サンプルの章が9から7になり、Simple World Collision は 03 Collision の 3.9〜3.12 に、風は 04 Forces の 4.9〜4.14 に移りました。各ページの展示番号とアセット名を新しいものに直し、見せ方が変わった展示の録画と画面を撮り直しました。',
+      '公式サンプルの構成が9テーマから7テーマに整理され、Simple World Collision は 03 Collision の 3.9〜3.12 に、風は 04 Forces の 4.9〜4.14 に移りました。各ページの展示番号とアセット名を更新し、構成が変わった展示の録画と画面を撮り直しました。',
     items: [
       {doc: 'getting-started/feature-samples', kind: 'updated', note: '7テーマの一覧と、03・04の展示番号', hash: 'details-numbers'},
     ],
@@ -113,7 +113,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-12',
     title: '物理の時間の倍率（TimeScale）を追加（v1.22予定）',
     summary:
-      'ノードの物理の時間だけを遅く・速くする TimeScale を、リファレンスとランタイム制御のページに追加しました。展示2.12の録画を載せています。あわせて、テレポートのしきい値が1フレームの移動量で判定されることと、一時外力や物理設定の倍率が TimeScale に従って進むことを追記しました。',
+      'ノードの物理シミュレーションの進行速度だけを変えられる TimeScale を、リファレンスとランタイム制御のページに追加しました。展示2.12の録画を載せています。あわせて、テレポートのしきい値が1フレームの移動量で判定されることと、一時外力や物理設定の倍率が TimeScale に従って進むことを追記しました。',
     items: [
       {doc: 'parameters/physics', kind: 'updated', note: 'TimeScale の項目と展示2.12の動画。テレポートのしきい値の判定基準', hash: 'timescale'},
       {doc: 'advanced/runtime-control', kind: 'updated', note: 'ピン、ノードプロパティ API、Sequencer で TimeScale を切り替える方法', hash: 'timescale'},
@@ -127,7 +127,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-12',
     title: '公式サンプルの変更に合わせて録画を撮り直し',
     summary:
-      'DummyBoneLength の展示（1.2）が3本の鎖の比較になったため、録画を差し替えました。GrayChan の髪の展示ではツインテールだけを揺らすようになったため、Damping、Stiffness、重力、外部力などの録画も撮り直しています。',
+      'DummyBoneLength の展示（1.2）が3本の鎖の比較になったため、録画を差し替えました。Grayちゃんの髪の展示ではツインテールだけを揺らすようになったため、Damping、Stiffness、重力、外力などの録画も撮り直しています。',
     items: [
       {doc: 'features/bone-chain', kind: 'updated', note: 'DummyBoneLength 0 / 5 / 50 の鎖を比べる動画'},
     ],
@@ -137,7 +137,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-07',
     title: 'ドキュメント更新履歴を追加',
     summary:
-      'ページの追加と更新をテーマごとにまとめた、このページを追加しました。サイドバーでは、最近追加したページに「NEW」、最近更新したページに点を表示します。',
+      'ページの追加と更新をテーマごとにまとめた、このページを追加しました。サイドバーでは、最近追加したページに「NEW」、最近更新したページに更新マーク（点）を表示します。',
     items: [{doc: 'doc-updates', kind: 'new'}],
   },
   {
@@ -145,7 +145,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-07',
     title: '公式サンプルの録画とエディタの実画面を追加',
     summary:
-      '設定ガイドを中心に、公式サンプルの展示を録画した動画と、エディタの実画面を追加しました。あわせて、外部力の座標系（ExternalForceSpace）などの説明をソースに合わせて修正しています。',
+      '設定ガイドを中心に、公式サンプルの展示を録画した動画と、エディタの実画面を追加しました。あわせて、外力の座標系（ExternalForceSpace）などの説明をソースに合わせて修正しています。',
     items: [
       {doc: 'getting-started/quick-start', kind: 'updated', note: 'Root Bone と Physics Settings の入力欄の画面'},
       {doc: 'features/bone-chain', kind: 'updated', note: 'Additional Root Bones や、複数ノード構成のエディタ画面'},
@@ -153,17 +153,17 @@ export const docUpdates: DocUpdateEntry[] = [
       {doc: 'features/collision-setup', kind: 'updated', note: 'コリジョン形状の一覧と、スカートの貫通対策の動画'},
       {doc: 'features/simple-world-collision', kind: 'updated', note: 'Simple World Collision の展示動画'},
       {doc: 'features/curve-editor', kind: 'updated', note: 'カーブの効果を比べる動画と、Stiffness カーブの実画面'},
-      {doc: 'features/wind-and-forces', kind: 'updated', note: '外部力の展示動画と静止画。ExternalForceSpace の説明を修正'},
+      {doc: 'features/wind-and-forces', kind: 'updated', note: '外力の展示動画と静止画。ExternalForceSpace の説明を修正'},
       {doc: 'features/procedural-wind', kind: 'updated', note: '突風（Gust）の展示動画'},
       {doc: 'features/wind-scope', kind: 'updated', note: 'Wind Scope の起動ボタンとウィンドウの画面'},
       {doc: 'features/data-assets', kind: 'updated', note: 'Limits / BoneConstraints Data Asset のエディタ画面'},
       {doc: 'features/settings-presets', kind: 'updated', note: 'Preset Diff ウィンドウの画面と、比較手順の修正'},
       {doc: 'features/node-audit', kind: 'updated', note: 'プリセットアセットと監査結果の画面'},
-      {doc: 'features/animnotify', kind: 'updated', note: 'AnimNotify で外部力を加える展示動画'},
+      {doc: 'features/animnotify', kind: 'updated', note: 'AnimNotify で外力を加える展示動画'},
       {doc: 'features/shared-collision', kind: 'updated', note: 'Shared Collision の展示動画'},
       {doc: 'features/external-force-presets', kind: 'updated', note: 'SimpleExternalForce と ProceduralWind の説明を修正'},
       {doc: 'advanced/fixed-substepping', kind: 'updated', note: 'Project Settings の実画面'},
-      {doc: 'advanced/runtime-control', kind: 'updated', note: 'ボリュームで外部力を加える展示動画と、v1.22 での API 名の変更'},
+      {doc: 'advanced/runtime-control', kind: 'updated', note: 'ボリュームで外力を加える展示動画と、v1.22 での API 名の変更'},
       {doc: 'features/sequencer', kind: 'updated', note: 'Settings Multiplier トラックの画面'},
       {doc: 'advanced/performance', kind: 'updated', note: 'Warm Up の展示動画と、現行版の設定手順'},
       {doc: 'advanced/debugging', kind: 'updated', note: 'デバッグ表示の切り替えと、ツールボタンの画面'},
@@ -188,7 +188,7 @@ export const docUpdates: DocUpdateEntry[] = [
     date: '2026-11-02',
     title: '内部設計カテゴリを新設',
     summary:
-      'KawaiiPhysics を調査・改造するプログラマ向けに、処理の順序、データ構造、守るべき条件をソースに沿って説明する20ページを追加しました。',
+      'KawaiiPhysics を調査・改造するプログラマー向けに、処理の順序、データ構造、前提条件（不変条件）をソースコードに沿って解説する20ページを追加しました。',
     items: [
       {
         doc: 'internals/overview',

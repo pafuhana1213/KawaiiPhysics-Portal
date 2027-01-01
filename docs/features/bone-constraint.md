@@ -11,19 +11,19 @@ import DocVideo from '@site/src/components/DocVideo';
 v1.14.0で実験的機能として追加、v1.19.0で正式化
 :::
 
-**Bone Constraint** は、指定した2ボーン間の距離を一定に保つ拘束機能です。XPBDベースで、スカートのように複数の縦ボーンチェーンが並ぶ構成で隣接チェーン同士を横方向につなぎ、チェーン間の広がり・ばらつき・すり抜けを抑えます。
+**Bone Constraint** は、指定した2ボーン間の距離を一定に保つXPBDベースの拘束機能です。隣接するボーンチェーン同士を横方向につなぐことで、布のような一体感のある動きを実現します。
 
 ## 解決する課題
 
-スカートのように複数の縦ボーンチェーンが並ぶ構成では、各チェーンが独立して揺れることで、隣接チェーンの間に隙間ができたり、チェーン同士が交差したりすることがあります。
+スカートのように複数の縦ボーンチェーンが並ぶ構成では、各チェーンが独立して揺れるため、隣接チェーンの間に隙間ができたり、チェーン同士が交差して脚がすり抜けたりすることがあります。
 
-Bone Constraint で同じ段のボーン同士に横方向の距離拘束を入れると、列同士の距離が保たれ、布のようなまとまりが生まれます。これにより、広がりすぎ、ばらつき、チェーン間のすり抜けを抑えやすくなります。
+Bone Constraintで同じ段のボーン同士に横方向の距離拘束を入れると、列同士の間隔が保たれ、広がりすぎ・ばらつき・チェーン間のすり抜けを抑えられます。
 
-<DocVideo src="/video/sample/bone-constraint.mp4" poster="/video/sample/bone-constraint.jpg" alt="拘束なしのスカートは脚が突き抜け、BoneConstraintsとSubdivisionを併用したスカートは裾が持ち上がって脚を通す録画" caption="公式サンプル展示5.1を使った寄りの比較録画。左の拘束なしは脚がスカートを突き抜けます。右はBoneConstraintsにBoneSubdivisionCount = 1とBoneConstraintSubdivisionCount = 2を加えた設定で、裾が持ち上がって脚を下から通します。" />
+<DocVideo src="/video/sample/bone-constraint.mp4" poster="/video/sample/bone-constraint.jpg" alt="拘束なしのスカートは脚が突き抜け、BoneConstraintsとSubdivisionを併用したスカートは裾が持ち上がって脚を通す録画" caption="公式サンプル展示5.1を寄りで撮影した比較録画です。左の拘束なしでは脚がスカートを突き抜けます。右はBoneConstraintsにBoneSubdivisionCount = 1とBoneConstraintSubdivisionCount = 2を加えた設定で、裾が持ち上がって脚を下から通します。" />
 
 ## 設定方法
 
-AnimNode の `Limits|Bone Constraint` カテゴリで設定します。`BoneConstraints` 配列に `FModifyBoneConstraint` を追加し、`Bone1` と `Bone2` に拘束したい2つのボーンを指定します。
+AnimNodeの `Limits|Bone Constraint` カテゴリで設定します。`BoneConstraints` 配列に `FModifyBoneConstraint` を追加し、`Bone1` と `Bone2` に拘束したい2つのボーンを指定します。
 
 スカートでは、隣接する縦チェーンの同じ段をペアにします。たとえば `skirt_01_01` と `skirt_02_01`、`skirt_01_02` と `skirt_02_02` のように、横方向に同じ高さのボーンをつないでいきます。最後の列は最初の列に戻してつなぐと、輪を閉じた状態になり、全周で距離を保てます。
 
@@ -41,7 +41,7 @@ TArray<FModifyBoneConstraint> BoneConstraints;
 
 ## 剛性（Compliance Type）
 
-`BoneConstraintGlobalComplianceType` は、Bone Constraint 全体で使用する剛性タイプです。値が硬いほど2ボーン間の距離を強く保ち、柔らかいほど動きに余裕が出ます。デフォルトは `Leather` です。
+`BoneConstraintGlobalComplianceType` は、Bone Constraint全体で使用する剛性タイプです。値が硬いほど2ボーン間の距離を強く保ち、柔らかいほど動きに余裕が出ます。デフォルトは `Leather` です。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -61,11 +61,11 @@ TArray<FModifyBoneConstraint> BoneConstraints;
 
 ![剛性タイプの比較](/img/generated/compliance-type-comparison.svg)
 
-個々の `FModifyBoneConstraint` では `bOverrideCompliance` を有効にすると、`ComplianceType` で制約ごとに剛性タイプを上書きできます。XPBDの剛性については [XPBD Stiffnessについて](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/) も参照してください。
+個々の `FModifyBoneConstraint` では `bOverrideCompliance` を有効にすると、`ComplianceType` で拘束ごとに剛性タイプを上書きできます。XPBDの剛性については [XPBD Stiffnessについて](http://blog.mmacklin.com/2016/10/12/xpbd-slides-and-stiffness/) も参照してください。
 
 ## 反復回数
 
-Bone Constraint はコリジョン処理の前後で反復処理されます。`BoneConstraintIterationCountBeforeCollision` はコリジョン前、`BoneConstraintIterationCountAfterCollision` はコリジョン後の処理回数です。どちらもデフォルトは `1` です。
+Bone Constraintはコリジョン処理の前後で反復処理されます。`BoneConstraintIterationCountBeforeCollision` はコリジョン前、`BoneConstraintIterationCountAfterCollision` はコリジョン後の処理回数です。どちらもデフォルトは `1` です。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -79,7 +79,7 @@ Bone Constraint はコリジョン処理の前後で反復処理されます。`
 
 ## 末端ダミーボーン
 
-`bAutoAddChildDummyBoneConstraint` は、末端ボーンを Bone Constraint の対象にした場合に、末端ダミーボーンも自動的に処理対象へ追加するフラグです。デフォルトは `true` です。
+`bAutoAddChildDummyBoneConstraint` は、末端ボーンをBone Constraintの対象にした場合に、末端ダミーボーンも自動的に処理対象へ追加するフラグです。デフォルトは `true` です。
 
 | プロパティ | 値 |
 |-----------|-----|
@@ -91,9 +91,9 @@ Bone Constraint はコリジョン処理の前後で反復処理されます。`
 
 ## Data Assetでの一括設定
 
-`BoneConstraintsDataAsset` を使うと、Bone Constraint の設定を専用の Data Asset として管理できます。複数の AnimNode や Animation Blueprint で同じ拘束設定を共有したい場合に便利です。
+`BoneConstraintsDataAsset` を使うと、Bone Constraintの設定を専用のData Assetとして管理できます。複数のAnimNodeやAnimation Blueprintで同じ拘束設定を共有したい場合に便利です。
 
-Data Asset では `ApplyRegex` を使い、正規表現から制約ペアを一括生成できます。たとえば `skirt_01_.*` と `skirt_02_.*` を指定すると、隣接する2列の同じ段をまとめて接続できます。
+Data Assetでは `ApplyRegex` を使い、正規表現から拘束ペアを一括生成できます。たとえば `skirt_01_.*` と `skirt_02_.*` を指定すると、隣接する2列の同じ段をまとめて接続できます。
 
 ```cpp
 // FRegexPatternBoneSet
@@ -101,15 +101,17 @@ RegexPatternBone1 = "skirt_01_.*";
 RegexPatternBone2 = "skirt_02_.*";
 ```
 
-詳しくは [Data Assets](/docs/features/data-assets) を参照してください。
+また、AnimNode上で作成したBone Constraint設定は、詳細パネルから `BoneConstraintsDataAsset` へエクスポートして再利用することもできます。
 
 ![Export BoneConstraint](/img/features/export-boneconstraint.png)
 
-*AnimNodeからBoneConstraint設定をエクスポート*
+*AnimNodeからBone Constraint設定をData Assetへエクスポートするメニューです。*
+
+詳しくは [Data Assets](/docs/features/data-assets) を参照してください。
 
 ## Bone Constraint Subdivision との連携
 
-Bone Constraint Subdivision は、Bone Constraint の線上にコリジョン点を挿入し、隣接チェーンの間の隙間や貫通を防ぐ機能です。Bone Constraint で列同士をつなぎ、その拘束線に沿って細分化することで、スカートのような面状の構成でコリジョンをより細かく扱えます。
+Bone Constraint Subdivisionは、Bone Constraintの線上にコリジョン点を挿入し、隣接チェーンの間の隙間や貫通を防ぐ機能です。Bone Constraintで列同士をつなぎ、その拘束線に沿って細分化することで、スカートのような面状の構成でコリジョンをより細かく扱えます。
 
 詳しくは [ボーン細分化](/docs/features/bone-subdivision) を参照してください。
 

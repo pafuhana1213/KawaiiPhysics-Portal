@@ -29,15 +29,15 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | BoneForwardAxis | [EBoneForwardAxis](#eboneforwardaxis) | X_Positive | ボーンの前方向軸（ダミーボーン配置に影響） |
 | ModifyBones | TArray\<FKawaiiPhysicsModifyBone\> | - | （ランタイム / Transient）物理制御対象ボーンのキャッシュ |
 
-### Bones \| Bone Subdivision（ボーン分割）
+### Bones \| Bone Subdivision（ボーン細分化）
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
-| BoneSubdivisionCount | int32 | 0 | ボーン間ダミー分割数（ClampMin=0, ClampMax=10、0で無効） |
-| bBoneSubdivisionCollisionOnly | bool | true | ボーン間ダミーを速度積分から除外しコリジョン/制約専用にする |
-| bBoneSubdivisionDensifyByRadius | bool | false | `BoneSubdivisionCount` を最小として、ボーン間が半径に対して離れた区間ほどダミーを多く追加配置（1区間最大50本）。有効中に Radius / RadiusCurve を変更した場合はダミー数の再計算に再初期化（ABP再コンパイル等）が必要なことがある |
-| BoneConstraintSubdivisionCount | int32 | 0 | 横方向BoneConstraintに沿ったコリジョンプロキシダミー数（ClampMin=0, ClampMax=10、0で無効） |
-| BoneConstraintSubdivisionFeedbackScale | float | 1.0 | bridgeダミーのコリジョン変位を端点ボーンへ伝える強度（ClampMin=0.0, ClampMax=2.0） |
+| BoneSubdivisionCount | int32 | 0 | ボーン間の細分化ダミー数（ClampMin=0, ClampMax=10、0で無効） |
+| bBoneSubdivisionCollisionOnly | bool | true | ボーン間ダミーを速度積分から除外し、コリジョン/制約専用として扱うフラグ |
+| bBoneSubdivisionDensifyByRadius | bool | false | `BoneSubdivisionCount` を下限として、ボーン間隔が半径に対して広い区間ほどダミーを追加配置する設定（1区間最大50本。有効中の `Radius` / `RadiusCurve` 変更時はAnimation Blueprintの再コンパイル等による再初期化が必要） |
+| BoneConstraintSubdivisionCount | int32 | 0 | 横方向のBone Constraintに沿ったコリジョンプロキシ用ダミー数（ClampMin=0, ClampMax=10、0で無効） |
+| BoneConstraintSubdivisionFeedbackScale | float | 1.0 | Bridgeダミーのコリジョン変位を端点ボーンへフィードバックする強度（ClampMin=0.0, ClampMax=2.0） |
 
 ## Physics Settings（物理設定）
 
@@ -47,16 +47,16 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | SimulationSpace | [EKawaiiPhysicsSimulationSpace](#ekawaiiphysicssimulationspace) | ComponentSpace | シミュレーション空間 |
 | SimulationBaseBone | FBoneReference | - | `BaseBoneSpace` 選択時の基準ボーン |
 | TargetFramerate | int32 | 60 | 物理ステップのターゲットフレームレート（ClampMin=1） |
-| TimeScale | float | 1.0 | （v1.22.0で追加）このノードの物理の時間の倍率。ClampMin=0.01, ClampMax=10（UI は 0.01〜2）、PinHiddenByDefault、BlueprintReadWrite。詳細は [TimeScale](/docs/parameters/physics#timescale) |
-| TeleportDistanceThreshold | float | 300.0 | 直前のフレームからの Component の移動量がこの距離を超えたらテレポート扱いにする |
-| TeleportRotationThreshold | float | 10.0 | 直前のフレームからの Component の回転量がこの角度を超えたらテレポート扱いにする |
-| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | 各ボーンを、親ボーンの軸に垂直な平面上に固定する |
+| TimeScale | float | 1.0 | （v1.22.0で追加）このノードの物理時間の倍率（ClampMin=0.01, ClampMax=10、UI上限は0.01〜2、PinHiddenByDefault、BlueprintReadWrite）。詳細は [TimeScale](/docs/parameters/physics#timescale) |
+| TeleportDistanceThreshold | float | 300.0 | 直前フレームからのコンポーネント移動量がこの距離を超えた場合にテレポートとみなすしきい値 |
+| TeleportRotationThreshold | float | 10.0 | 直前フレームからのコンポーネント回転量がこの角度を超えた場合にテレポートとみなすしきい値 |
+| PlanarConstraint | [EPlanarConstraint](#eplanarconstraint) | None | 各ボーンを親ボーンの軸に垂直な平面上へ固定する平面制約 |
 | SkelCompMoveScale | FVector | (1, 1, 1) | コンポーネント移動を物理へ反映する際のスケール |
-| WarmUpFrames | int32 | 0 | ウォームアップフレーム数（bNeedWarmUp有効時、またはbUseWarmUpWhenResetDynamics有効時のResetDynamics） |
+| WarmUpFrames | int32 | 0 | ウォームアップフレーム数（`bNeedWarmUp` 有効時、または `bUseWarmUpWhenResetDynamics` 有効時の `ResetDynamics` で使用） |
 | bNeedWarmUp | bool | false | ウォームアップの有効化 |
-| bUseWarmUpWhenResetDynamics | bool | true | ResetDynamics時にウォームアップを行う。bNeedWarmUpがfalseでも、WarmUpFramesが1以上なら行う |
-| bUpdatePhysicsSettingsInGame | bool | true | 毎フレーム各ボーンの物理パラメータを更新（AdvancedDisplay、無効化で軽量化） |
-| ResetBoneTransformWhenBoneNotFound | bool | false | 制御対象ボーンが見つからない場合にTransformをリセット（AdvancedDisplay） |
+| bUseWarmUpWhenResetDynamics | bool | true | `ResetDynamics` 時のウォームアップ実行フラグ（`bNeedWarmUp` が `false` でも `WarmUpFrames` が1以上であれば実行） |
+| bUpdatePhysicsSettingsInGame | bool | true | 毎フレーム各ボーンの物理パラメータを更新する設定（AdvancedDisplay、無効化で軽量化） |
+| ResetBoneTransformWhenBoneNotFound | bool | false | 制御対象ボーンが見つからない場合にTransformをリセットする設定（AdvancedDisplay） |
 
 ### Physics Settings \| Curves（カーブ）
 
@@ -80,7 +80,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 | BoxLimits | TArray\<FBoxLimit\> | ボックスコリジョン |
 | PlanarLimits | TArray\<FPlanarLimit\> | 平面コリジョン |
 | LimitsDataAsset | UKawaiiPhysicsLimitsDataAsset* | コリジョンData Asset（共有可能） |
-| PhysicsAssetForLimits | UPhysicsAsset* | コリジョンソースとして使うPhysics Asset。このノードが揺らすボーンに付いたボディも取り込む |
+| PhysicsAssetForLimits | UPhysicsAsset* | コリジョンソースとして使用するPhysics Asset（このノードが制御するボーンに付いたボディも取り込み対象） |
 
 :::note
 `SphericalLimitsData` / `CapsuleLimitsData` / `BoxLimitsData` / `PlanarLimitsData` は、`LimitsDataAsset` や `PhysicsAssetForLimits` から取り込んだコリジョンをプレビュー表示する **読み取り専用（Transient / VisibleAnywhere）** の配列です。直接編集はできません。
@@ -90,41 +90,41 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
-| bSharedCollisionSource | bool | false | コリジョンを公開する（Source） |
-| bUseSharedCollision | bool | false | 共有コリジョンを使用する（Target） |
+| bSharedCollisionSource | bool | false | コリジョンを公開する設定（Source） |
+| bUseSharedCollision | bool | false | 共有コリジョンを使用する設定（Target） |
 | SharedCollisionGroupTag | FGameplayTag | - | 共有グループの識別タグ |
 
-### Limits \| Bone Constraint（ボーン制約）
+### Limits \| Bone Constraint（ボーン拘束）
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
 | BoneConstraintGlobalComplianceType | [EXPBDComplianceType](#expbdcompliancetype) | Leather | 剛性タイプ |
-| BoneConstraintIterationCountBeforeCollision | int32 | 1 | コリジョン前処理回数 |
-| BoneConstraintIterationCountAfterCollision | int32 | 1 | コリジョン後処理回数 |
-| bAutoAddChildDummyBoneConstraint | bool | true | ダミーボーン自動追加 |
-| BoneConstraints | TArray\<FModifyBoneConstraint\> | - | ボーン制約リスト |
-| BoneConstraintsDataAsset | UKawaiiPhysicsBoneConstraintsDataAsset* | - | 制約Data Asset |
+| BoneConstraintIterationCountBeforeCollision | int32 | 1 | コリジョン前処理の反復回数 |
+| BoneConstraintIterationCountAfterCollision | int32 | 1 | コリジョン後処理の反復回数 |
+| bAutoAddChildDummyBoneConstraint | bool | true | 子ダミーボーン拘束の自動追加 |
+| BoneConstraints | TArray\<FModifyBoneConstraint\> | - | ボーン拘束リスト |
+| BoneConstraintsDataAsset | UKawaiiPhysicsBoneConstraintsDataAsset* | - | ボーン拘束Data Asset |
 
 ### Limits \| World Collision（ワールドコリジョン）
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
-| bAllowWorldCollision | bool | false | ワールドコリジョン有効化（有効にすると物理負荷が大幅に上がる） |
-| bOverrideCollisionParams | bool | false | 独自のコリジョン設定を使用する（`CollisionChannelSettings` のインライントグル） |
-| CollisionChannelSettings | FBodyInstance | - | 独自コリジョン設定（表示名: Override SkelComp Collision Params、`bOverrideCollisionParams` 有効時のみ） |
-| bIgnoreSelfComponent | bool | true | 自己コリジョン（PhysicsAsset）を無視（編集条件: `bAllowWorldCollision`） |
+| bAllowWorldCollision | bool | false | ワールドコリジョンの有効化（有効時は物理負荷が大幅に増加） |
+| bOverrideCollisionParams | bool | false | 独自のコリジョン設定の使用（`CollisionChannelSettings` のインライントグル） |
+| CollisionChannelSettings | FBodyInstance | - | 独自のコリジョン設定（表示名: Override SkelComp Collision Params、`bOverrideCollisionParams` 有効時のみ） |
+| bIgnoreSelfComponent | bool | true | 自己コリジョン（PhysicsAsset）の無視（編集条件: `bAllowWorldCollision`） |
 | IgnoreBones | TArray\<FBoneReference\> | - | 無視ボーンリスト（編集条件: `!bIgnoreSelfComponent`） |
-| IgnoreBoneNamePrefix | TArray\<FName\> | - | 無視ボーン名プリフィックス（編集条件: `!bIgnoreSelfComponent`） |
+| IgnoreBoneNamePrefix | TArray\<FName\> | - | 無視ボーン名プレフィックス（編集条件: `!bIgnoreSelfComponent`） |
 
-## Force（外部力）
+## Force（外力）
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
 | Gravity | FVector | ZeroVector | 重力ベクトル |
-| bUseLegacyGravity | bool | false | 旧版（v1.19以前）の重力の挙動に合わせる互換設定（AdvancedDisplay）。新規のセットアップではfalseのまま |
-| bUseDefaultGravityZProjectSetting | bool | false | プロジェクト設定の重力使用 |
-| bUseWorldSpaceGravity | bool | true | ワールド空間重力 |
-| bEnableWind | bool | false | 風の有効化（WindDirectionalSource の影響を受ける） |
+| bUseLegacyGravity | bool | false | 旧バージョン（v1.19以前）の重力挙動に合わせる互換設定（AdvancedDisplay、新規セットアップでは `false` 推奨） |
+| bUseDefaultGravityZProjectSetting | bool | false | プロジェクト設定の重力値の使用 |
+| bUseWorldSpaceGravity | bool | true | ワールド空間での重力適用 |
+| bEnableWind | bool | false | 風の有効化（WindDirectionalSource の影響を受ける設定） |
 | WindScale | float | 1.0 | 風のスケール（編集条件: `bEnableWind`） |
 | WindDirectionNoiseAngle | float | 0.0 | 風方向ノイズ（度、編集条件: `bEnableWind`） |
 
@@ -132,16 +132,16 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 
 | プロパティ | 型 | デフォルト | 説明 |
 |-----------|-----|-----------|------|
-| SimpleExternalForce | FVector | ZeroVector | 単純な外力。毎ステップ位置に `SimpleExternalForce * DeltaTime` を加え、一定の向きに押し続ける |
-| bUseWorldSpaceSimpleExternalForce | bool | true | ワールド空間外力 |
+| SimpleExternalForce | FVector | ZeroVector | 単純な外力（毎ステップ位置に `SimpleExternalForce * DeltaTime` を加算し、一定方向へ押し続ける） |
+| bUseWorldSpaceSimpleExternalForce | bool | true | ワールド空間での単純外力適用 |
 | ExternalForces | TArray\<FInstancedStruct\> | - | 外力プリセット（Instanced Struct、C++で拡張可能） |
-| CustomExternalForces | TArray\<UKawaiiPhysics_CustomExternalForce*\> | - | BP/C++オブジェクト型の外力プリセット（**実験的**） |
+| CustomExternalForces | TArray\<UKawaiiPhysics_CustomExternalForce*\> | - | BP/C++オブジェクト型の外力プリセット（**実験的機能（Experimental）**） |
 
 ### Force \| Sync Bone（同期ボーン）
 
 | プロパティ | 型 | 説明 |
 |-----------|-----|------|
-| SyncBones | TArray\<FKawaiiPhysicsSyncBone\> | 同期ボーンリスト。詳細は [Sync Bone](/docs/features/sync-bone) を参照 |
+| SyncBones | TArray\<FKawaiiPhysicsSyncBone\> | 同期ボーンリスト（詳細は [Sync Bone](/docs/features/sync-bone) を参照） |
 
 ## Tag（タグ）
 
@@ -163,7 +163,7 @@ struct KAWAIIPHYSICS_API FAnimNode_KawaiiPhysics : public FAnimNode_SkeletalCont
 virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) override;
 ```
 
-ノードの初期化処理。ボーンチェーンの構築やパラメータの初期化を行います。
+ノードの初期化を行います。ボーンチェーンの構築やパラメータの初期化を実行します。
 
 ### CacheBones_AnyThread
 
@@ -171,7 +171,7 @@ virtual void Initialize_AnyThread(const FAnimationInitializeContext& Context) ov
 virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) override;
 ```
 
-ボーン参照のキャッシュ処理。
+ボーン参照のキャッシュ処理を行います。
 
 ### UpdateInternal
 
@@ -179,7 +179,7 @@ virtual void CacheBones_AnyThread(const FAnimationCacheBonesContext& Context) ov
 virtual void UpdateInternal(const FAnimationUpdateContext& Context) override;
 ```
 
-フレームごとの更新処理。v1.22.0以降は、ここで `DeltaTime = Context.GetDeltaTime() * GetEffectiveTimeScale()` とし、以降の dt を使う処理はすべてこの値を参照します。
+フレームごとの更新処理を行います。v1.22.0以降では、ここで `DeltaTime = Context.GetDeltaTime() * GetEffectiveTimeScale()` を算出し、以降のデルタタイムを使用する処理はすべてこの値を参照します。
 
 ### GetEffectiveTimeScale
 
@@ -187,7 +187,7 @@ virtual void UpdateInternal(const FAnimationUpdateContext& Context) override;
 float GetEffectiveTimeScale() const;
 ```
 
-（v1.22.0で追加）dt に掛ける `TimeScale` を返します。ピン経由の値は `ClampMin` / `ClampMax` を通らないため、ここで 0.01〜10 に丸め、NaN や無限大は `1` として扱います。
+（v1.22.0で追加）デルタタイムに掛ける `TimeScale` を返します。ピン経由の値は `ClampMin` / `ClampMax` を通らないため、ここで `0.01〜10` にクランプし、NaN や無限大は `1` として扱います。
 
 ### EvaluateSkeletalControl_AnyThread
 
@@ -198,7 +198,7 @@ virtual void EvaluateSkeletalControl_AnyThread(
 ) override;
 ```
 
-物理シミュレーションの評価とボーン変換の出力。
+物理シミュレーションの評価とボーン変換の出力を行います。
 
 ### ResetDynamics
 
@@ -206,7 +206,7 @@ virtual void EvaluateSkeletalControl_AnyThread(
 virtual void ResetDynamics(ETeleportType InTeleportType) override;
 ```
 
-物理状態のリセット。テレポート時などに使用します。
+物理状態をリセットします。テレポート時などに使用します。
 
 ### HasPreUpdate / PreUpdate
 
@@ -217,8 +217,8 @@ virtual void PreUpdate(const UAnimInstance* InAnimInstance) override;
 
 GameThread 上で呼ばれる前処理です。ワーカースレッドから UObject へ安全にアクセスできない処理をここで行います。
 
-- **共有コリジョンの初期化**（`InitializeSharedCollision`）: Subsystem への登録は `TMap` の変更を伴うため、スレッドセーフな GameThread 側で実行されます
-- 警告ログ用の識別名（AnimInstance クラス名・コンポーネント名・オーナー Actor 名）を初回 1 回だけ収集します（AnyThread からの UObject アクセスを回避）
+- **共有コリジョンの初期化**（`InitializeSharedCollision`）: Subsystem への登録は `TMap` の変更を伴うため、スレッドセーフな GameThread 側で実行します。
+- 警告ログ用の識別名（AnimInstance クラス名・コンポーネント名・オーナー Actor 名）を初回 1 回だけ収集します（AnyThread からの UObject アクセスを回避するため）。
 
 :::note
 `HasPreUpdate()` が `true` を返すノードのみ `PreUpdate()` が呼ばれます。物理シミュレーション本体はワーカースレッド上の `EvaluateSkeletalControl_AnyThread` で実行され、`PreUpdate` は GameThread 限定の初期化・キャッシュ収集に徹しています。
@@ -241,7 +241,7 @@ virtual bool IsValidToEvaluate(
 virtual void GatherDebugData(FNodeDebugData& DebugData) override;
 ```
 
-デバッグ情報の収集。
+デバッグ情報を収集します。
 
 ### NeedsDynamicReset
 
@@ -260,7 +260,7 @@ void RequestModifyBonesReinit();      // 次回Evaluateでボーンチェーン�
 void RequestSharedCollisionReinit();  // 次回Evaluateで共有コリジョンを再初期化
 ```
 
-ランタイムでトポロジやコリジョン構成に影響する設定を変更した際に、安全な再初期化を予約します（フラグを立て、次回の Evaluate で実行）。[UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) の各 Setter から内部的に呼ばれます。
+ランタイムでトポロジやコリジョン構成に影響する設定を変更した際に、安全な再初期化を予約します（フラグを立て、次回の Evaluate で実行します）。[UKawaiiPhysicsLibrary](/docs/api/kawaiiphysics-library) の各 Setter から内部的に呼ばれます。
 
 ## 座標変換ヘルパー
 
@@ -306,17 +306,17 @@ void    ConvertSimulationSpace(FComponentSpacePoseContext& Output,
 
 | メンバー | 型 | デフォルト | 範囲 | 説明 |
 |---------|-----|-----------|------|------|
-| Damping | float | 0.1 | 0以上 | 減衰度。**小さいほど**加速度が強く反映され、よく揺れる |
-| Stiffness | float | 0.05 | 0以上 | 剛性度。**大きいほど**元のポーズ（アニメーション）を強く維持する |
-| WorldDampingLocation | float | 0.8 | 0以上 | コンポーネント**移動**の反映抑制。`0`=フル反映（最大に揺れる）／`1`=追従（揺れなし）。反映率 = `1 - 値` |
-| WorldDampingRotation | float | 0.8 | 0以上 | コンポーネント**回転**の反映抑制（上と同様、反映率 = `1 - 値`） |
+| Damping | float | 0.1 | 0以上 | 減衰度（**小さいほど**加速度が強く反映され、揺れが大きくなる） |
+| Stiffness | float | 0.05 | 0以上 | 剛性度（**大きいほど**元のアニメーションポーズを強く維持） |
+| WorldDampingLocation | float | 0.8 | 0以上 | コンポーネント**移動**の反映抑制。`0` でフル反映（最もよく揺れる） / `1` で完全追従（揺れなし）。反映率は `1 - 値` |
+| WorldDampingRotation | float | 0.8 | 0以上 | コンポーネント**回転**の反映抑制（`WorldDampingLocation` と同様、反映率は `1 - 値`） |
 | Radius | float | 3.0 | 0以上 | 各ボーンのコリジョン半径（エディタ表示名: Collision Radius） |
 | LimitAngleMode | [EKawaiiPhysicsLimitAngleMode](#ekawaiiphysicslimitanglemode) | Cone | - | 角度制限の形状 |
-| LimitAngle | float | 0.0 | 0以上 | `Cone` で使う。入力アニメーションとシミュレーションの親から子への方向の角度差の上限（度）。正の値を大きくすると許容角度が広がり、`0`で無制限 |
-| PerAxisLimitAngle | FKawaiiPhysicsPerAxisLimitAngle | 各軸 -30 〜 30 | 各軸 Min -180〜0、Max 0〜180 | `Per Axis` で使う。親ボーンのローカル軸ごとの回転制限。`0`はその方向をロック |
+| LimitAngle | float | 0.0 | 0以上 | `Cone` モード用の許容角度上限（度）。入力ポーズと物理計算後で親ボーンから子ボーンへ向かう方向の角度差を制限。値が大きいほど許容範囲が広がり、`0` で無制限 |
+| PerAxisLimitAngle | FKawaiiPhysicsPerAxisLimitAngle | 各軸 -30〜30 | 各軸 Min -180〜0、Max 0〜180 | `Per Axis` モード用の親ボーンローカル軸ごとの回転制限（`0` でその方向をロック） |
 
 :::note
-`WorldDampingLocation` / `WorldDampingRotation` は名前に反して **値が大きいほど揺れは小さく** なります（`1` でコンポーネントに完全追従＝揺れなし）。
+`WorldDampingLocation` / `WorldDampingRotation` は名前に反して **値が大きいほど揺れは小さく** なります（`1` でコンポーネントに完全追従し、揺れなくなります）。
 :::
 
 各メンバーの詳しい解説と図解は [物理パラメータ](/docs/parameters/physics) を参照してください。
@@ -325,25 +325,25 @@ void    ConvertSimulationSpace(FComponentSpacePoseContext& Output,
 
 | 値 | 説明 |
 |----|------|
-| Cone | ポーズ方向を中心とする円錐で制限。`LimitAngle` を使用（デフォルト） |
-| PerAxis | 親ボーンのローカル軸ごとに制限。`PerAxisLimitAngle` を使用（エディタ表示名: Per Axis） |
+| Cone | ポーズ方向を中心とする円錐による角度制限。`LimitAngle` を使用（デフォルト） |
+| PerAxis | 親ボーンのローカル軸ごとの角度制限。`PerAxisLimitAngle` を使用（エディタ表示名: Per Axis） |
 
 ### EKawaiiPhysicsSimulationSpace
 
 | 値 | 説明 |
 |----|------|
 | ComponentSpace | スケルタルメッシュコンポーネント基準（デフォルト） |
-| WorldSpace | ワールド基準。ルートボーンの急激な移動による問題を回避 |
-| BaseBoneSpace | 指定した基準ボーン（`SimulationBaseBone`）基準 |
+| WorldSpace | ワールド空間基準（ルートボーンの急激な移動による問題を回避） |
+| BaseBoneSpace | `SimulationBaseBone` で指定したボーンの空間を基準とする設定 |
 
 ### EPlanarConstraint
 
 | 値 | 説明 |
 |----|------|
 | None | 制約なし（デフォルト） |
-| X | 親ボーンのX軸に垂直な平面に固定 |
-| Y | 親ボーンのY軸に垂直な平面に固定 |
-| Z | 親ボーンのZ軸に垂直な平面に固定 |
+| X | 親ボーンのX軸に垂直な平面への固定 |
+| Y | 親ボーンのY軸に垂直な平面への固定 |
+| Z | 親ボーンのZ軸に垂直な平面への固定 |
 
 ### EBoneForwardAxis
 
@@ -351,7 +351,7 @@ void    ConvertSimulationSpace(FComponentSpacePoseContext& Output,
 
 ### EXPBDComplianceType
 
-Bone Constraint の剛性マテリアルタイプ（`BoneConstraintGlobalComplianceType`）。
+Bone Constraint の剛性マテリアルタイプ（`BoneConstraintGlobalComplianceType`）です。
 
 `Concrete` / `Wood` / `Leather`（デフォルト）/ `Tendon` / `Rubber` / `Muscle` / `Fat`
 
@@ -361,12 +361,12 @@ Bone Constraint の剛性マテリアルタイプ（`BoneConstraintGlobalComplia
 
 ## 使用例
 
-Animation Blueprintでの基本的な使用方法:
+Animation Blueprintでの基本的な使用方法です。
 
-1. AnimGraphにKawaiiPhysicsノードを追加
-2. RootBoneを設定
-3. PhysicsSettingsでDamping/Stiffnessを調整
-4. 必要に応じてコリジョンを追加
+1. AnimGraphにKawaiiPhysicsノードを追加します。
+2. `RootBone` を設定します。
+3. `PhysicsSettings` で `Damping` / `Stiffness` を調整します。
+4. 必要に応じてコリジョンを追加します。
 
 ```cpp
 // C++からのアクセス例

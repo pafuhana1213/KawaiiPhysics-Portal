@@ -8,17 +8,17 @@ import DocFigure from '@site/src/components/DocFigure';
 
 # 拘束と制限
 
-このページでは各補正の式と、補正どうしの関係を説明します。コリジョンの押し出しの計算は[ローカルコリジョン](/docs/internals/collision)を、ステップ全体の順序は[シミュレーション](/docs/internals/simulation)を参照してください。
+このページでは各補正の式と、補正同士の関係を説明します。コリジョンの押し出しの計算は[ローカルコリジョン](/docs/internals/collision)を、ステップ全体の順序は[シミュレーション](/docs/internals/simulation)を参照してください。
 
 ## このページの要点
 
 **概要**
 
-物理計算の後に、KawaiiPhysics は `Location` を直接動かす補正を順に適用します。列どうしの距離を保つ Bone Constraint、列の隙間の押し出しを返す Bridge フィードバック、親との角度と距離を決める角度制限、平面制約、長さ復元です。
+物理計算の後に、KawaiiPhysics は `Location` を直接動かす補正を順に適用します。ボーンチェーン同士の距離を保つ Bone Constraint、チェーン間の隙間の押し出しを返す Bridge フィードバック、親との角度と距離を決める角度制限、平面制約、長さ復元です。
 
 **設計**
 
-どの補正も `Location` を書き換える形で、順序は `SimulateOnce` で固定されています。後の補正が前の補正の結果を上書きし、最後の長さ復元が親からの距離を決めます。`PrevLocation` は補正で更新されないので、積分する点では、最終位置に残った補正が次のステップの速度の再構成にも使われます。Bone Constraint は、2つの点の距離を目標の長さへ近づける XPBD の距離拘束で、Compliance によって柔らかさが変わります。
+各補正は `SimulateOnce` 内の固定順で `Location` を直接書き換えるため、後段の補正ほど優先され、最終的な親子間距離は長さ復元で決まります。Bone Constraint には Compliance で柔らかさを制御する XPBD の距離拘束を使います。
 
 **理解のポイント**
 
@@ -48,7 +48,7 @@ Bone Constraint（コリジョン前） → コリジョン → Bridge フィー
     → Bone Constraint（コリジョン後） → RestoreBoneLengthsAndLimits
 ```
 
-すべて `Location` を直接書き換えるので、後の補正が前の補正の結果を上書きします。最後に走る `RestoreBoneLengthsAndLimits` が親からの距離を決めるため、コリジョンの押し出しと Bone Constraint の距離は完全には保証されません。長さ復元の対象の点は、親子の方向が定まる限り、ステップの終わりに親との距離がポーズの距離に揃います。
+どの補正も `Location` を直接書き換えるため、後の補正が前の結果を上書きします。最後に走る `RestoreBoneLengthsAndLimits` が親からの距離を確定するため、コリジョンの押し出し量や Bone Constraint の目標距離は完全には維持されません。長さ復元の対象となる点は、親子の方向が定まる限り、ステップ終了時に親との距離がポーズ時の距離に揃います。
 
 `PrevLocation` はこれらの補正で更新されません。補正の量は次のステップの `ComputeVerletStepVelocity` で速度として再構成されます。
 
@@ -74,7 +74,7 @@ Bone Constraint は、2つの点の距離を目標の長さへ近づける XPBD 
 
 各拘束について次の処理を行います。
 
-1. `Bone1` と `Bone2` に一致する `BoneRef` を `ModifyBones` から線形探索し、最初に一致した要素を `ModifyBoneIndex1` と `ModifyBoneIndex2` に設定します。見つからない場合は処理を打ち切ります。この拘束の `Length` は初期値の -1 のままなので、`IsValid()` が偽になり、解かれません。
+1. `Bone1` と `Bone2` に一致する `BoneRef` を `ModifyBones` から線形探索し、最初に一致した要素を `ModifyBoneIndex1` と `ModifyBoneIndex2` に設定します。見つからない場合は処理を打ち切ります。この場合、`Length` は未設定のまま（-1）となるため、`IsValid()` が `false` になり解かれません。
 2. 構築時の `Location` の距離を `Length` に保存します。アニメーションで距離が変わっても `Length` は更新されません。
 3. `bAutoAddChildDummyBoneConstraint` が有効なら、ダミー拘束を生成します。
 
@@ -83,15 +83,15 @@ Bone Constraint は、2つの点の距離を目標の長さへ近づける XPBD 
 | 種類 | 生成条件 | 端点 |
 |---|---|---|
 | 末端ダミーの拘束 | 両端点の `ChildIndices` に直接の末端ダミーがある | 2つの末端ダミー |
-| Inter-Bone ダミーの拘束 | 両端点の下に Inter-Bone ダミーの列がある | 列の同じ順番の点どうし |
+| Inter-Bone ダミーの拘束 | 両端点の下に Inter-Bone ダミーの列がある | 列の同じ順番の点同士 |
 
 Inter-Bone ダミーの列は `CollectInterBoneDummies` が集めます。最初に見つかった Inter-Bone の子から列をたどり、列の末尾に分割された末端ダミーがあれば、それも列に加えます。ペアは `Min(列1の長さ, 列2の長さ)` 個で、順番のみで対応付けます。`bBoneSubdivisionDensifyByRadius` で区間ごとに本数が異なる場合は、端点の補間率が揃わないペアができます。
 
-ダミー拘束が継承するのは `bExcludeFromSubdivision` だけです。ソースコメントのとおり、Compliance は既存の挙動を変えないため継承しません。ダミー拘束は常に `BoneConstraintGlobalComplianceType` を使います。
+ダミー拘束が継承するのは `bExcludeFromSubdivision` だけです。既存の挙動を変えないため、Compliance は継承せず常に `BoneConstraintGlobalComplianceType` を使います。
 
 ### 解法
 
-`AdjustByBoneConstraints` は `MergedBoneConstraints` を順に1回ずつ解きます。各拘束は前の拘束の結果を読む Gauss-Seidel の形です。端点が完全に重なっている拘束（`DeltaLength <= 0`）は方向が定まらないのでスキップします。`Length` が正でも、重なった端点をこの関数で引き離すことはありません。
+`AdjustByBoneConstraints` は `MergedBoneConstraints` を先頭から順に1回ずつ解く Gauss-Seidel 方式で、各拘束は直前の拘束による更新結果を参照します。端点が完全に重なっている拘束（`DeltaLength <= 0`）は方向が定まらないためスキップし、`Length` が正であってもこの関数で引き離すことはありません。
 
 ```text
 Delta       = Location2 - Location1
@@ -107,7 +107,7 @@ Lambda    += DeltaLambda
 
 分母の `2` は逆質量の和です。両端を質量1として扱います。`Type` は `bOverrideCompliance` が有効な拘束では `ComplianceType`、それ以外は `BoneConstraintGlobalComplianceType` です。`StepDt` は `GetStepDeltaTime()` で、`KINDA_SMALL_NUMBER` を下限にします。距離は cm のまま使い、単位の変換は行いません。
 
-`Compliance` の値と、`StepDt = 1/60`、`Lambda = 0` のときの結果を示します。補正率は、1回の反復で解消する距離の違反の割合で、`2 / (2 + Compliance)` です。
+`Compliance` の設定値と、`StepDt = 1/60`、`Lambda = 0` における計算結果を示します。表の補正率は `2 / (2 + Compliance)` で表され、1回の反復で距離の誤差をどれだけ解消するかを示します。
 
 | Type | 配列の値 | `Compliance / StepDt²` | 補正率 |
 |---|---|---|---|
@@ -123,7 +123,7 @@ Lambda    += DeltaLambda
 
 `SimulateOnce` は2つのブロックで `AdjustByBoneConstraints` を呼びます。
 
-| ブロック | 回数 | 既定 |
+| ブロック | 回数 | デフォルト |
 |---|---|---|
 | コリジョン前 | `BoneConstraintIterationCountBeforeCollision` | 1 |
 | コリジョン後 | `BoneConstraintIterationCountAfterCollision` | 1 |
@@ -140,7 +140,7 @@ LOD で端点が Compact Pose から外れた場合の分岐もありません�
 
 ## Bridge ダミーのコリジョンフィードバック
 
-Bone Constraint の線は点の間をつなぐだけで、線の途中にコリジョンがありません。`BoneConstraintSubdivisionCount` が正の場合、線の上に Bridge ダミーを置いてコリジョンのセンサーにし、受けた押し出しを端点へ返します。ソースコメントによると、元の拘束は列の間隔の剛性を保つために置き換えず残します。
+Bone Constraint の線は点同士をつなぐだけで、線の途中にコリジョン判定がありません。`BoneConstraintSubdivisionCount` が正の場合、線上に Bridge ダミーを配置してコリジョンのセンサーとし、受けた押し出しを端点へ返します。元の拘束は、ボーンチェーン間の間隔の剛性を保つため、置き換えずにそのまま残します。
 
 ### 生成
 
@@ -173,7 +173,7 @@ Bridge ダミーごとに
     Location += (PushSum / Max(1, Weight)) * BoneConstraintSubdivisionFeedbackScale
 ```
 
-ソースコメントのとおり、端点ごとに集計するのは、同じ端点への過剰な押し出しを防ぐためです。重みの合計が 1 未満の端点は `Max(1, Weight)` により割り増しされません。
+同じ端点への過剰な押し出しを防ぐため、押し出し量は端点ごとに重み付きで集計します。重みの合計が 1 未満の端点は `Max(1, Weight)` によって割り増しされません。
 
 `bBoneSubdivisionCollisionOnly` が有効で端点が Inter-Bone ダミーの場合は、変位が再配置で消えるため、その重みをダミーの `InterBoneAlpha` で実端点へ分けます。
 
@@ -189,7 +189,7 @@ Bridge ダミーごとに
 - コリジョン前の Bone Constraint は Bridge ダミーの配置の後に走ります。この反復で端点が動いても Bridge ダミーは置き直されず、コリジョンは配置時の位置で判定します。
 - 外力の `PostApply` も配置の後に走ります。`PostApply` が Bridge ダミーの `Location` を動かすと、その変位も `Push` に含まれます。
 - フィードバックはコリジョンの後、コリジョン後の Bone Constraint の前に走ります。端点の変位は、続く Bone Constraint と長さ復元で修正されます。
-- 実ボーンの端点が LOD で外れると、その Bridge ダミーは `bSkipSimulate` が true になり、コリジョンとフィードバックの両方から外れます。
+- 実ボーンの端点が LOD で外れると、その Bridge ダミーは `bSkipSimulate` が `true` になり、コリジョン判定とフィードバックの両方から除外されます。
 
 ## 角度制限
 
@@ -221,7 +221,7 @@ Over が正なら
 
 `AdjustByPerAxisAngleLimit` は、方向を親の軸まわりの2つの回転角に分解して制限します。`LimitAngle` は使わず、`PerAxisLimitAngle` の X、Y、Z の範囲を使います。ここでの 0 は「その方向をロック」の意味で、円錐モードと逆です。計算は `KawaiiPhysics::AngleLimit` 名前空間にまとまっています。
 
-**1. 有効な2軸の選択。** `BoneForwardAxis` と同じ軸はツイストにあたり、KawaiiPhysics はツイストを生成しないので無視します。残りの2軸を A、B とします。
+**1. 有効な2軸の選択**: `BoneForwardAxis` と同じ軸はツイストにあたり、KawaiiPhysics はツイストを生成しないので無視します。残りの2軸を A、B とします。
 
 | `BoneForwardAxis` | ツイスト軸 | A | B |
 |---|---|---|---|
@@ -231,9 +231,9 @@ Over が正なら
 
 `MakeSwingLimit` がこの2軸の範囲を `FSwingLimit` の `MinA`、`MaxA`、`MinB`、`MaxB` に取り出します。
 
-**2. 回転軸の組の作成。** `MakeSwingFrame` は親の `PoseRotation` のツイスト軸を `PoseDirection` へ重ねる回転を求め、A と B の軸に同じ回転を適用します。結果の `AxisA` と `AxisB` は `PoseDirection` に直交します。ツイスト軸が `PoseDirection` と逆向きの場合は符号を反転してから重ねるので、ヘッダのコメントのとおり、軸の符号は結果に影響しません。
+**2. 回転軸の組の作成**: `MakeSwingFrame` は、親ボーンの `PoseRotation` におけるツイスト軸を `PoseDirection` へ重ねる回転を求め、A と B の軸にも同じ回転を適用します。得られた `AxisA` と `AxisB` は `PoseDirection` に直交します。ツイスト軸が `PoseDirection` と逆向きの場合は符号を反転してから重ねるため、軸の符号は結果に影響しません。
 
-**3. クランプ。** `ClampDirection` は、片方の軸だけがロックされているかどうかで分岐します。ロックの判定は `Max` と `-Min` がどちらも `LockedExtentDegrees`（0.01度）以下です。
+**3. クランプ**: `ClampDirection` は、片方の軸だけがロックされているかどうかで分岐します。ロックの判定は `Max` と `-Min` がどちらも `LockedExtentDegrees`（0.01度）以下です。
 
 片方だけがロックならヒンジとして、`ClampHingeDirection` がロックされていない軸のまわりの面内の角度で判定します。
 
@@ -244,7 +244,7 @@ Angle が Min〜Max の外なら、円周上で近いほうの端へ
 BoneDir  = PoseDirection * Cos(Angle) + Tangent * Sin(Angle)
 ```
 
-ヒンジ面の外の成分はここで消えるので、角度が範囲内でも方向は面の上へ投影されます。ソースコメントによると、回転ベクトルに分解しない形にすることで、ポーズの真逆付近でも回転軸の向きに左右されません。
+ヒンジ面の外の成分はここで消えるので、角度が範囲内でも方向は面の上へ投影されます。回転ベクトルに分解しない方式にすることで、ポーズの真逆付近でも回転軸の向きに左右されない挙動にしています。
 
 それ以外は `DecomposeSwing` で回転ベクトルの2成分 (A, B) へ分解し、`ClampSwing` で制限し、`ComposeSwing` で方向へ戻します。
 
@@ -260,14 +260,14 @@ B = Dot(RotationVector, AxisB)
 
 | 条件 | 結果 |
 |---|---|
-| A 側の範囲が 0.01度以下 | A = 0、B は範囲で切り詰める |
-| B 側の範囲が 0.01度以下 | B = 0、A は範囲で切り詰める |
+| A 側の範囲が 0.01度以下 | A = 0、B は範囲内にクランプする |
+| B 側の範囲が 0.01度以下 | B = 0、A は範囲内にクランプする |
 | `(A / ExtentA)² + (B / ExtentB)² <= 1` | そのまま |
 | それ以外 | 楕円上の最近傍点 |
 
-範囲が等しければ楕円は円になり、円錐モードと同じ形です（テスト `MatchesCone`）。ソースコメントによると、中心へ縮める方法だと細い楕円で大きく引き戻されるため、最近傍点を使います。象限ごとに異なる範囲は軸の上でつながるので、象限をまたいでも飛びません。
+範囲が等しければ楕円は円になり、円錐モードと一致します（テスト `MatchesCone`）。中心方向へ縮小する方式では細い楕円で引き戻しが大きくなるため、楕円上の最近傍点を採用しています。象限ごとに異なる範囲も軸上で連続するため、象限をまたいでも不連続な飛びは起きません。
 
-最近傍点は `FindClosestPointOnEllipse` が Eberly の根関数を Newton 法で解いて求めます。ソースコメントのとおり、単精度では軸すれすれの点で桁落ちするので倍精度で計算します。反復は最大 12 回、許容誤差は 1.0e-9 で、最後に残差を除いて境界上へ載せます。
+最近傍点は、`FindClosestPointOnEllipse` が Eberly の根関数を Newton 法で解いて求めます。単精度では軸付近の点で桁落ちが発生するため、倍精度で計算します。反復は最大12回、許容誤差は `1.0e-9` で、最後に残差を除いて境界上へ載せます。
 
 `BoneDir` が `PoseDirection` の真逆付近（`Cos` が負で `Sin` が 1.0e-4 以下）の場合は回転軸が定まらないので、`DecomposeSwing` は制限で最も広く動ける軸の向きを選びます。
 
@@ -277,7 +277,7 @@ B = Dot(RotationVector, AxisB)
 
 `MakeSwingFrame` は親のツイスト軸と `PoseDirection` のずれを補正するので、`BoneForwardAxis` が実際のボーンの方向と大きくずれていると、X、Y、Z の対応が意図と変わります。
 
-`CountAngleLimitForwardAxisMismatches` は、PerAxis モードでずれが 45度を超える実ボーンを数えます。判定は `IsForwardAxisAligned` で、内積の絶対値が 0.70710678 以上なら揃っているとします。ダミーと、親がルートのボーンは数えません。ソースコメントによると、スカートや髪のように root から放射状に伸びる構成では、root 直下は前方軸と揃わないのが普通だからです。
+`CountAngleLimitForwardAxisMismatches` は、PerAxis モードでずれが 45度を超える実ボーンを数えます。判定には `IsForwardAxisAligned` を使い、内積の絶対値が `0.70710678` 以上なら揃っているとみなします。ダミーと、親がルートボーンの要素は除外します。スカートや髪のようにルートから放射状に伸びる構成では、ルート直下のボーンが前方軸と揃わないのが一般的だからです。
 
 Shipping 以外のビルドでは構築時に警告ログを1回出します。エディタのビューポートにも同じ内容を表示します。
 
@@ -321,7 +321,7 @@ Bone.Location = (Bone.Location - ParentBone.Location).GetSafeNormal() * BoneLeng
 
 `GetAngleLimitParentIndex` は、コリジョン専用モードで親が Inter-Bone ダミーのとき、そのダミーの `InterBoneRealParentIndex`（実親）を返します。分割された末端ダミーも同じです。v1.22 からは `Simulate` の Stiffness もこの関数で親を決めます。
 
-`bBoneSubdivisionCollisionOnly` が有効な場合、ループの後に全 Inter-Bone ダミーの `Location` を、復元後の実端点の間へ Lerp で置き直します。ソースコメントのとおり、出力の回転と次のステップが参照する位置を実端点に合わせるためです。この再配置で、ダミーがコリジョンと Bone Constraint で受けた変位は消えます。詳細は[ボーンモデル](/docs/internals/bone-model)の比較表を参照してください。
+`bBoneSubdivisionCollisionOnly` が有効な場合、ループの後に全 Inter-Bone ダミーの `Location` を、復元後の実端点の間へ Lerp で置き直します。これは、出力時の回転と次ステップで参照する位置を実端点に合わせるためです。この再配置により、ダミーがコリジョンや Bone Constraint で受けた変位は消えます。詳細は[ボーンモデル](/docs/internals/bone-model)の比較表を参照してください。
 
 ## 状態とライフサイクル
 
@@ -341,28 +341,22 @@ Teleport は `MergedBoneConstraints` に影響しません。`ModifyBones` を�
 
 ## 他機能との関係
 
-**ボーンモデル:** `InitBoneConstraints` は `ModifyBones` の完成を前提にします。Bridge ダミーの追加は `MergedBoneConstraints` を変更しないため、走査の途中で配列が変わる問題はありません。
-
-**コリジョン専用モード:** Inter-Bone ダミーの自動拘束は実行されますが、ダミーの変位は再配置で消えます。そのため、`bBoneSubdivisionCollisionOnly` が有効な場合、Inter-Bone ダミーどうしの拘束は実ボーンの位置を動かしません。この拘束に載る Bridge ダミーの押し出しは、実端点へ分配されます。
-
-**コリジョン:** 長さ復元はコリジョンの後に走るので、復元の結果がコライダーの中へ戻る場合があります。次のステップのコリジョンで再び押し出されます。
-
-**固定サブステップ:** Compliance は `GetStepDeltaTime()` で割るので、サブステップでは `FixedDt` が使われ、補正の強さは実フレーム時間に依存しません。レガシー経路では実フレーム時間が使われるため、拘束の柔らかさがフレームレートで変わります。
-
-**Sync Bone:** Sync Bone は `PoseLocation` を動かすので、角度制限の基準方向と長さ復元の長さの両方が変わります。`Location` は直接動かしません。
-
-**Settings Multiplier:** `LimitAngle` の倍率は `UpdatePhysicsSettingsOfModifyBones` で各ボーンの値に反映されます。Bone Constraint に倍率はありません。角度制限が読むのは各ボーンの `PhysicsSettings` です。`bUpdatePhysicsSettingsInGame` が無効なら、`ShouldUpdatePhysicsSettings` が真になるまで、ノードの設定を変えても角度制限には反映されません。
-
-**ランタイム情報:** ランタイム情報の拘束一覧は `MergedBoneConstraints` を読みます。`IsValid()` が偽の拘束と端点が無効な拘束は含みません。
+- **ボーンモデル**: `InitBoneConstraints` は `ModifyBones` の完成を前提にします。Bridge ダミーの追加は `MergedBoneConstraints` を変更しないため、走査の途中で配列が変わる問題はありません。
+- **コリジョン専用モード**: Inter-Bone ダミーの自動拘束は実行されますが、ダミーの変位は再配置で消えます。そのため、`bBoneSubdivisionCollisionOnly` が有効な場合、Inter-Bone ダミー同士の拘束は実ボーンの位置を動かしません。この拘束に載る Bridge ダミーの押し出しは、実端点へ分配されます。
+- **コリジョン**: 長さ復元はコリジョンの後に走るので、復元の結果がコリジョン形状の内側へ戻る場合があります。次のステップのコリジョンで再び押し出されます。
+- **固定サブステップ**: Compliance は `GetStepDeltaTime()` で割るので、サブステップでは `FixedDt` が使われ、補正の強さは実フレーム時間に依存しません。レガシー経路では実フレーム時間が使われるため、拘束の柔らかさがフレームレートで変わります。
+- **Sync Bone**: Sync Bone は `PoseLocation` を動かすので、角度制限の基準方向と長さ復元の長さの両方が変わります。`Location` は直接動かしません。
+- **Settings Multiplier**: `LimitAngle` の倍率は `UpdatePhysicsSettingsOfModifyBones` で各ボーンの値に反映されます。Bone Constraint に倍率はありません。角度制限が読むのは各ボーンの `PhysicsSettings` です。`bUpdatePhysicsSettingsInGame` が無効なら、`ShouldUpdatePhysicsSettings` が `true` になるまで、ノードの設定を変えても角度制限には反映されません。
+- **ランタイム情報**: ランタイム情報の拘束一覧は `MergedBoneConstraints` を読みます。`IsValid()` が `false` の拘束と端点が無効な拘束は含みません。
 
 ## 変更するときの注意
 
-- **補正の順序は挙動そのもの。** `SimulateOnce` の順序を入れ替えると、どの補正が最後に勝つかが変わります。`Golden` テストの `Constraint` と `Collision` の期待値が変わります。
+- **補正の順序が挙動そのものを決める。** `SimulateOnce` の順序を入れ替えると、どの補正が最後に勝つかが変わります。`Golden` テストの `Constraint` と `Collision` の期待値が変わります。
 - **`MergedBoneConstraints` の並びを変えない。** ランタイム情報の `SourceType` は、`BoneConstraints.Num()` との比較で種別を判定します。
 - **Compliance の値を変えると既存のアセットの見た目が変わる。** `XPBDComplianceValues` は enum の順に対応します。enum の値を増やすときは配列も増やしてください。範囲外の値は末尾にクランプされます。
 - **`bSkipSimulate` の点を動かす処理を足す場合は、ルートの扱いを確認する。** Bone Constraint と Bridge フィードバックはルートの `Location` を動かします。ルートは出力で位置を使わず、次のステップの冒頭でポーズへ戻ります。
 - **`Location` を置き直す処理と再配置の順序に注意する。** コリジョン専用モードの Inter-Bone ダミーの `Location` は `RestoreBoneLengthsAndLimits` の最後に上書きされます。ダミーの変位を実ボーンへ返す処理を足す場合は、この上書きより前に行う必要があります。
-- **角度制限の新しい形状は `KawaiiPhysicsAngleLimit` に置く。** ヘッダのコメントのとおり、ソルバーとプレビューが同じ計算を使う設計です。
+- **角度制限の新しい形状は `KawaiiPhysicsAngleLimit` に置く。** ソルバーとプレビューが同じ計算を共有する設計のためです。
 - **`InitBoneConstraints` と `InsertBridgeDummiesForConstraints`、`AdjustByPlanarConstraint` を直接実行するテストはない。** 変更した場合はエディタで確認してください。
 
 | テスト | 守っている内容 |

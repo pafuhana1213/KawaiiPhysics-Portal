@@ -22,12 +22,12 @@ C++ の自動テストは UE の Automation Test として `KawaiiPhysicsTests` 
 
 **理解のポイント**
 
-- テストの成功が示す範囲は層ごとに異なります。ハーネスの `StepFrame` と `StepOnce` はダミーボーンや `ExternalForces` に対応せず（専用の Fixture や直接呼び出しのテストはあります）、Perf は時間で失敗せず、`FKawaiiPhysicsEditMode` にはテストがありません。
+- テストの成功が示す範囲は層ごとに異なります。ハーネスの `StepFrame` と `StepOnce` はダミーボーンや `ExternalForces` に対応していません（これらには専用の Fixture や直接呼び出しのテストがあります）。また、Perf は処理時間では失敗せず、`FKawaiiPhysicsEditMode` には自動テストがありません。
 - ハーネスの `StepFrame` と `StepOnce` は本番の処理順を複製しています。計算の関数は本番と同じですが、呼び出しの順序は二重管理です。
 - Golden の不一致には、変更が挙動を変えた場合と環境が変わった場合があります。要素数が合わないと採取モードになり、そのシナリオのビット比較が失敗にならないため、Warning も確認します。
 - テスト名の領域と、ファイル名やディレクトリは一致しないことがあります。実行するテストは `KawaiiPhysics.<領域>` の名前で指定します。
 
-<DocFigure src="/img/generated/internals-test-layers-ja.svg" alt="ハーネス、本番ノード評価、Golden、Perf、Editorの5層の検証範囲と限界" caption="各カードの緑の項目が検証範囲、橙の項目が対象外や判定上の限界を示します。" maxWidth={960} />
+<DocFigure src="/img/generated/internals-test-layers-ja.svg" alt="ハーネス、本番ノード評価、Golden、Perf、Editor の5層の検証範囲と限界" caption="各カードの緑の項目が検証範囲、橙の項目が対象外や判定上の限界を示します。" maxWidth={960} />
 
 ## 関連ファイル
 
@@ -58,9 +58,9 @@ C++ の自動テストは UE の Automation Test として `KawaiiPhysicsTests` 
 
 Build.cs は `KawaiiPhysics`、`KawaiiPhysicsEd`、`KawaiiPhysicsSequencer` の `Private` ディレクトリを `PrivateIncludePaths` に追加します。テストは各モジュールの非公開ヘッダを直接 include できます。
 
-### 本体側のテスト用の口
+### 本体側のテスト用アクセス口（フック）
 
-本体のモジュールには、テストのための宣言が `#if WITH_DEV_AUTOMATION_TESTS` の内側にあります。`FAnimNode_KawaiiPhysics` は `FKawaiiPhysicsTestAccessor` を `friend` にし、Simple World Collision の Entry を差し替えるメンバや、初期化の回数を数える `NumSimpleWorldInitializeAttempts` を持ちます。ヘッダのコメントにあるとおり、Shipping と Test の構成では宣言ごと除外され、出荷ビルドにテスト用の口は残りません。
+本体のモジュールには、テストのための宣言が `#if WITH_DEV_AUTOMATION_TESTS` の内側にあります。`FAnimNode_KawaiiPhysics` は `FKawaiiPhysicsTestAccessor` を `friend` にし、Simple World Collision の Entry を差し替えるメンバーや、初期化の回数を数える `NumSimpleWorldInitializeAttempts` を持ちます。Shipping と Test の構成では宣言ごと除外されるため、出荷ビルドにテスト用のアクセス口（フック）は残りません。
 
 ### ディレクトリの分け方
 
@@ -75,7 +75,7 @@ Build.cs は `KawaiiPhysics`、`KawaiiPhysicsEd`、`KawaiiPhysicsSequencer` の 
 
 `KP_DEFINE_TEST_GAMEPLAY_TAG_STATIC` は `FKawaiiPhysicsTestGameplayTag` の static 変数を定義します。コンストラクタがタグ名を集め、`StartupModule` の `RegisterAllTestTags` が `AddNativeGameplayTag` で登録します。
 
-モジュールのコメントによると、`FNativeGameplayTag` で定義すると ensure が出るため、従来の API を起動時に呼んで登録します。`LoadingPhase` が `Default` であることにも意味があります。PostEngineInit の `DoneAddingNativeTags` より前に登録でき、5.7 以前の登録時の ensure を避けられます。ホットリロードで `StartupModule` が再実行された場合は、登録済みのタグをスキップします。
+`FNativeGameplayTag` で定義すると ensure が発生するため、従来の API を起動時に呼んで登録します。`LoadingPhase` を `Default` にしているのは、PostEngineInit の `DoneAddingNativeTags` より前に登録を完了し、UE 5.7 以前での登録時の ensure を避けるためです。ホットリロードで `StartupModule` が再実行された場合は、登録済みのタグをスキップします。
 
 ## テスト名の規則
 
@@ -114,7 +114,7 @@ Build.cs は `KawaiiPhysics`、`KawaiiPhysicsEd`、`KawaiiPhysicsSequencer` の 
 
 ## テストの実行
 
-### セッションフロントエンド
+### Session Frontend
 
 エディタの Tools メニューから Session Frontend を開き、Automation タブの検索欄に `KawaiiPhysics` と入力します。テストをツリーで選び、Start Tests で実行します。
 
@@ -136,7 +136,7 @@ Automation RunTests KawaiiPhysics.Simulation+KawaiiPhysics.Collision
 
 大半のテストは実行時に Skeleton や AnimBlueprint を作るので、サンプルのアセットに依存しません。`KawaiiPhysics.EditorScripting.PublishedEditorApis` だけは、プロジェクトにプリセットが存在することと `/Game/KawaiiPhysicsSample/Samples/1-Basic` を前提にしています。サンプルプロジェクト以外で実行すると失敗します。
 
-`KawaiiPhysics.Editor.DockableTabs.*` は `GIsEditor` でない場合、コマンドレットの場合、Slate が未初期化の場合に、`AddInfo` を出して成功扱いで終わります。
+`KawaiiPhysics.Editor.DockableTabs.*` は、`GIsEditor` が `false` の場合、コマンドレット実行時、または Slate が未初期化の場合に `AddInfo` を出力してスキップ（成功扱い）で終了します。
 
 ## ノードの評価方法
 
@@ -180,9 +180,9 @@ Simple World のコリジョンは、`SetSimpleWorldLimits` で配列へ手動�
 
 ### 本番の評価を通すテスト
 
-`FNodeEvaluationFixture` は 64 ボーンの `USkeleton` と `UWorld`、`FAnimInstanceProxy` の派生を作り、`Initialize_AnyThread`、`CacheBones_AnyThread`、`PreUpdate`、`UpdateInternal`、`EvaluateSkeletalControl_AnyThread` を順に呼びます。テストのコード中で `EvaluateSkeletalControl_AnyThread` を呼ぶのはこのテストだけです。
+`FNodeEvaluationFixture` は 64ボーンの `USkeleton` と `UWorld`、`FAnimInstanceProxy` の派生を作り、`Initialize_AnyThread`、`CacheBones_AnyThread`、`PreUpdate`、`UpdateInternal`、`EvaluateSkeletalControl_AnyThread` を順に呼びます。テストのコード中で `EvaluateSkeletalControl_AnyThread` を呼ぶのはこのテストだけです。
 
-`KawaiiPhysics.Simulation.ProductionNodeEvaluation` は 32 フレーム評価し、全ボーンが出力されて値が有限であることを確認します。リクエストなしと、毎フレーム `RequestPushPhysicsSettingsMultiplier` を送る場合の2通りです。
+`KawaiiPhysics.Simulation.ProductionNodeEvaluation` は 32フレーム評価し、全ボーンが出力されて値が有限であることを確認します。リクエストなしと、毎フレーム `RequestPushPhysicsSettingsMultiplier` を送る場合の2通りです。
 
 ### エディタのテスト
 
@@ -192,7 +192,7 @@ Simple World のコリジョンは、`SetSimpleWorldLimits` で配列へ手動�
 
 ## Golden テスト
 
-`KawaiiPhysics.Simulation.GoldenPositions` は、固定のシナリオを 200 フレーム（`1/90` 秒）進めた後の全ボーンの位置が、記録した値とビット単位で一致することを確認します。リファクタリングで挙動が変わっていないことを確認するためのテストです。
+`KawaiiPhysics.Simulation.GoldenPositions` は、固定のシナリオを 200フレーム（`1/90` 秒）進めた後の全ボーンの位置が、記録した値とビット単位で一致することを確認します。リファクタリングで挙動が変わっていないことを確認するためのテストです。
 
 | シナリオ | ボーン | 条件 |
 |---|---|---|
@@ -201,11 +201,11 @@ Simple World のコリジョンは、`SetSimpleWorldLimits` で配列へ手動�
 | `Constraint` | 16（8 × 2本） | BoneConstraint を前後2回ずつ。`Leather`、拘束の長さ 12 に対して横の間隔 15 |
 | `Collision` | 12 | 球、カプセル、ボックス、平面。`Radius` 3、`LimitAngle` 30 |
 
-`ChainLegacy` があるのは、サブステップなしでは `Exponent` が 1.0 にならず、Stiffness の `Pow` が別の経路を通るためです。`Constraint` の拘束の長さを実際の間隔より短くしているのは、違反量が 0 のまま静止すると拘束計算の退行を検出できないためです。`Collision` は同じ条件のコライダーなしの実行と比較し、位置が変わることも確認します。
+`ChainLegacy` があるのは、サブステップなしでは `Exponent` が 1.0 にならず、Stiffness の `Pow` が別の経路を通るためです。`Constraint` の拘束の長さを実際の間隔より短くしているのは、違反量が 0 のまま静止すると拘束計算の退行を検出できないためです。`Collision` は同じ条件のコリジョンなしの実行と比較し、位置が変わることも確認します。
 
 `CheckOrCapture` の動作は次のとおりです。
 
-- 期待値の要素数と実際の値（ボーン数 × 3）が一致しなければ、**採取モード**になります。`AddWarning` を出して値をログへ書き、`CheckOrCapture` は true を返すので、そのシナリオのビット比較は失敗になりません。ほかのシナリオの比較と、`Collision` のコライダーの有無の検査は実行されます。
+- 期待値の要素数と実際の要素数（ボーン数 × 3）が一致しなければ、**採取モード**になります。`AddWarning` を出して値をログへ書き、`CheckOrCapture` は `true` を返すので、そのシナリオのビット比較は失敗になりません。ほかのシナリオの比較と、`Collision` のコリジョンの有無の検査は実行されます。
 - 要素数が一致すれば、`double` のビット列を `uint64` で比較します。最初の不一致で `AddError` を出します。
 
 ### 不一致が出たとき
@@ -244,22 +244,22 @@ Simple World のコリジョンは、`SetSimpleWorldLimits` で配列へ手動�
 
 ## Perf テスト
 
-`KawaiiPhysics.Perf.*` は処理時間をログへ出します。時間で失敗することはありません。`SimpleWorldRead` と `Sizeof` 以外のベンチは、結果に NaN や Inf があれば `AddError` を出します。`SimpleWorldRead` は結果を検査せずに成功を返すので、コリジョンの結果の確認には使えません。性能の判定は、変更前後のログを比較して行います。
+`KawaiiPhysics.Perf.*` は処理時間をログへ出します。時間で失敗することはありません。`SimpleWorldRead` と `Sizeof` 以外のベンチマークは、結果に NaN や Inf があれば `AddError` を出します。`SimpleWorldRead` は結果を検査せずに成功を返すので、コリジョンの結果の確認には使えません。性能の判定は、変更前後のログを比較して行います。
 
-試行の手順は共通です。1回の試行で較正ループ、ウォームアップ（`GWarmupFrames` = 100）、計測の順に実行し、これを `GTrials` = 5 回繰り返します。
+試行の手順は共通です。1回の試行で較正ループ、ウォームアップ（`GWarmupFrames` = 100）、計測の順に実行し、これを `GTrials` = 5回繰り返します。
 
 | テスト | 構成 | 計測の回数 |
 |---|---|---|
-| `KawaiiPhysics.Perf.Chain` | 200 ボーン、固定サブステップ | 12000 フレーム |
-| `KawaiiPhysics.Perf.ChainLegacy` | 200 ボーン、サブステップなし | 12000 フレーム |
-| `KawaiiPhysics.Perf.Collision` | 200 ボーン、球 4、カプセル 8、ボックス 4、平面 2 | 5000 フレーム |
-| `KawaiiPhysics.Perf.ConstraintHeavy` | 1000 ボーン、拘束 999、反復 16 + 16 | 1000 フレーム |
-| `KawaiiPhysics.Perf.PhysicsSettings` | 200 ボーン。`CurvesEmpty` と `CurvesSet` | 500000 回 / 30000 回 |
-| `KawaiiPhysics.Perf.SimpleWorldRead` | Convex 64、Box 64、Ground 1。`PublishEveryFrame` と `PublishEvery12` | 15000 フレーム |
-| `KawaiiPhysics.Perf.ExternalForceFilter` | 600 ボーン、2 substep。`Unfiltered1`、`Filtered4`、`Filtered8` | 2000 フレーム |
+| `KawaiiPhysics.Perf.Chain` | 200ボーン、固定サブステップ | 12000フレーム |
+| `KawaiiPhysics.Perf.ChainLegacy` | 200ボーン、サブステップなし | 12000フレーム |
+| `KawaiiPhysics.Perf.Collision` | 200ボーン、球 4、カプセル 8、ボックス 4、平面 2 | 5000フレーム |
+| `KawaiiPhysics.Perf.ConstraintHeavy` | 1000ボーン、拘束 999、反復 16 + 16 | 1000フレーム |
+| `KawaiiPhysics.Perf.PhysicsSettings` | 200ボーン。`CurvesEmpty` と `CurvesSet` | 500000回 / 30000回 |
+| `KawaiiPhysics.Perf.SimpleWorldRead` | Convex 64、Box 64、Ground 1。`PublishEveryFrame` と `PublishEvery12` | 15000フレーム |
+| `KawaiiPhysics.Perf.ExternalForceFilter` | 600ボーン、2 substep。`Unfiltered1`、`Filtered4`、`Filtered8` | 2000フレーム |
 | `KawaiiPhysics.Perf.Sizeof` | 構造体のサイズとツールチェーンの情報をログへ出す | なし |
 
-`ChainLegacy` は `Exponent` が 1.0 にならないので、Stiffness の `Pow` のコストはこのテストで初めて現れます。`ConstraintHeavy` は拘束計算の小さな差をボーンの処理に埋もれさせないための重いベンチです。
+`ChainLegacy` は `Exponent` が 1.0 にならないので、Stiffness の `Pow` のコストはこのテストで初めて現れます。`ConstraintHeavy` は拘束計算の小さな差をボーンの処理に埋もれさせないための重いベンチマークです。
 
 ### ログの読み方
 
@@ -270,18 +270,18 @@ PERF KawaiiPhysics.Perf.Chain median_ms_per_frame=... min_ms_per_frame=... ns_pe
 
 | 項目 | 意味 |
 |---|---|
-| `median_ms_per_frame` | 5 試行の中央値。比較の基本の値 |
-| `min_ms_per_frame` | 5 試行の最小値 |
+| `median_ms_per_frame` | 5試行の中央値。比較の基本の値 |
+| `min_ms_per_frame` | 5試行の最小値 |
 | `ns_per_bone_step` | 中央値をボーン数と1フレームのステップ数で割った値 |
-| `checksum` | 計算結果の和。シミュレーションのベンチでは、全試行の全フレームの末端ボーンの座標の和 |
+| `checksum` | 計算結果の和。シミュレーションのベンチマークでは、全試行の全フレームの末端ボーンの座標の和 |
 | `calib_ms` | 試行ごとの較正ループの時間 |
 | `limits_per_frame` | `SimpleWorldRead` だけが出す、1フレームで読むコリジョンの数 |
 
-`PhysicsSettings` の `median_ms_per_frame` は1回の呼び出しあたりの値です。固定サブステップのベンチのステップ数は、1/90 秒のフレームを 1/60 秒のステップへ積む理論平均の `GAverageSubsteps`（60 / 90）で計算します。
+`PhysicsSettings` の `median_ms_per_frame` は1回の呼び出しあたりの値です。固定サブステップのベンチマークのステップ数は、1/90秒のフレームを 1/60秒のステップへ積む理論平均の `GAverageSubsteps`（60 / 90）で計算します。
 
 `calib_ms` は本体と無関係な固定の計算にかかった時間で、その時点のマシンの状態を表します。ms が増えていても `calib_ms` も増えていれば、原因はコードよりマシンの負荷の可能性があります。
 
-`checksum` はコードの変更の前後で値が変わらないことを確認するのに使います。性能の改善のつもりの変更で `checksum` が変わったら、計算結果も変わっています。
+`checksum` はコードの変更の前後で値が変わらないことを確認するのに使います。性能改善を目的とした変更で `checksum` が変わった場合は、計算結果も変わっています。
 
 `KawaiiPhysics.Perf.Sizeof` は `TOOLCHAIN` と `SIZEOF` の行を出します。`FKawaiiPhysicsModifyBone`、`FKawaiiPhysicsSettings`、コリジョンの各構造体、`FModifyBoneConstraint`、`FKawaiiPhysics_ExternalForce` のサイズを確認できます。
 
@@ -330,7 +330,7 @@ PERF KawaiiPhysics.Perf.Chain median_ms_per_frame=... min_ms_per_frame=... ns_pe
 
 ## CI
 
-GitHub Actions のワークフローは `.github/workflows/version-consistency.yml` の1つだけです。UE を使うジョブは無く、Automation Test は CI で実行されません。
+GitHub Actions のワークフローは `.github/workflows/version-consistency.yml` の1つだけです。UE を使うジョブはなく、Automation Test は CI で実行されません。
 
 このワークフローは対象ファイルが変わった push と pull request で、`ubuntu-latest` の上で `python Tools/check_version_consistency.py` を実行します。対象は `README.md`、`README_ja.md`、`Fab_StoreDescription.md`、`Fab_StoreDescription.txt`、`Fab_Changelog.txt`、`KawaiiPhysics.uplugin`、スクリプト自身、ワークフロー自身です。
 
@@ -341,7 +341,7 @@ GitHub Actions のワークフローは `.github/workflows/version-consistency.y
 | UE の対応バージョン | `README.md` と `README_ja.md` のバッジと本文、Fab の説明文の計7箇所から範囲を取り出し、最も多い値と比較 |
 | プラグインのバージョン | `KawaiiPhysics.uplugin` の `VersionName` が `Fab_Changelog.txt` の見出し行にあるか確認 |
 
-Fab 系のファイルはリポジトリで追跡されていないローカルの運用ファイルです。CI 上には存在しないので、スキップします。CI で実際に比較されるのは README の4箇所で、`VersionName` と更新履歴の確認は `Fab_Changelog.txt` がある手元の環境でだけ行われます。必須のファイル（`README.md`、`README_ja.md`、`KawaiiPhysics.uplugin`）が無ければ失敗します。`README_en.md` は確認の対象ではありません。
+Fab 系のファイルはリポジトリで追跡されていないローカルの運用ファイルです。CI 上には存在しないので、スキップします。CI で実際に比較されるのは README の4箇所で、`VersionName` と更新履歴の確認は `Fab_Changelog.txt` がある手元の環境でだけ行われます。必須のファイル（`README.md`、`README_ja.md`、`KawaiiPhysics.uplugin`）がなければ失敗します。`README_en.md` は確認の対象ではありません。
 
 ## 変更するときの注意
 

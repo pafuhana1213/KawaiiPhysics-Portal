@@ -23,16 +23,17 @@ KawaiiPhysicsの問題を調査・解決する方法を説明します。
 |-----|-------------|----------|
 | Sphere | ワイヤーフレーム球 | - |
 | Capsule | ワイヤーフレームカプセル | - |
-| Plane | 平面グリッド | v1.20.0で改善 |
+| Tapered Capsule | ワイヤーフレームテーパードカプセル | v1.22.0で追加 |
+| Planar | 平面グリッド | v1.20.0で改善 |
 | Box | ワイヤーフレームボックス | v1.20.0で追加 |
 
 ![Debug Draw改善](/img/features/debug-draw-box-plane.png)
 
-*Box LimitとPlanar Limitのデバッグ表示（v1.20.0）*
+*Box LimitとPlanar Limitのデバッグ表示（v1.20.0）です。*
 
 ### ボーンチェーンの確認
 
-物理が適用されているボーンを視覚的に確認できます。AnimGraphでKawaiiPhysicsノードを選ぶと、AnimBPのプレビューにボーン、コリジョン、角度制限などが表示されます。
+物理が適用されているボーンを視覚的に確認できます。AnimGraphでKawaiiPhysicsノードを選ぶと、Animation Blueprint（AnimBP）のプレビューにボーン、コリジョン、角度制限などが表示されます。
 
 表示する項目は、Detailsの **デバッグ表示** のボタンで切り替えます。緑のボタンが表示中の項目です。
 
@@ -43,7 +44,7 @@ KawaiiPhysicsの問題を調査・解決する方法を説明します。
 | ボタン | 表示する内容 |
 |--------|------------|
 | Bone | 物理が適用されているボーン |
-| Length Rate | 各ボーンのRootBoneからの長さの割合（0〜1）。[カーブ](/docs/features/curve-editor#reading-the-curve)の横軸と同じ値 |
+| Length Rate | 各ボーンの `RootBone` からの長さの割合（0〜1）。[カーブ](/docs/features/curve-editor#reading-the-curve)の横軸と同じ値 |
 | Limit Angle | 角度制限の範囲 |
 | Sphere / Capsule / Box / Plane / Tapered Capsule | 各形状のコリジョン |
 | Sync Bone | Sync Boneの設定 |
@@ -56,11 +57,11 @@ KawaiiPhysicsの問題を調査・解決する方法を説明します。
 v1.17.0で追加、v1.20.0で強化
 :::
 
-GameplayTagを使用してデバッグ表示の対象をフィルタリングできます。多数のキャラクターがいる場合に、特定のキャラクターだけをデバッグ表示したい場合に便利です。
+GameplayTagを使用してデバッグ表示の対象をフィルタリングできます。多数のキャラクターがいるシーンで、特定のキャラクターだけをデバッグ表示したいときに便利です。
 
 ![Filter Tag](/img/features/filter-tag.png)
 
-*GameplayTagによるフィルタリング設定*
+*GameplayTagによるフィルタリング設定です。*
 
 ## よくある問題
 
@@ -68,8 +69,8 @@ GameplayTagを使用してデバッグ表示の対象をフィルタリングで
 
 **原因1**: Root Boneの設定ミス
 
-- Root Bone自体には物理が適用されない
-- 子ボーンが存在するか確認
+- Root Bone自体には物理が適用されません。
+- 子ボーンが存在するか確認してください。
 
 **原因2**: パラメータが極端
 
@@ -97,36 +98,47 @@ Damping = 0.1f;
 
 **原因**: コリジョンが設定されていない、または小さすぎる
 
-- コリジョンのサイズを確認
-- Driving Boneが正しいか確認
+- コリジョンのサイズを確認してください。
+- Driving Boneが正しいか確認してください。
 
 ### パフォーマンス低下
 
-- ボーン数を確認
-- コリジョン数を確認
-- [パフォーマンス](/docs/advanced/performance) を参照
+- ボーン数を確認してください。
+- コリジョン数を確認してください。
+- 詳しくは [パフォーマンス最適化](/docs/advanced/performance) を参照してください。
 
 ## コンソールコマンド
 
+実行中のデバッグや調査には、以下のコンソール変数・コマンドを利用できます。
+
 ```bash
+# デバッグ描画を有効化
+a.AnimNode.KawaiiPhysics.Debug 1
+
+# 実行中のノードの主な設定をログへ出力（v1.22.0で追加）
+p.KawaiiPhysics.DumpNodes
+
+# 処理負荷の統計を表示
 stat Anim
 ```
 
-KawaiiPhysicsの統計は `STATGROUP_Anim` に含まれます。表示された一覧で `KawaiiPhysics_` から始まる項目を確認してください。
+KawaiiPhysicsの統計は `STATGROUP_Anim` に含まれます。`stat Anim` を実行し、表示された一覧で `KawaiiPhysics_` から始まる項目を確認してください。その他のデバッグ用 CVar や詳細は [コンソールコマンド / 変数](/docs/advanced/console-variables) を参照してください。
 
 ## ログ出力
 
-```cpp
-// 詳細ログを有効化
-UE_LOG(LogKawaiiPhysics, Verbose, TEXT("Debug info"));
+コンソールから以下のコマンドを実行すると、`LogKawaiiPhysics` カテゴリの詳細ログを有効化できます。
+
+```bash
+# 詳細ログを有効化
+Log LogKawaiiPhysics Verbose
 ```
 
 ## 問題報告
 
 解決しない場合は [GitHub Issues](https://github.com/pafuhana1213/KawaiiPhysics/issues) で報告してください。
 
-報告時に含める情報：
+報告時に含める情報:
 - UEバージョン
 - KawaiiPhysicsバージョン
 - 再現手順
-- スクリーンショット/動画
+- スクリーンショット / 動画

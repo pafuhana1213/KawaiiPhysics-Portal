@@ -18,14 +18,14 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 **設計**
 
-変更は1か所で閉じません。同じ情報を別の形で持つ箇所があるためで、たとえばプロパティの一覧はプリセットの分類とプレビューのコピーに別々にあり、1ステップの処理順は本番とテストのハーネスの両方にあります。そのため、作業ごとに同時に直す箇所を確認し、漏れを検出する手段があるかどうかも確かめます。
+変更は1箇所で閉じません。同じ情報を別の形で持つ箇所があるためで、たとえばプロパティの一覧はプリセットの分類とプレビューのコピーに別々にあり、1ステップの処理順は本番とテストのハーネスの両方にあります。そのため、作業ごとに同時に直す箇所を確認し、漏れを検出する手段があるかどうかも確かめます。
 
 **理解のポイント**
 
 - 追加する処理が評価単位かステップ単位かを最初に決めます。ステップ内の処理は `DeltaTime` の代わりに `GetStepDeltaTime()` を使います。
-- 位置を変更する処理は、順序と副作用を確認します。コリジョンの前後で結果が変わり、`Location` だけを動かすと、積分する点では、最終位置に残った補正が次のステップの速度にも反映されます。
+- 位置を変更する処理は、順序と副作用を確認します。コリジョンの前後で結果が変わり、`Location` だけを動かすと、物理積分の対象となるボーン（質点）では、最終位置に残った補正が次のステップの速度にも反映されます。
 - 評価は Worker で実行される場合があります。追加する処理が触るデータと走るスレッドを確認し、Game Thread からの書き込みはキューを経由します。
-- 漏れを検出するテストが無い箇所があります。表の「漏れの検出」が「なし」の項目はテストで見つからず、CI も Automation Test を実行しないため、変更後は手元で確認します。
+- 漏れを検出するテストがない箇所があります。表の「漏れの検出」が「なし」の項目はテストで見つからず、CI も Automation Test を実行しないため、変更後は手元で確認します。
 
 ## 全体の不変条件
 
@@ -38,7 +38,7 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 | `dt` の取得 | ステップ内の処理は `DeltaTime` ではなく `GetStepDeltaTime()` を使います |
 | 処理の単位 | 要求の取り込みと形状の追従は評価単位、`SimulateOnce` の中はステップ単位です |
 | 空間 | `Location`、`PrevLocation`、`PoseLocation`、形状の位置はシミュレーション空間です |
-| 位置の補正 | `Location` だけを動かすと、積分する点では、最終位置に残った補正が次のステップの速度にも反映されます |
+| 位置の補正 | `Location` だけを動かすと、物理積分の対象となるボーン（質点）では、最終位置に残った補正が次のステップの速度にも反映されます |
 | 評価スレッド | 評価は Worker で実行される場合があります。Game Thread 専用の API を呼びません |
 | Game Thread からの書き込み | 評価中のノードへ直接書かず、キューを経由します |
 
@@ -60,7 +60,7 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 ### 実行時の状態を追加する
 
-`Initialize_AnyThread`、`ResetTransientRuntimeState`、`ResetDynamics` のそれぞれでリセットするか決めます。[リセット系イベントの比較](/docs/internals/frame-lifecycle)の表を基準にしてください。
+`Initialize_AnyThread`、`ResetTransientRuntimeState`、`ResetDynamics` のそれぞれでリセットするかどうかを決めます。[リセット系イベントの比較](/docs/internals/frame-lifecycle)の表を基準にしてください。
 
 `FAnimNode_KawaiiPhysics` はコピーされる構造体です。ポインタやキャッシュを持たせる場合は、コピーの後の動作を確認します。
 
@@ -80,17 +80,17 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 ### 外力を追加する
 
-自作の手順は[外力](/docs/internals/external-forces)にあります。組み込みの判定に関わる点は次のとおりです。
+カスタム外力の実装手順は[外力](/docs/internals/external-forces)にあります。組み込みの判定に関わる点は次のとおりです。
 
 - `PreApply` は `SimulateModifyBones` の呼び出し単位で、WarmUp の間も呼ばれます。時間を持つ場合は `IsWarmingUp()` を確認します。
 - `NumSteps` が 0 のフレームは、`PreApply` だけが走り、`Apply` と `PostApply` は走りません。
-- `bIsEnabled` が false でも `PreApply` と `PostApply` は呼ばれます。ボーンフィルタを効かせるには、実装の中で `CanApply` を呼びます。
+- `bIsEnabled` が `false` でも `PreApply` と `PostApply` は呼ばれます。ボーンフィルタを効かせるには、実装の中で `CanApply` を呼びます。
 - `ExternalForces` のインデックスは単発の外力の削除でずれます。インデックスを保持しないでください。
 - Procedural Wind の判定は `ScriptStruct` の完全一致です。派生構造体は Procedural Wind 専用の API の対象になりません。
 
 ### Procedural Wind のパラメータを追加する
 
-風のサンプルの合成は `ComputeWindSample`、`Apply`、`AnimDrawDebugForEditMode` の3か所にあります。追加の手順は[Procedural Wind](/docs/internals/procedural-wind)、プリセットに含める場合は[Data Asset とプリセット](/docs/internals/presets-and-data-assets#add-property)を参照してください。
+風のサンプルの合成は `ComputeWindSample`、`Apply`、`AnimDrawDebugForEditMode` の3箇所にあります。追加の手順は [Procedural Wind](/docs/internals/procedural-wind)、プリセットに含める場合は [Data Asset とプリセット](/docs/internals/presets-and-data-assets#add-property) を参照してください。
 
 ### Game Thread からの要求を追加する
 
@@ -115,7 +115,7 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 - Simple World Collision の Desc に追加するときは、`operator==`、`DoesChangeRequireRegather`、`Merge`、2つの `BuildSimpleWorldCollisionDesc`、`AreSimpleWorldSettingsEqual` を同時に直します。
 - Tick 専有のフィールドに評価スレッドから触らないでください。
-- ロックの順序は[Subsystem と Shared Collision](/docs/internals/shared-collision)を参照してください。
+- ロックの順序は [Subsystem と Shared Collision](/docs/internals/shared-collision) を参照してください。
 
 ### プロパティの名前を変更する
 
@@ -130,7 +130,7 @@ KawaiiPhysics へ機能を追加・変更するときの手順です。最初に
 
 ## エンジンバージョンの互換
 
-対応範囲は UE 5.3 から 5.9 です。API の差は `UE_VERSION_OLDER_THAN` で分岐します。`KawaiiPhysicsTests` と Editor 系のモジュールも同じ範囲をビルドします。対応バージョンの表記は `Tools/check_version_consistency.py` と CI が確認します。
+対応範囲は UE 5.3 から UE 5.9 です。API の差は `UE_VERSION_OLDER_THAN` で分岐します。`KawaiiPhysicsTests` と Editor 系のモジュールも同じ範囲をビルドします。対応バージョンの表記は `Tools/check_version_consistency.py` と CI が確認します。
 
 ## 変更後の確認
 

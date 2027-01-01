@@ -24,68 +24,68 @@ KawaiiPhysicsの更新履歴です。
 
 **Simple World Collision**
 
-ボーンごとのトレースを使わずに、周囲のワールドの形状と衝突する機能が追加されました。ConvexHull の実形状（または Bounding Box）に加えて、SkeletalMesh には PhysicsAsset も使えます。
+ボーンごとのトレースを使わずに、周囲のワールド形状と衝突判定を行う機能が追加されました。ConvexHullの実形状（またはBounding Box）に加えて、SkeletalMeshにはPhysicsAssetも使えます。
 
 詳細は [Simple World Collision](/docs/features/simple-world-collision) を参照してください。
 
-**Procedural Wind（手続き的な風）**
+**Procedural Wind（プロシージャルな風）**
 
-時間とともに変化する風の外力が追加されました。
+時間とともに波形で変化する風の外力が追加されました。
 
 - 風の設定を保存する [風プリセット](/docs/features/procedural-wind#wind-presets)
 - 波形を見ながら調整できる [Wind Scope](/docs/features/wind-scope)
-- 重ねて発生させ、ハンドルで停止できる突風（AnimNotify の Trigger Gust、Blueprint）
+- 複数を重ねて発生させ、ハンドル指定で停止できる突風（AnimNotifyのTrigger Gust、Blueprint対応）
 
 詳細は [Procedural Wind](/docs/features/procedural-wind) を参照してください。
 
 **Kawaii Physics Shared Publisher（実験的機能）**
 
-Simple World Collision の収集結果と、Procedural Wind（パラメータ、位相、突風）を、複数のノードやコンポーネントで共有するノードが追加されました。実験的な機能（Experimental）のため、次の版で設定や挙動が変わる可能性があります。
+Simple World Collisionの収集結果と、Procedural Wind（パラメータ、位相、突風）を、複数のノードやコンポーネントで共有するノードが追加されました。実験的機能（Experimental）のため、今後のバージョンで設定や挙動が変わる可能性があります。
 
 詳細は [Kawaii Physics Shared Publisher](/docs/features/shared-publisher) を参照してください。
 
-**設定プリセットと点検ツール**
+**設定プリセットと監査ツール**
 
-タグで適用先を決めるノード設定のプリセットが追加されました。Blueprint / Python からも操作できます。プリセットとの違いを調べる Preset Diff と、AnimBP の設定を点検する Node Audit も使えます。
+タグで適用先を決めるノード設定のプリセットが追加されました。Blueprint / Pythonからも操作できます。プリセットとの差分を調べるPreset Diffと、AnimBPの設定を監査・点検するNode Auditも使えます。
 
 詳細は [設定プリセット](/docs/features/settings-presets) と [Node Audit](/docs/features/node-audit) を参照してください。
 
 **Settings Multiplier（設定の一時的な倍率）**
 
-物理設定に一時的な倍率を掛け、終わると自動で元に戻す機能が追加されました。Blueprint、AnimNotify / AnimNotifyState、Sequencer のトラックから使えます。
+物理設定に一時的な倍率を掛け、適用期間が終わると自動で元に戻す機能が追加されました。Blueprint、AnimNotify / AnimNotifyState、Sequencerのトラックから使えます。
 
 詳細は [Settings Multiplier](/docs/features/settings-multipliers) を参照してください。
 
 **その他の新機能**
 
 - 軸ごとの角度制限 [Per Axis LimitAngle](/docs/parameters/physics#peraxislimitangle)（ヒンジや片側だけの曲げ）
-- ノードの物理の時間を遅く・速くする [TimeScale](/docs/parameters/physics#timescale)
-- 両端の太さが違う [Tapered Capsule Collision](/docs/features/collision-setup#tapered-capsule)
-- Mirror Data Table を使った [コリジョンの左右複製](/docs/features/collision-mirroring)
-- コリジョンのデバッグ描画の色、不透明度、輪郭を種類ごとに変えられるエディタの環境設定
-- AI アシスタントからノードの作成や調整、診断を行う [KawaiiPhysicsToolset](/docs/api/mcp)
+- ノードの物理シミュレーション時間を遅く・速くする [TimeScale](/docs/parameters/physics#timescale)
+- 両端の太さが異なる [Tapered Capsule Collision](/docs/features/collision-setup#tapered-capsule)
+- Mirror Data Tableを使った [コリジョンの左右生成](/docs/features/collision-mirroring)
+- コリジョンのデバッグ描画の色・不透明度・輪郭を種類ごとに変えられるエディタ環境設定
+- AIアシスタントからノードの作成や調整、診断を行う [KawaiiPhysicsToolset](/docs/api/mcp)
 
 #### 挙動の変更 {#v1220-behavior-changes}
 
-- Gravity 外力の `bUseCharacterGravityScale` が、上向きではなく下向きにかかるようになりました。Owner が Character でなければワールドの重力を使い、`bUseOverrideGravityDirection` は Character の重力方向より優先されます（[詳細](/docs/features/external-force-presets#gravity-v122)）
-- 衝突専用の Bone Subdivision で、何にも当たっていなくても揺れ方が変わる不具合を直しました（[詳細](/docs/features/bone-subdivision)）
-- 衝突専用のダミーボーンが、実ボーンを押すようになりました
+- Gravity外力の `bUseCharacterGravityScale` を有効にした際、重力が上向きではなく下向きにかかるようになりました。OwnerがCharacterでなければワールドの重力を使い、`bUseOverrideGravityDirection` はCharacterの重力方向より優先されます（[詳細](/docs/features/external-force-presets#gravity-v122)）
+- コリジョン専用のBone Subdivisionで、コリジョンに接触していなくても揺れ方が変わる不具合を修正しました（[詳細](/docs/features/bone-subdivision)）
+- コリジョン専用のダミーボーンが、衝突結果を実ボーンへ押し戻すようになりました
 - ボックスコリジョンの内側に入ったボーンは、最も近い面へ押し出されるようになりました
 
 #### 名前の変更
 
-- コンポーネントのノードをまとめて操作する関数は、末尾が `OnComponent` になりました（`AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent` / `SetAlphaOnComponent` / `GetAlphaOnComponent`）。`ToComponent` / `FromComponent` の古い関数は非推奨で、引き続き動作します
-- "Planer" の綴りを直しました（`bEnableDebugDrawPlanarLimit`）。既存の Animation Blueprint では、平面コリジョンのデバッグ描画が既定（オン）に戻ります。必要に応じてオフにし直してください
-- AnimNotify の "Add ExternalForce" を "Add ExternalForce (Pulse)" に変更しました
+- コンポーネントのノードをまとめて操作する関数は、末尾が `OnComponent` になりました（`AddExternalForcesOnComponent` / `RemoveExternalForcesOnComponent` / `SetAlphaOnComponent` / `GetAlphaOnComponent`）。`ToComponent` / `FromComponent` の古い関数は非推奨ですが、引き続き動作します
+- "Planer" の綴りを修正しました（`bEnableDebugDrawPlanarLimit`）。既存のAnimation Blueprintでは、平面コリジョンのデバッグ描画がデフォルト（ON）に戻ります。必要に応じてOFFにし直してください
+- AnimNotifyの "Add ExternalForce" を "Add ExternalForce (Pulse)" に変更しました
 
 #### 不具合の修正と最適化
 
-- BaseBone / World のシミュレーション空間、テレポート、LOD の変更、実行時のプリセット適用、外力に関する多数の修正
+- BaseBone / Worldのシミュレーション空間、テレポート、LODの変更、実行時のプリセット適用、外力に関する多数の修正
 - 各種パフォーマンス最適化
 
 #### サンプル
 
-- 公式サンプルを [7テーマの展示](/docs/getting-started/feature-samples) に作り直しました。UE 5.8 で作られています
+- 公式サンプルを [7テーマの展示](/docs/getting-started/feature-samples) に刷新しました（UE 5.8で作成）
 
 ## v1.21.x (UE 5.3〜5.8対応)
 
@@ -96,7 +96,7 @@ Simple World Collision の収集結果と、Procedural Wind（パラメータ、
 シミュレーション全体を固定タイムステップ（`FixedDt = 1 / TargetFramerate`）でサブステップ実行し、フレームレートに依存しない安定した物理挙動を実現する機能が追加されました。**デフォルトで有効（ON）** です。
 
 - **Project Settings > Plugins > Kawaii Physics** の `Use Fixed Substepping` / `Max Substeps` で制御
-- **【挙動変更】デフォルトON化により、以前のバージョンと比べて揺れ方がわずかに変化する場合があります。従来挙動が必要な場合はOFFにしてください。**
+- **【挙動変更】デフォルトで有効（ON）になったため、以前のバージョンと比べて揺れ方がわずかに変化する場合があります。従来の挙動が必要な場合はOFFにしてください。**
 
 詳細は [Fixed Substepping](/docs/advanced/fixed-substepping) を参照してください。
 
@@ -131,9 +131,7 @@ Simple World Collision の収集結果と、Procedural Wind（パラメータ、
 - Wind に方向ノイズ `WindDirectionNoiseAngle` を追加
 - プロジェクト全体設定 `KawaiiPhysicsDeveloperSettings`（固定サブステップ / ダミー生成数の警告しきい値）を新設
 - 物理コアの自動テスト（UE Automation）基盤を追加し、回帰検出を強化
-- 各種ビルドエラー修正、各種パフォーマンス最適化（対応エンジンバージョンは UE 5.3〜5.8）
-
-最新のリリース情報は [GitHub Releases](https://github.com/pafuhana1213/KawaiiPhysics/releases) を参照してください。
+- 各種ビルドエラー修正、各種パフォーマンス最適化（対応エンジンバージョンはUE 5.3〜5.8）
 
 ## v1.20.x (UE 5.7対応)
 
@@ -141,17 +139,17 @@ Simple World Collision の収集結果と、Procedural Wind（パラメータ、
 
 **Sync Bone機能**
 
-物理制御下のボーンに対して、指定したボーンの移動・回転を適用する機能が追加されました。スカートが足を貫通するのを防ぐのに効果的です。
+物理制御下のボーンに対して、指定したボーンの移動を適用する機能が追加されました（参照ポーズからの位置差分を適用）。スカートが足を貫通するのを防ぐのに効果的です。
 
 ![SyncBone + Collision比較](/img/features/syncbone-collision-compare.webp)
 
-*SyncBoneとCollisionの組み合わせによる貫通防止*
+*Sync Boneとコリジョンの組み合わせによる貫通防止*
 
 ![SyncBone + BoneConstraint + Collision](/img/features/syncbone-full-demo.webp)
 
-*SyncBone、BoneConstraint、Collisionを組み合わせた完全なデモ*
+*Sync Bone、Bone Constraint、コリジョンを組み合わせた完全なデモ*
 
-- 同期元ボーンの位置・回転を物理ボーンに反映
+- 同期元ボーンの移動（位置差分）を物理ボーンに反映
 - コリジョンを使わずに貫通を防止
 - パフォーマンスに優れた軽量な処理
 
@@ -207,7 +205,7 @@ Simple World Collision の収集結果と、Procedural Wind（パラメータ、
 | WorldSpace | ワールド空間 |
 | BaseBoneSpace | 指定したボーン空間 |
 
-WorldSpaceやBaseBoneSpaceを使用すると、Rootボーンの急激な移動・回転の影響を回避できます。
+WorldSpaceやBaseBoneSpaceを使用すると、Root Boneの急激な移動・回転の影響を回避できます。
 
 **Wind Noise機能**
 
@@ -263,18 +261,18 @@ Fabストアでの配布を開始しました。
 
 詳細は [GitHub Discussion #145](https://github.com/pafuhana1213/KawaiiPhysics/discussions/145) を参照してください。
 
-## v1.17.x (UE 5.3-5.5対応)
+## v1.17.x (UE 5.3〜5.5対応)
 
 ### v1.17.0
 
-**複数RootBoneサポート**
+**複数Root Boneサポート**
 
-1つのAnimNodeで複数のRootBoneを設定できるようになりました。
+1つのAnimNodeで複数のRoot Boneを設定できるようになりました。
 
 ![Additional RootBones](/img/features/additional-rootbones.webp)
 
-- `AdditionalRootBones` パラメータで追加のRootBoneを指定
-- 各RootBoneに個別のExcludeBonesリストを設定可能
+- `AdditionalRootBones` パラメータで追加のRoot Boneを指定
+- 各Root Boneに個別のExcludeBonesリストを設定可能
 - 同じパラメータで複数のボーンチェーンを制御
 
 **Box Limits**
@@ -283,7 +281,7 @@ Fabストアでの配布を開始しました。
 
 ![Box Limits](/img/features/box-limits.webp)
 
-- 体や建物など、矩形に近い形状に最適
+- 体や建物など、直方体に近い形状に最適
 - オフセットと回転の調整が可能
 
 **PhysicsAsset統合**
@@ -331,13 +329,13 @@ Unreal EngineのWind Directional Sourceに対応しました。
 
 詳細は [GitHub Discussion #138](https://github.com/pafuhana1213/KawaiiPhysics/discussions/138) を参照してください。
 
-## v1.16.x (UE 5.2-5.4対応)
+## v1.16.x (UE 5.2〜5.4対応)
 
 ### v1.16.0
 
-**新しい外部力システム**
+**新しい外力システム**
 
-外部力の適用プロセスが大幅に改善されました。一部のボーンにのみ、ボーンのローカル座標系で一定間隔で力を加えることができる複数の外部力プリセットが追加されました。
+外力の仕組みが大幅に改善され、特定のボーンに対してローカル座標系で一定間隔の力を加えられる複数の外力プリセットが追加されました。
 
 ![External Force設定1](/img/features/externalforce-settings1.png)
 
@@ -362,7 +360,7 @@ Unreal EngineのWind Directional Sourceに対応しました。
 
 ![Console Debug](/img/features/console-debug.png)
 
-レベル上でデバッグ可能な新しいコンソール変数を追加：
+レベル上でデバッグ可能な新しいコンソール変数を追加:
 
 - `a.AnimNode.KawaiiPhysics.Enable`
 - `a.AnimNode.KawaiiPhysics.Debug`
@@ -388,13 +386,13 @@ Unreal EngineのWind Directional Sourceに対応しました。
 
 詳細は [GitHub Discussion #117](https://github.com/pafuhana1213/KawaiiPhysics/discussions/117) を参照してください。
 
-## v1.14.x (UE 5.0-5.2対応)
+## v1.14.x (UE 5.0〜5.2対応)
 
 ### v1.14.0
 
-**BoneConstraint機能（実験的）**
+**Bone Constraint機能（実験的）**
 
-骨間の距離拘束を行う BoneConstraint機能が追加されました。
+ボーン間の距離拘束を行うBone Constraint機能が追加されました。
 
 ![BoneConstraint Demo](/img/features/boneconstraint-demo.webp)
 
@@ -402,10 +400,10 @@ Unreal EngineのWind Directional Sourceに対応しました。
 
 ![BoneConstraint Parameters](/img/features/boneconstraint-params.png)
 
-- 指定した骨間（BoneConstraints/Bone1, 2）の距離をXPBDを使用して維持
+- 指定したボーン間（BoneConstraints / Bone1, 2）の距離をXPBDを使用して維持
 - `Bone Constraint Iteration Count Before/After Collision` で拘束処理の実行回数を指定可能
-- DataAssetでの設定も可能
-- 正規表現で拘束対象の骨セットを設定可能
+- Data Assetでの設定も可能
+- 正規表現で拘束対象のボーンペアを設定可能
 
 ![DataAsset Regex](/img/features/dataasset-regex.png)
 

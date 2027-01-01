@@ -11,7 +11,7 @@ KawaiiPhysicsのパフォーマンスを最適化する方法を説明します�
 
 ## パフォーマンス特性
 
-KawaiiPhysicsはPhysXを使用しないため、一般的な物理シミュレーションより軽量です。
+KawaiiPhysicsはPhysX / Chaosなどの汎用物理エンジンを使用しないため、一般的な物理シミュレーションより軽量です。
 
 ### 処理コストの要因
 
@@ -37,19 +37,19 @@ hair_root → hair_01 → hair_02 → hair_03 → hair_04 → hair_05
 
 ### Additional RootBonesの活用
 
-v1.17.0から、1つのAnimNodeで複数のRootBoneを制御できるようになりました。
+v1.17.0から、1つのAnimNodeで複数のRoot Boneを制御できるようになりました。
 
 ![Additional RootBones](/img/features/additional-rootbones.webp)
 
-*1つのノードで複数のボーンチェーンを制御*
+*1つのノードで複数のボーンチェーンを制御できます。*
 
-複数のKawaiiPhysicsノードを使用する代わりに、AdditionalRootBonesを使うことでノード数を削減できます。
+複数のKawaiiPhysicsノードを使用する代わりに、`AdditionalRootBones` を使うことでノード数を削減できます。
 
 ### 2. コリジョンの最適化
 
-- シンプルな形状を使用
-- 重複するコリジョンを削除
-- LODに応じてコリジョン数を調整
+- シンプルな形状を使用します。
+- 重複するコリジョンを削除します。
+- LODに応じてコリジョン数を調整します。
 
 ### 3. LODによる無効化
 
@@ -57,7 +57,7 @@ v1.17.0から、1つのAnimNodeで複数のRootBoneを制御できるように�
 
 ![LODによる最適化](/img/generated/performance-lod-optimization.svg)
 
-*距離に応じたボーン数・コリジョン数の削減効果*
+*距離に応じたボーン数・コリジョン数の削減効果のイメージです。*
 
 ```text
 例: LOD 0とLOD 1で有効にし、LOD 2以上では評価をスキップする
@@ -66,7 +66,7 @@ AnimGraphでKawaiiPhysicsノードを選び、DetailsのLOD Thresholdを1に設�
 
 ### 4. Tick Rateの調整
 
-更新頻度を下げることで負荷を軽減できます。
+SkeletalMeshComponentのTick間隔（`Tick Interval`）を広げる、またはURO（Update Rate Optimization）を有効にして更新頻度を下げることで、負荷を軽減できます。
 
 ### 5. Warm Up機能の活用
 
@@ -81,11 +81,11 @@ Warm Up機能を使用すると、キャラクター生成時に物理演算を�
 1. AnimGraphでKawaiiPhysicsノードを選び、Detailsの検索欄に `Warm Up` と入力します。
 2. **Warm Upフレーム数**（`WarmUpFrames`）の左のチェックボックスを有効にします。これが `bNeedWarmUp` です。
 3. **Warm Upフレーム数** に空回しするフレーム数を指定します。
-4. `ResetDynamics` のときも空回しする場合は、**Reset Dynamics時にWarm Upを行う**（`bUseWarmUpWhenResetDynamics`、既定で有効）をそのままにします。
+4. `ResetDynamics` のときも空回しする場合は、**Reset Dynamics時にWarm Upを行う**（`bUseWarmUpWhenResetDynamics`、デフォルトで有効）をそのままにします。
 
 ![Detailsの検索欄にWarm Upと入力した状態。物理設定カテゴリに、左のチェックボックスが有効なWarm Upフレーム数（120）と、Reset Dynamics時にWarm Upを行う（有効）が並んでいる](/img/editor/warm-up-details-ja.webp)
 
-*展示2.9の右の鎖のDetails。左のチェックボックスは `bNeedWarmUp` で、2行とも同じ設定を表します。*
+*展示2.9の右の鎖のDetailsです。各行の左端にあるチェックボックスはどちらも `bNeedWarmUp` を表しており、連動して切り替わります。*
 
 :::tip
 Warm Up Framesが大きいほど落ち着いた形に近づきますが、物理計算の回数が増えるため初期化時の負荷が上がります。必要なフレーム数は、入力ポーズと落ち着いた形の差で変わります。展示2.9は水平の鎖が垂れ下がるまで待つため、120フレームにしています。
@@ -115,11 +115,11 @@ Unreal Insightsはトレースを記録・解析するツールです。`stat An
 v1.16.0で追加
 :::
 
-レベル上でデバッグ可能なコンソール変数が用意されています。
+実行中にデバッグ表示などを切り替えられるコンソール変数が用意されています。
 
 ![Console Debug](/img/features/console-debug.png)
 
-*コンソール変数によるデバッグ*
+*コンソール変数によるデバッグ表示の例です。*
 
 - `a.AnimNode.KawaiiPhysics.Enable` - 有効/無効の切り替え
 - `a.AnimNode.KawaiiPhysics.Debug` - デバッグ表示
@@ -129,10 +129,10 @@ CVar の全一覧は [コンソールコマンド / 変数](/docs/advanced/conso
 
 ### ボトルネックの特定
 
-- ボーン数が多い → ボーン削減
-- コリジョン計算が重い → コリジョン簡略化
-- 多数のキャラクター → LOD活用
+- ボーン数が多い → ボーンを削減します。
+- コリジョン計算が重い → コリジョンを簡略化します。
+- 多数のキャラクター → LODを活用します。
 
 :::note
-処理時間はCPU、ビルド構成、キャラクター数、ボーン数、コリジョン、LOD、サブステップ設定などによって変わります。条件が示されていない処理時間をベンチマークとして扱わず、対象ビルドを実際の実行環境でプロファイリングしてください。
+処理時間はCPU、ビルド構成、キャラクター数、ボーン数、コリジョン数、LOD、サブステップ設定などによって大きく変わります。前提条件の異なる数値を目安にせず、必ず対象ビルドを実際の実行環境でプロファイリングしてください。
 :::

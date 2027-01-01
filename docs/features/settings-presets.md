@@ -15,21 +15,21 @@ v1.22.0で追加
 
 ## 概要 {#同じ揺れ設定を転記し確認する手間を減らす}
 
-一つの髪で調整したDampingやStiffnessを、別の部位やキャラクターにも使いたいとします。値を一つずつ転記すると、変更した項目を揃え忘れたり、部位に合わせた調整まで上書きしたりすることがあります。
+ある髪パーツで調整したDampingやStiffnessを、別の部位やほかのキャラクターにも流用したいことがあります。値を手作業で一つずつ転記すると、変更した項目をそろえ忘れたり、部位ごとの個別調整まで上書きしてしまったりしがちです。
 
-KawaiiPhysics Preset Data Assetにノード設定を保存すると、別ノードへまとめて適用できます。Preset Diffでは保存値と現在値を比較し、揃える必要がある項目だけを選べます。アーティストやTAが共通の出発点を使いながら、各部位を調整する場面に役立ちます。
+`UKawaiiPhysicsPresetDataAsset` にノード設定を保存しておくと、別ノードへまとめて適用できます。さらに Preset Diff を使えば、保存値と現在値を比較して、そろえたい項目だけを選んで反映できます。基準となる揺れ設定をベースにしながら、部位ごとに微調整したい場合に便利です。
 
 ## 保存対象と個別設定 {#適用前共通にする値と個別の値}
 
-Detailsの通常適用では、揺れ設定を移しても適用先の `Root Bone`、`Exclude Bones`、`Additional Root Bones` を保持します。左右の髪に同じDampingを使っても、動かすボーンはそれぞれの設定を使えます。
+Detailsパネルからの通常適用（`Apply Preset`）では、揺れ設定を反映しても、適用先ノードの `Root Bone`、`Exclude Bones`、`Additional Root Bones` は保持されます。たとえば左右の髪に同じDampingを適用しても、動かすボーンの設定はそれぞれのまま維持できます。
 
-<DocFigure src="/img/generated/artist-presets-sharing-ja.svg" alt="Damping 0.10とStiffness 0.20を共通適用し、左右のRoot Bone hair_Lとhair_Rを保持する模式図" caption="機能の模式図：揺れ設定を共通化しても、DetailsのApply Presetでは適用先のRoot Boneを保持します。数値・ボーン名は説明用、実UIではありません。" maxWidth={420} />
+<DocFigure src="/img/generated/artist-presets-sharing-ja.svg" alt="Damping 0.10とStiffness 0.20を共通適用し、左右のRoot Bone hair_Lとhair_Rを保持する模式図" caption="機能の模式図: 揺れ設定を共通化しても、DetailsのApply Presetでは適用先のRoot Boneを保持します。数値やボーン名は説明用であり、実UIとは異なります。" maxWidth={420} />
 
 ### ボーン割り当てとタグ {#details-ボーン割り当てとタグ}
 
-DetailsのApply Presetは対象のRoot Bone／Exclude Bones／Additional Root Bonesを保持します。既存の有効なKawaiiPhysicsTagは保持し、未設定ノードではプリセットの有効なタグを引き継ぐ場合があります。
+Detailsパネルの `Apply Preset` では、上記のようにボーン割り当てが保持されるほか、適用先ノードにすでに有効な `KawaiiPhysicsTag` が設定されている場合はそれも保持されます。一方、タグが未設定のノードでは、プリセット側の有効なタグを引き継ぐ場合があります。
 
-`FKawaiiPhysicsPresetApplyOptions` の `bApplyBoneAssignment` と `bApplyTag` は明示的な上書き用で、既定falseです。Preset Diffは既定オプションで比較します。Detailsの通常操作とAPIオプションを同一範囲として扱いません。[UKawaiiPhysicsEditorLibrary](/docs/api/editor-library)はスクリプト適用・属性編集を扱います。
+API経由で明示的に上書きしたい場合は、`FKawaiiPhysicsPresetApplyOptions` の `bApplyBoneAssignment` や `bApplyTag` を使用します（いずれもデフォルトは `false` です）。Preset Diff の比較はデフォルトオプションを前提に行われるため、APIで上書きオプションを有効にした場合とは挙動が異なります。スクリプトからの適用や属性編集については、[UKawaiiPhysicsEditorLibrary](/docs/api/editor-library)を参照してください。
 
 ### 実行時に切り替える値（RuntimeOnly） {#runtime-only}
 
@@ -45,7 +45,7 @@ DetailsのApply Presetは対象のRoot Bone／Exclude Bones／Additional Root Bo
 
 ![KawaiiPhysicsノードのDetails上部。カテゴリフィルタの下のKawaii Physicsツールに、コリジョンをエクスポート、Export BoneConstraints、Export Preset、Apply Preset、Check Preset Diffのボタンが並んでいる](/img/editor/details-tools-ja.webp)
 
-*KawaiiPhysicsノードのDetails上部。プリセットの操作は **Kawaii Physics ツール** のボタンから行います。*
+*KawaiiPhysicsノードのDetails上部です。プリセットの操作は **Kawaii Physics ツール** のボタンから行います。*
 
 1. 元のKawaii Physicsノードを選びます。
 2. Detailsの `Export Preset` で設定を保存します。
@@ -53,17 +53,17 @@ DetailsのApply Presetは対象のRoot Bone／Exclude Bones／Additional Root Bo
 4. `Apply Preset` で保存したアセットを選びます。
 5. Animation Blueprintをコンパイルします。
 
-Skeletonの不一致は警告されますが、適用は停止しません。
+適用元と適用先でSkeletonが異なる場合は警告が表示されますが、適用処理自体はそのまま継続されます。
 
 ## Check Preset Diff {#preset-diff}
 
-プリセットと違う値があっても、その差が間違いとは限りません。ある部位だけ硬くした値は意図した差かもしれず、プリセットを更新した後に残った古い値は更新漏れかもしれません。Preset Diffは値の違いを示し、どちらに揃えるかを判断する材料になります。意図や更新漏れを自動判定する機能ではありません。
+プリセットと違う値があっても、その差が間違いとは限りません。ある部位だけ硬くした値は意図した差かもしれず、プリセットを更新したあとに残った古い値は更新漏れかもしれません。Preset Diffは値の違いを一覧で示し、どちらにそろえるかを判断する材料になります。意図的な調整か更新漏れかを自動判定する機能ではありません。
 
 `Node Value` と `Preset Value` を見比べて、必要な行だけを選びます。差分はプロパティ単位の行で表示されます。`Damping` や `Stiffness` は `Physics Settings` の1行にまとまっているので、この行を適用すると構造体のメンバーがすべてプリセットの値になります。
 
 ![Kawaii Preset Diffウィンドウ。ABP_05_06_Preset_HairSoftのノードをKPP_Hair_Softと比べて1 properties differと表示され、Physics Settingsの行のNode ValueがDamping=0.35、Preset ValueがDamping=0.10になっている。下にApply Selected、Apply Preset to Node、Update Preset from Nodeのボタンがある](/img/editor/preset-diff-ja.webp)
 
-*公式サンプル展示5.6のノードで、Dampingだけを0.35に変えて `KPP_Hair_Soft`（Damping 0.10）と比べた画面。差分は `Physics Settings` の1行です。*
+*公式サンプル展示5.6のノードで、Dampingだけを0.35に変えて `KPP_Hair_Soft`（Damping 0.10）と比べた画面です。差分は `Physics Settings` の1行として表示されます。*
 
 1. 比較したいKawaii Physicsノードを選びます。
 2. Detailsの `Check Preset Diff` を開きます。
@@ -73,9 +73,9 @@ Skeletonの不一致は警告されますが、適用は停止しません。
 
 適用するとノードの `Physics Settings` がプリセットの値（Dampingは0.10）になり、選ばなかった行は保持されます。`Physics Settings` の中でDampingだけを残したい、またはDampingだけを変えたい場合は、適用後にDetailsで値を直します。
 
-### Check Preset Diff {#details-preset-diff}
+### 差分比較の詳細と操作 {#details-preset-diff}
 
-Check Preset Diffはノードのタグを対象とするプリセットを検索します。対象なしでは `No preset targets this node's tag.` を通知します。プリセット選択欄で比較対象を切り替えます。
+Check Preset Diff を開くと、そのノードのタグを対象とするプリセットが自動で検索されます。該当するプリセットが見つからない場合は `No preset targets this node's tag.` と通知されます。比較対象のプリセットは、ウィンドウ内の選択欄から切り替えられます。
 
 | プロパティ例 | Node Value | Preset Value | 判定 |
 |--------------|------------|--------------|------|
@@ -83,21 +83,23 @@ Check Preset Diffはノードのタグを対象とするプリセットを検索
 | Stiffness | 0.05 | 0.20 | 異なる |
 | Radius | 3.0 | 3.0 | 一致 |
 
-これらは説明用値です。意図的な調整か更新漏れかを自動判定する比較ではありません。
+上記の表は説明用の例です。
 
 | 操作 | 方向・範囲 |
 |------|------------|
-| Apply Selected | チェックしたプロパティのみ、プリセット→ノード |
-| Apply Preset to Node | 選んだプリセット全体、プリセット→ノード |
-| Update Preset from Node | ノード→プリセット。選択ありなら選択項目、なしなら全差分 |
+| Apply Selected | チェックしたプロパティのみをプリセットからノードへ適用 |
+| Apply Preset to Node | 選択中のプリセット全体をプリセットからノードへ適用 |
+| Update Preset from Node | ノードの値をプリセットへ反映（選択項目があればその項目のみ、未選択なら全差分） |
 
-Update Preset from Nodeは上書き件数の確認ダイアログを出し、プリセットを変更して未保存状態にします。他ノードには再適用・再確認が必要です。プリセットからの2適用操作は表示スナップショット後に関連値が変わると差分を更新して適用を止めます。更新内容を確認して再実行します。
+`Update Preset from Node` を実行すると、上書き件数の確認ダイアログが表示されたあと、プリセットアセットが変更されて未保存状態になります。ほかのノードへ変更を行き渡らせるには、各ノードでの再適用や再確認が必要です。
 
-検索はカテゴリ／表示名／内部プロパティ名で絞り込みます。Category、Property、Node Value、Preset Value列を表示し、Propertyのツールチップに内部名があります。Show All Propertiesは一致項目も表示。Copyは差分をタブ区切りテキストとしてコピーし、Refreshはノードを再解決して比較を再計算します。
+また、プリセットからノードへ反映する2つの操作（`Apply Selected` / `Apply Preset to Node`）では、一覧を表示した時点から関連する値が変更されていた場合、意図しない上書きを防ぐため差分一覧を更新して適用を中断します。更新後の差分を確認したうえで、再度実行してください。
+
+検索欄ではカテゴリ・表示名・内部プロパティ名で一覧を絞り込めます。一覧には Category、Property、Node Value、Preset Value の各列が表示され、Property列のツールチップで内部プロパティ名を確認できます。`Show All Properties` を有効にすると値が一致している項目も表示されます。`Copy` は差分一覧をタブ区切りテキストとしてクリップボードへコピーし、`Refresh` は対象ノードの最新状態を取得し直して差分を再計算します。
 
 ## タグ検索とDry Run {#details-find-targets}
 
-Target Tagsは検索・監査・プロジェクト適用の対象です。空なら対象なし。Target Tags Exact Matchは既定falseです。Find Target Nodesで対象を調べ、Apply to Project (Dry Run)で差分を確認します。Dry Runはアセットを変更しません。[Kawaii Node Audit](/docs/features/node-audit)も参照してください。
+`Target Tags` には、検索・監査・プロジェクト一括適用の対象とするタグを指定します（空の場合は対象なしとして扱われます）。タグの完全一致を求める `Target Tags Exact Match` は、デフォルトで `false` です。`Find Target Nodes` で対象ノードを確認し、`Apply to Project (Dry Run)` で実際の変更前に差分をプレビューできます（Dry Run ではアセットは変更されません）。あわせて [Kawaii Node Audit](/docs/features/node-audit) も参照してください。
 
 ## 関連するUE公式ドキュメント {#ue-docs}
 

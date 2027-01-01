@@ -13,7 +13,7 @@ import DocVideo from '@site/src/components/DocVideo';
 
 ![ランタイム制御の流れ](/img/generated/runtime-control-flow.svg)
 
-*ノード参照を取得し、パラメータ変更・有効/無効・外力・リセットを呼び出す全体像*
+*ノード参照を取得し、パラメータ変更・有効/無効・外力・リセットを呼び出す全体像です。*
 
 ## ノード参照の取得
 
@@ -56,7 +56,7 @@ KawaiiPhysics = UKawaiiPhysicsLibrary::SetPhysicsSettings(KawaiiPhysics, Setting
 ```
 
 :::note
-`SetPhysicsSettings` などのパラメータ反映は、ノードの `bUpdatePhysicsSettingsInGame`（既定 `true`）が有効な場合に毎フレーム反映されます。無効化すると軽量化しますが、実行中のパラメータ変更が反映されなくなります。
+`SetPhysicsSettings` などのパラメータ反映は、ノードの `bUpdatePhysicsSettingsInGame`（デフォルト `true`）が有効な場合に毎フレーム反映されます。無効化すると負荷をわずかに抑えられますが、実行中のパラメータ変更が反映されなくなります。
 :::
 
 主なパラメータ系関数（一部）:
@@ -90,7 +90,7 @@ v1.22.0で追加
 
 ### ピンで渡す
 
-`TimeScale` のピンは既定で非表示です。ノードの Details で `TimeScale` のピン表示を有効にし、AnimBP の変数をつなぎます。ピンから範囲外の値が来ても、0.01〜10 に丸めて使います。
+`TimeScale` のピンはデフォルトで非表示です。ノードの Details で `TimeScale` のピン表示を有効にし、AnimBP の変数をつなぎます。ピンから範囲外の値が来ても、0.01〜10 にクランプして使います。
 
 ### ノードプロパティ API で書き換える
 
@@ -101,7 +101,7 @@ EKawaiiPhysicsAccessResult Result;
 KawaiiPhysics = UKawaiiPhysicsLibrary::SetNodeFloatProperty(Result, KawaiiPhysics, TEXT("TimeScale"), 0.25f);
 ```
 
-`Get` は設定した値をそのまま返します。実際に使われる値は 0.01〜10 に丸めたものです。属性アクセスの条件は [UKawaiiPhysicsLibrary — ノード属性とプリセット](/docs/api/runtime-properties#details-property-access) を参照してください。
+`Get` は設定した値をそのまま返します。実際に使われる値は 0.01〜10 にクランプしたものです。属性アクセスの条件は [UKawaiiPhysicsLibrary — ノード属性とプリセット](/docs/api/runtime-properties#details-property-access) を参照してください。
 
 ### Sequencer で変える
 
@@ -142,13 +142,13 @@ static bool SetAlphaToComponent(USkeletalMeshComponent* MeshComp, float Alpha,
 
 **使用例:**
 
-- カットシーン中は Alpha を 0 に
-- ポーズメニュー中は停止
-- LOD に応じて Alpha を下げる
+- カットシーン中は Alpha を 0 にします。
+- ポーズメニュー中はシミュレーションを停止します。
+- LOD に応じて Alpha を下げます。
 
-## 外部力の動的適用
+## 外力の動的適用
 
-外部力は `FInstancedStruct`（外力プリセット）として追加します。単純なベクトルを直接渡す API はありません。プリセットの詳細は [外部力プリセット](/docs/features/external-force-presets) を参照してください。
+外力は `FInstancedStruct`（外力プリセット）として追加します。単純なベクトルを直接渡す API はありません。プリセットの詳細は [外力プリセット](/docs/features/external-force-presets) を参照してください。
 
 ### ノード参照に追加
 
@@ -158,7 +158,7 @@ static bool AddExternalForce(const FKawaiiPhysicsReference& KawaiiPhysics,
                              FInstancedStruct& ExternalForce, UObject* Owner, bool bIsOneShot = false);
 ```
 
-`bIsOneShot = true` にすると、その力は一度だけ適用されます（衝撃表現に便利）。
+`bIsOneShot = true` にすると、その力は一度だけ適用されます（衝撃表現に便利です）。
 
 ### コンポーネントへ一括追加
 
@@ -166,16 +166,16 @@ AnimGraph 外（ゲームスレッド）からは、コンポーネント単位�
 
 ```cpp
 UFUNCTION(BlueprintCallable, Category = "Kawaii Physics", meta=(BlueprintThreadSafe))
-static bool AddExternalForcesToComponent(USkeletalMeshComponent* MeshComp,
+static bool AddExternalForcesOnComponent(USkeletalMeshComponent* MeshComp,
                                          UPARAM(ref) TArray<FInstancedStruct>& ExternalForces, UObject* Owner,
                                          UPARAM(ref) FGameplayTagContainer& FilterTags,
                                          bool bFilterExactMatch = false,
                                          bool bIsOneShot = false);
 
 // 追加した外力の除去（Owner 単位）
-static bool RemoveExternalForcesFromComponent(USkeletalMeshComponent* MeshComp, UObject* Owner,
-                                              UPARAM(ref) FGameplayTagContainer& FilterTags,
-                                              bool bFilterExactMatch = false);
+static bool RemoveExternalForcesOnComponent(USkeletalMeshComponent* MeshComp, UObject* Owner,
+                                            UPARAM(ref) FGameplayTagContainer& FilterTags,
+                                            bool bFilterExactMatch = false);
 ```
 
 <DocVideo src="/video/sample/external-force-volume.mp4" poster="/video/sample/external-force-volume.jpg" alt="台に乗って左右に動くキャラクターが、ピンクの枠に入ると髪が上へ吹き上がり、枠から出ると元に戻る録画" caption="公式サンプル展示6.9の実機録画。BP_KPS_ForceVolumeは、枠に入ったアクタのSkeletalMeshに上向きの外力（Basic x 100）を追加し、出たら除去します。展示はv1.22.0の新しい名前 AddExternalForcesOnComponent / RemoveExternalForcesOnComponent を使っています。" />
@@ -185,7 +185,7 @@ v1.22.0で、`AddExternalForcesToComponent` と `RemoveExternalForcesFromCompone
 :::
 
 :::tip
-爆発やダメージの衝撃は、`FKawaiiPhysics_ExternalForce_Basic` プリセット（力の向き・大きさを持つ）を `bIsOneShot = true` で追加すると表現できます。継続的な力は OneShot にせず、不要になったら `RemoveExternalForcesFromComponent` で除去します。
+爆発やダメージの衝撃は、`FKawaiiPhysics_ExternalForce_Basic` プリセット（力の向き・大きさを持つ）を `bIsOneShot = true` で追加すると表現できます。継続的な力は OneShot にせず、不要になったら `RemoveExternalForcesOnComponent` で除去します。
 :::
 
 ## リセット
@@ -209,14 +209,14 @@ if (bOk)
 ```
 
 :::note
-ノードの `bUseWarmUpWhenResetDynamics`（既定 `true`）が有効で `WarmUpFrames` が1以上の場合、`bNeedWarmUp` が `false` でも、リセット時に `WarmUpFrames` 分の空回しが行われ、物理が落ち着いた状態から再開します。
+ノードの `bUseWarmUpWhenResetDynamics`（デフォルト `true`）が有効で `WarmUpFrames` が1以上の場合、`bNeedWarmUp` が `false` でも、リセット時に `WarmUpFrames` 分の空回しが行われ、物理が落ち着いた状態から再開します。
 :::
 
 **使用例:**
 
-- テレポート後（しきい値を超える移動は自動でテレポート扱いになりますが、明示的なリセットも可能）
-- アニメーション遷移時
-- リスポーン時
+- テレポート後にリセットします（しきい値を超える移動は自動でテレポート扱いになりますが、明示的なリセットも可能です）。
+- アニメーション遷移時にリセットします。
+- リスポーン時にリセットします。
 
 ## イベント連携
 
@@ -248,18 +248,18 @@ KawaiiPhysics 専用の AnimNotify / AnimNotifyState が提供されています
 
 **使用例:**
 
-- 特定のアニメーション中だけ物理を無効化
-- アニメーション遷移時のスムーズなブレンド
-- カットシーン中の制御
+- 特定のアニメーション中だけ物理を無効化します。
+- アニメーション遷移時にスムーズにブレンドします。
+- カットシーン中の物理挙動を制御します。
 
 ### ゲームプレイイベントからの適用
 
 ```cpp
-// ダメージを受けた時、衝撃を外力プリセットとして適用
+// ダメージを受けたとき、衝撃を外力プリセットとして適用
 void AMyCharacter::OnDamageReceived(float Damage, FVector HitDirection)
 {
     // FKawaiiPhysics_ExternalForce_Basic を構築し、FInstancedStruct 化して
-    // AddExternalForcesToComponent( ..., bIsOneShot = true ) で適用する
+    // AddExternalForcesOnComponent( ..., bIsOneShot = true ) で適用する
 }
 ```
 

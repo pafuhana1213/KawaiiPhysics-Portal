@@ -22,7 +22,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 **設計**
 
-2つのモジュールの依存は `KawaiiPhysicsEd` から `KawaiiPhysics` への一方向です。ただし `KawaiiPhysics` も、エディタ向けビルドでは `UnrealEd` を参照します。同じ設定は、アセットに保存するグラフノード、Persona のプレビューのノード、PIE などのデバッグ対象のノードの3箇所に存在します。Details はグラフノードを編集し、プレビューへは `CopyNodeDataToPreviewNode` が値をコピーします。Edit Mode とこのコピーはロックなしで直接書き込み、実行中の ProceduralWind へ送る値は Mutex の内側に要求として積みます。
+2つのモジュールの依存は `KawaiiPhysicsEd` から `KawaiiPhysics` への一方向です。ただし `KawaiiPhysics` も、エディタ向けビルドでは `UnrealEd` を参照します。同じ設定は、アセットに保存されるグラフノード、Persona のプレビュー用ノード、PIE などのデバッグ対象ノードの3箇所に存在します。Details はグラフノードを編集し、プレビューへは `CopyNodeDataToPreviewNode` が値をコピーします。Edit Mode とこのコピーはロックなしで直接書き込み、実行中の ProceduralWind へ送る値は Mutex の内側に要求として積みます。
 
 **理解のポイント**
 
@@ -60,7 +60,7 @@ import DocFigure from '@site/src/components/DocFigure';
 | UE 5.1 以上 | `AnimationEditMode` に依存 |
 | UE 5.4 以下 | `StructUtils` に依存 |
 
-`UKawaiiPhysicsMcpCommentNode` は UHT が `UCLASS` の任意の `#if` 囲みを受け付けないため、宣言は常に残します。5.5 未満では `.cpp` が `gen.cpp` を含めず、使用箇所も `#if` で消すことで休眠させます。
+`UKawaiiPhysicsMcpCommentNode` は、UHT が `UCLASS` を任意の `#if` ブロックで囲む構文を受け付けないため、宣言自体は常に残します。UE 5.5 未満では `.cpp` 側で `gen.cpp` をインクルードせず、使用箇所も `#if` で除外することで無効化します。
 
 ## 設計の要点
 
@@ -84,7 +84,7 @@ import DocFigure from '@site/src/components/DocFigure';
 
 ### bEditing と Edit Mode は別の概念
 
-`bEditing` は `FAnimNode_KawaiiPhysics` のメンバで、Edit Mode に入ったかどうかとは無関係です。`OnInitializeAnimInstance` がワールド種別を見て、`EWorldType::Editor` または `EWorldType::EditorPreview` のときに `true` にします。PIE では `false` のままです。
+`bEditing` は `FAnimNode_KawaiiPhysics` のメンバーで、Edit Mode に入ったかどうかとは無関係です。`OnInitializeAnimInstance` がワールド種別を見て、`EWorldType::Editor` または `EWorldType::EditorPreview` のときに `true` にします。PIE では `false` のままです。
 
 用途は1つで、`EvaluateSkeletalControl_AnyThread` の物理設定更新の後に `bInitPhysicsSettings = true` とする処理を止めます。`ShouldUpdatePhysicsSettings` は `!bInitPhysicsSettings` を見るため、プレビューでは `bUpdatePhysicsSettingsInGame` が `false` でも毎評価 `UpdatePhysicsSettingsOfModifyBones` が走ります。
 
@@ -94,21 +94,21 @@ import DocFigure from '@site/src/components/DocFigure';
 
 Details でプロパティを変更すると、グラフノードでは次の処理が走ります。
 
-1. `PostEditChangeChainProperty` が基底の処理を先に通します。コードのコメントによると、基底の処理が `PostEditChangeProperty` を呼びます。`PostEditChangeProperty` は `EnsureUniqueCollisionGuids`、`Node.ModifyBones.Empty()`、`ReconstructNode` を実行します。
+1. `PostEditChangeChainProperty` が基底の処理を先に実行します。基底の処理から `PostEditChangeProperty` が呼ばれ、`EnsureUniqueCollisionGuids`、`Node.ModifyBones.Empty()`、`ReconstructNode` を実行します。
 2. 続けて `PushProceduralWindEditToLiveInstance` を呼びます。
 
-プレビューのノードへ値を届けるのは `CopyNodeDataToPreviewNode` です。`UAnimGraphNode_Base` の仮想関数で、コード中のコメントのとおりライブ編集のために値をプレビューのインスタンスへ押し込みます。呼び出し元はエンジン側です。
+プレビューのノードへ値を届けるのは `CopyNodeDataToPreviewNode` です。`UAnimGraphNode_Base` の仮想関数で、ライブ編集のために値をプレビューのインスタンスへ反映（プッシュ）します。呼び出し元はエンジン側です。
 
 コピーするプロパティは、この関数の中に1つずつ手書きで列挙されています。差分の判定（`IsAnimNodePropertyDifferent`）と `ExternalForces` のコピーには、`FProperty` と `UScriptStruct` の API を使います。大半は単純な代入で、次の項目だけ扱いが異なります。
 
 | 対象 | 処理 |
 |---|---|
 | `bSharedCollisionSource`、`bUseSharedCollision`、`SharedCollisionGroupTag` | 差分があれば代入の前に `RequestSharedCollisionReinit` を呼ぶ |
-| `bUseSimpleWorldCollision`、`SimpleWorldCollisionSource`、`SimpleWorldCollisionSharedTag` | `DoesNodePropertyRequireSimpleWorldCollisionReinit` が true かつ差分があれば `RequestSimpleWorldCollisionReinit` を呼ぶ |
+| `bUseSimpleWorldCollision`、`SimpleWorldCollisionSource`、`SimpleWorldCollisionSharedTag` | `DoesNodePropertyRequireSimpleWorldCollisionReinit` が `true` かつ差分があれば `RequestSimpleWorldCollisionReinit` を呼ぶ |
 | `ExternalForces` | 形状が同じなら要素ごとに `CopyScriptStruct` で既存メモリへコピーする。違えば配列ごと代入する |
 | `ModifyBones` | 最後に `Empty()` する |
 
-`ExternalForces` を丸ごと代入すると `FInstancedStruct` が作り直され、ProceduralWind の `RuntimeState`（シミュレーション時刻、gust、Pending 要求）が失われます。`IsExternalForceShapeMatched` は要素数と各インデックスの型だけを比較し、一致している間は既存メモリへのコピーで実行中の状態を保ちます。要素の追加や削除、いずれかのインデックスの型が変わる変更ではフルリセットになります。同じ型の要素同士の並べ替えは一致と判定されるので、`RuntimeState` はインデックスの位置に残ります。
+`ExternalForces` を丸ごと代入すると `FInstancedStruct` が作り直され、ProceduralWind の `RuntimeState`（シミュレーション時刻、Gust、Pending 要求）が失われます。`IsExternalForceShapeMatched` は要素数と各インデックスの型だけを比較し、一致している間は既存メモリへのコピーで実行中の状態を保ちます。要素の追加や削除、いずれかのインデックスの型が変わる変更ではフルリセットになります。同じ型の要素同士の並べ替えは一致と判定されるので、`RuntimeState` はインデックスの位置に残ります。
 
 一方で `ModifyBones` は毎回空になるため、ボーンのシミュレーション状態は Details の編集ごとに初期化されます。次の評価で `ModifyBones.Num() == 0` の分岐に入り、`InitModifyBones` から作り直されます。
 
@@ -123,7 +123,7 @@ Details でプロパティを変更すると、グラフノードでは次の処
 3. `BuildProceduralWindDynamicParamsForProperty` が編集されたプロパティだけの `FKawaiiProceduralWindDynamicParams` を作ります。
 4. `RequestDynamicParams` で実行中の ProceduralWind へ送ります。
 
-3 で失敗した場合、ProceduralWind のメンバなら何も送りません。スナップショットを送ると、編集値を含まないまま PIE 側の対応済み項目を上書きしてしまうためです。ProceduralWind のメンバでない場合は `BuildDynamicParamsSnapshot` を送ります。配列インデックスを特定できない編集では、ほかの外力の型のプロパティでなければ全 ProceduralWind へ送ります。Persona では `CopyNodeDataToPreviewNode` と二重になりますが、同じ値です。
+手順3で失敗した場合、ProceduralWind のメンバーなら何も送りません。スナップショットを送ると、編集値を含まないまま PIE 側の対応済み項目を上書きしてしまうためです。ProceduralWind のメンバーでない場合は `BuildDynamicParamsSnapshot` を送ります。配列インデックスを特定できない編集では、ほかの外力の型のプロパティでなければ全 ProceduralWind へ送ります。Persona では `CopyNodeDataToPreviewNode` と二重になりますが、同じ値です。
 
 ## Pin の扱い
 
@@ -131,7 +131,7 @@ Details でプロパティを変更すると、グラフノードでは次の処
 
 `KawaiiPhysics.EditorScripting.Placement.LimitsDataAssetPinHidden` は `PinHiddenByDefault` の `LimitsDataAsset` を例に、この動作を確認しています。プリセットから配置したノードで `FindPin` が null を返し、`ShowPinForProperties` の項目が `bShowPin == false` であることを検査します。
 
-`CopyNodeDataToPreviewNode` は Pin の接続を見ずに `Node` の値をコピーします。`BoneSubdivisionCount`、`BoneConstraintSubdivisionCount`、`bBoneSubdivisionDensifyByRadius`、`DummyBoneLength` の変更は、変更元によらずランタイム側の `ShouldReinitModifyBones` が検出します。`PhysicsSettings.Radius` を比較するのは `bBoneSubdivisionDensifyByRadius` が true のときだけで、`RadiusCurveData` や Settings Multiplier による半径の変化は比較の対象ではありません。
+`CopyNodeDataToPreviewNode` は Pin の接続を見ずに `Node` の値をコピーします。`BoneSubdivisionCount`、`BoneConstraintSubdivisionCount`、`bBoneSubdivisionDensifyByRadius`、`DummyBoneLength` の変更は、変更元によらずランタイム側の `ShouldReinitModifyBones` が検出します。`PhysicsSettings.Radius` を比較するのは `bBoneSubdivisionDensifyByRadius` が `true` のときだけで、`RadiusCurveData` や Settings Multiplier による半径の変化は比較の対象ではありません。
 
 ## コンパイル時の検証
 
@@ -142,7 +142,7 @@ Details でプロパティを変更すると、グラフノードでは次の処
 | `RootBone` が解決でき、`ExcludeBones` に含まれる | `@@ ExcludeBones should NOT has RootBone.` |
 | `RootBone` が解決できず、`TargetSkeleton` がある | `@@ RootBone is empty.` |
 
-`TargetSkeleton` が無い場合はテンプレート ABP として警告を出しません。どちらも Warning で、コンパイルは失敗しません。`AdditionalRootBones` などほかのプロパティはここでは検証しません。
+`TargetSkeleton` がない場合はテンプレート ABP として警告を出しません。どちらも Warning で、コンパイルは失敗しません。`AdditionalRootBones` などほかのプロパティはここでは検証しません。
 
 ノードのシリアライズのバージョンは `FKawaiiPhysicsVersion`（カスタムバージョン名 `Kawaii-Phys`）で、`Serialize` はこのバージョンの登録だけを行います。
 
@@ -174,7 +174,7 @@ Details でプロパティを変更すると、グラフノードでは次の処
 | `GetFilterAdditionalHiddenNames` | フィルタ中に隠すエンジン側のカテゴリ（`Performance`、`Bindings`、`PinOptions`） |
 | `GetSharedPublisherCategorySortOrderNames` | Shared Publisher ノードの並び順 |
 
-`SortCategories` のコールバックは並び順に加えて表示名も設定します。エンジンの `FAnimGraphNodeDetails::CustomizeDetails` が `UAnimGraphNode::CustomizeDetails` の後に `EditCategory` を表示名なしで呼び、表示名を既定へ戻すためです。`Bones > Bone Subdivision` のような表示名は、後段で実行されるこのコールバックの中で適用します。並び順を固定するのは、編集したカテゴリが自動で上に移動するためです。
+`SortCategories` のコールバックは並び順に加えて表示名も設定します。エンジンの `FAnimGraphNodeDetails::CustomizeDetails` が `UAnimGraphNode::CustomizeDetails` の後に `EditCategory` を表示名なしで呼び、表示名をデフォルトへ戻すためです。`Bones > Bone Subdivision` のような表示名は、後段で実行されるこのコールバックの中で適用します。並び順を固定するのは、編集したカテゴリが自動で上に移動するためです。
 
 フィルタの選択は `GEditorPerProjectIni` の `[KawaiiPhysicsEd]` セクション、キー `NodeDetailsCategoryFilter` に保存します。
 
@@ -190,7 +190,7 @@ Kawaii Physics Tools カテゴリのボタンは、ノードの private 関数�
 | Apply Preset | `ApplyPresetDataAsset` | `UKawaiiPhysicsEditorLibrary::ApplyPresetToGraphNode` を呼ぶ |
 | Check Preset Diff | `CheckPresetDiff` | Preset Diff タブを開く |
 
-`ApplyPresetDataAsset` は `bApplyBoneAssignment = false` でボーン割り当てを維持し、`bApplyTag` はノードのタグが未設定でプリセットのタグが有効なときだけ true にします。Skeleton の不一致やタグの不一致は適用を止めません。通知を `CS_Fail` の見た目にして見落としを防ぎます。
+`ApplyPresetDataAsset` は `bApplyBoneAssignment = false` でボーン割り当てを維持し、`bApplyTag` はノードのタグが未設定かつプリセットのタグが有効なときだけ `true` にします。Skeleton やタグが一致しなくても適用自体は続行しますが、通知の見た目を `CS_Fail` にして見落としを防ぎます。
 
 軸別角度制限の `FKawaiiPhysicsPerAxisLimitAngleCustomization` は、親のハンドルを `PerAxisLimitAngle`、`PhysicsSettings`、ノードの順にたどって `BoneForwardAxis` を見つけ、ひねり軸の行を無効にします。Lock と Free のボタンは `FScopedTransaction` の中で Min と Max を設定します。
 
@@ -211,7 +211,7 @@ Kawaii Physics Tools カテゴリのボタンは、ノードの private 関数�
 
 ### 描画
 
-`Render` は `FAnimWeight::IsRelevant(RuntimeNode->GetAlpha())` と `RuntimeNode->IsRecentlyEvaluated()` が真のときだけ描画します。`IsRecentlyEvaluated` は `LastEvaluatedTime` から 0.1 秒未満かを見ます。偽のとき、`DrawHUD` は `This node does not evaluate recently.` を表示します。
+`Render` は `FAnimWeight::IsRelevant(RuntimeNode->GetAlpha())` と `RuntimeNode->IsRecentlyEvaluated()` が `true` のときだけ描画します。`IsRecentlyEvaluated` は `LastEvaluatedTime` から 0.1秒未満かを見ます。`false` のとき、`DrawHUD` は `This node does not evaluate recently.` を表示します。
 
 描画はすべて `RuntimeNode` の値を読みます。`RenderLimitsPerSource` はノード直下の配列と `*LimitsData` 配列を順に描き、由来ごとのマテリアルを使い分けます。
 
@@ -222,9 +222,9 @@ Kawaii Physics Tools カテゴリのボタンは、ノードの private 関数�
 | `PhysicsAsset` | `SphericalLimitsData` など | 不可 | なし |
 | `Mirror` | `SphericalLimitsData` など | 不可 | なし |
 
-`bUseHit` が false の形状には `HKawaiiPhysicsHitProxy` を設定しません。`Do*` 関数も `Mirror` 由来を明示的に弾きます。ヒットテストでは、`GetCollisionMaterialProxy` が `PhysicsAsset` 以外に対して色の設定と無関係なマテリアルを返すため、不透明度 0 でもクリックで選択できます。
+`bUseHit` が `false` の形状には `HKawaiiPhysicsHitProxy` を設定しません。`Do*` 関数も `Mirror` 由来を明示的に弾きます。ヒットテストでは、`GetCollisionMaterialProxy` が `PhysicsAsset` 以外に対して色の設定と無関係なマテリアルを返すため、不透明度 0 でもクリックで選択できます。
 
-コリジョンの `Location` はシミュレーション空間の値です。描画は `SimulationSpace == BaseBoneSpace` のときに `GetBaseBoneSpace2ComponentSpace` で変換します。テーパードカプセルは solver と同じ断面から独自のメッシュを組み、`FKTaperedCapsuleElem` の描画は使いません。側面が solver より太く見えるためです。角度制限はシミュレーション後の方向でなくポーズの方向へ描きます。制限がポーズ方向を基準に判定されるためです。
+コリジョンの `Location` はシミュレーション空間の値です。描画は `SimulationSpace == BaseBoneSpace` のときに `GetBaseBoneSpace2ComponentSpace` で変換します。テーパードカプセルはソルバーと同じ断面から独自のメッシュを組み、`FKTaperedCapsuleElem` の描画は使いません。側面がソルバーより太く見えるためです。角度制限はシミュレーション後の方向でなくポーズの方向へ描きます。制限がポーズ方向を基準に判定されるためです。
 
 ### 選択と Gizmo
 
@@ -273,13 +273,13 @@ Delete キーは `AnimNode` と `DataAsset` 由来で有効です。`FScopedTran
 | `SharedGroupTag` が未設定 | Warning |
 | Simple World Collision と Shared Wind の両方が無効 | Note |
 | 同じ AnimBlueprint に同じ Tag の Publisher が2つ以上ある | Warning |
-| 同じ AnimBlueprint に読む側のノードが無い | Note |
+| 同じ AnimBlueprint に受信側ノードがない | Note |
 
-読む側の判定は `KawaiiPhysicsEdUtils::FindKawaiiPhysicsConsumerGraphNodes` です。Simple World Collision の `Shared` / `Auto` と、ProceduralWind の `Shared` / `Auto` の両方を見ます。別の AnimBlueprint の読み手は検出できないので、Warning でなく Note にしています。
+受信側ノードの判定は `KawaiiPhysicsEdUtils::FindKawaiiPhysicsConsumerGraphNodes` です。Simple World Collision の `Shared` / `Auto` と、ProceduralWind の `Shared` / `Auto` の両方を見ます。別の AnimBlueprint の受信側ノードは検出できないので、Warning でなく Note にしています。
 
 `CopyNodeDataToPreviewNode` は、`SharedGroupTag`、`SimpleWorldCollision` の `GatherScope`、`bGatherFamilyMembers`、`bEnabled`、`WindPresetDataAsset`、`WindPresetTag` に差分があれば再初期化を要求します。`SimpleWorldCollision` のほかの項目は代入されるだけで、再初期化の判定には使いません。`WindPresetDataAsset` が設定されている場合は無条件に `ResetSharedWindPresetSnapshot` の後で `RequestSharedPublisherReinit` を呼びます。`SharedWind` を丸ごと同期するとプリセットの値が消えるため、退避値を捨てて適用し直すためです。再初期化は `SharedWind.RuntimeState` に触らないので、位相と突風は保たれます。
 
-Details の `HideIgnoredSharedWindProperties` は、Publisher で使わない `Seed` や `*PhaseOffset` などの行を隠します。Preview Status の行は `ResolveLiveSharedPublisherNode` を読み、公開中の Tag、`GetPublishSerial`、Simple World Collision の Entry の読み手の数（`GetNumReaders`）を表示します。
+Details の `HideIgnoredSharedWindProperties` は、Publisher で使わない `Seed` や `*PhaseOffset` などの行を隠します。Preview Status の行は `ResolveLiveSharedPublisherNode` を読み、公開中の Tag、`GetPublishSerial`、Simple World Collision の Entry の Reader 数（`GetNumReaders`）を表示します。
 
 ## 起動時の登録
 
@@ -306,7 +306,7 @@ Details の `HideIgnoredSharedWindProperties` は、Publisher で使わない `S
 
 Node Audit だけがグローバルの Nomad タブも持ちます。プリセットの Data Asset の Details は AnimBlueprint エディタの外で開くためです。
 
-`FKawaiiPhysicsTabFactoryBase::RegisterTabSpawner` は、基底の `FWorkflowTabFactory::RegisterTabSpawner` に Mode として `nullptr` を渡します。Mode を渡すとモードカテゴリの直下にも親付けされ、二重に表示されるためです。代わりに `FindOrAddKawaiiPhysicsMenuGroup` で作った Kawaii Physics グループへ入れます。モードの切り替えで再登録されるので、`RemoveStaleSpawnerChildren` が同じタブ ID の古い項目を先に消します。
+`FKawaiiPhysicsTabFactoryBase::RegisterTabSpawner` は、基底の `FWorkflowTabFactory::RegisterTabSpawner` に Mode として `nullptr` を渡します。Mode を渡すとモードカテゴリの直下にも登録（紐づけ）され、二重に表示されるためです。代わりに `FindOrAddKawaiiPhysicsMenuGroup` で作った Kawaii Physics グループへ入れます。モードの切り替えで再登録されるので、`RemoveStaleSpawnerChildren` が同じタブ ID の古い項目を先に消します。
 
 ファクトリの `SpawnTab` は、ウィジェットへ `SetOwnerTab` で親タブを渡します。`CloseAllWindows` はこの参照を使ってタブを閉じます。
 
@@ -332,7 +332,7 @@ Node Audit だけがグローバルの Nomad タブも持ちます。プリセ�
 - **シミュレーション**: Details の編集は `ModifyBones` を空にするので、揺れの確認中に値を変えるとボーンの状態が初期化されます。Gizmo の操作は初期化しません。
 - **Procedural Wind**: `CopyNodeDataToPreviewNode` の in-place コピーは、`FKawaiiPhysics_ExternalForce_ProceduralWind::operator=` が代入先の `RuntimeState` を保持することに依存します。
 - **Shared Collision / Simple World Collision**: プレビューの再初期化は `CopyNodeDataToPreviewNode` の差分検出に依存します。ランタイムの再初期化要求の仕組みは [Subsystem と Shared Collision](/docs/internals/shared-collision) と [Simple World Collision](/docs/internals/simple-world-collision) を参照してください。
-- **プリセット**: `UKawaiiPhysicsPresetDataAsset` のプロパティ分類は反射でプロパティを走査するのに対し、`CopyNodeDataToPreviewNode` はコピー対象を手書きで列挙します。プロパティを追加すると、それぞれ別の対応が必要です。
+- **プリセット**: `UKawaiiPhysicsPresetDataAsset` のプロパティ分類はリフレクションでプロパティを走査するのに対し、`CopyNodeDataToPreviewNode` はコピー対象を手書きで列挙します。プロパティを追加すると、それぞれ別の対応が必要です。
 - **Sequencer**: `FKawaiiPhysicsSettingsMultiplierTrackEditor` の登録はこのモジュールが行います。動作は[アニメーション連携](/docs/internals/animation-control)を参照してください。
 
 ## 変更するときの注意
@@ -342,7 +342,7 @@ Node Audit だけがグローバルの Nomad タブも持ちます。プリセ�
 - コリジョンの形状を追加する場合、`FKawaiiPhysicsEditMode` は `IsValidSelectCollision`、`GetSelectCollisionLimitRuntime`、`GetSelectCollisionLimitGraph`、`DoScale`、`InputKey`、`DrawHUD` の switch と `EnterMode` のマテリアルの列挙を直します。`EnsureUniqueCollisionGuids` と `ExportLimitsDataAsset` と `UpdateLimit` も対象です。
 - `Do*` 関数でノードだけを更新して Data Asset へ書き戻さないと、値が次の評価で消えます。
 - `ExternalForces` を丸ごと代入する経路を増やすと、ProceduralWind の時刻と突風が失われます。
-- `IsSharedWindPublisherParameter` の13項目は、Publisher が配る項目と一致している必要があります。
+- `IsSharedWindPublisherParameter` の13項目は、Publisher が配信する項目と一致している必要があります。
 - タブを追加したら、ファクトリの登録に加えて `ShutdownModule` の `CloseAllWindows` を追加します。登録の構造は `KawaiiPhysics.Editor.DockableTabs.Spawners` と `KawaiiPhysics.Editor.DockableTabs.MenuGroupRegistration` が確認します。
 
 ## 関連ページ
